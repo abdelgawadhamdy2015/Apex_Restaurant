@@ -81,9 +81,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   void _onOrdersStateChanged(BuildContext context, OrdersState state) {
     final restored = state.restoredInvoice;
     if (restored == null) return;
+    // context.read<CartBloc>().add(ClearCartEvent());
 
     final cartData = restored.toRestoredCartData(context);
-
     context.read<CartBloc>().add(
       SyncRestoredInvoiceEvent(
         cartData,

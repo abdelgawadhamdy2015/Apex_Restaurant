@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:apex_restaurant/core/themes/app_colors.dart';
 import 'package:apex_restaurant/core/themes/app_extra_theme.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
@@ -431,7 +429,6 @@ void showLogOutDialogState(
       context.read<CartBloc>().add(ClearCartEvent());
       context.read<PosBloc>().add(LogOutEvent());
       context.pushReplacementNamed(Routes.loginScreen);
-      log(" not catch ");
       mySignalRService.stopConnection();
     },
   );

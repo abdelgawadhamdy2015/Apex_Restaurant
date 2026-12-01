@@ -28,97 +28,106 @@ Map<String, dynamic> _$RestoredInvoiceModelToJson(
   'payments': instance.payments,
 };
 
-RestoredInvoiceInfo _$RestoredInvoiceInfoFromJson(Map<String, dynamic> json) =>
-    RestoredInvoiceInfo(
-      invoiceId: (json['invoiceId'] as num?)?.toInt(),
-      invoiceDiscountId: (json['invoiceDiscountId'] as num?)?.toInt(),
-      orderNumber: (json['orderNumber'] as num?)?.toInt(),
-      invoiceCode: json['invoiceCode'] as String?,
-      invoiceDate: json['invoiceDate'] == null
-          ? null
-          : DateTime.parse(json['invoiceDate'] as String),
-      posType: (json['posType'] as num?)?.toInt(),
-      foodTableId: (json['foodTableId'] as num?)?.toInt(),
-      foodTableArabicName: json['foodTableArabicName'] as String?,
-      foodTableLatinName: json['foodTableLatinName'] as String?,
-      waiterId: (json['waiterId'] as num?)?.toInt(),
-      waiterArabicName: json['waiterArabicName'] as String?,
-      waiterLatinName: json['waiterLatinName'] as String?,
-      deliveryCompanyId: (json['deliveryCompanyId'] as num?)?.toInt(),
-      deliveryCompanyArabicName: json['deliveryCompanyArabicName'] as String?,
-      deliveryCompanyLatinName: json['deliveryCompanyLatinName'] as String?,
-      deliveryManId: (json['deliveryManId'] as num?)?.toInt(),
-      deliveryManArabicName: json['deliveryManArabicName'] as String?,
-      deliveryManLatinName: json['deliveryManLatinName'] as String?,
-      clientId: (json['clientId'] as num?)?.toInt(),
-      clientArabicName: json['clientArabicName'] as String?,
-      clientLatinName: json['clientLatinName'] as String?,
-      personAddressId: (json['personAddressId'] as num?)?.toInt(),
-      address: json['address'] == null
-          ? null
-          : RestoredAddress.fromJson(json['address'] as Map<String, dynamic>),
-      personPhoneId: (json['personPhoneId'] as num?)?.toInt(),
-      phone: json['phone'] == null
-          ? null
-          : RestoredPhone.fromJson(json['phone'] as Map<String, dynamic>),
-      notes: json['notes'] as String?,
-      invoiceDiscount: json['invoiceDiscount'] == null
-          ? null
-          : RestoredInvoiceDiscount.fromJson(
-              json['invoiceDiscount'] as Map<String, dynamic>,
-            ),
-      totalInvoicePrice: (json['totalInvoicePrice'] as num?)?.toDouble(),
-      paidAmount: (json['paidAmount'] as num?)?.toDouble(),
-      remain: (json['remain'] as num?)?.toDouble(),
-      totalVat: (json['totalVat'] as num?)?.toDouble(),
-      deliveryCost: (json['deliveryCost'] as num?)?.toDouble(),
-      dineInCost: (json['dineInCost'] as num?)?.toDouble(),
-      tobaccoTax: (json['tobaccoTax'] as num?)?.toDouble(),
-      net: (json['net'] as num?)?.toDouble(),
-      totalDiscount: (json['totalDiscount'] as num?)?.toDouble(),
-      client: json['client'] == null
-          ? null
-          : RestoredClient.fromJson(json['client'] as Map<String, dynamic>),
-      waiter: json['waiter'] == null
-          ? null
-          : RestoredWaiter.fromJson(json['waiter'] as Map<String, dynamic>),
-      deliveryCompany: json['deliveryCompany'] == null
-          ? null
-          : RestoredDeliveryCompany.fromJson(
-              json['deliveryCompany'] as Map<String, dynamic>,
-            ),
-      deliveryMan: json['deliveryMan'] == null
-          ? null
-          : RestoredDeliveryMan.fromJson(
-              json['deliveryMan'] as Map<String, dynamic>,
-            ),
-      foodTable: json['foodTable'] == null
-          ? null
-          : RestoredFoodTable.fromJson(
-              json['foodTable'] as Map<String, dynamic>,
-            ),
-      casher: json['casher'] == null
-          ? null
-          : RestoredCasher.fromJson(json['casher'] as Map<String, dynamic>),
-      voucherId: json['voucherId'] as String?,
-      voucherCode: json['voucherCode'] as String?,
-      isReturn: json['isReturn'] as bool?,
-      isAccredite: json['isAccredite'] as bool?,
-      orderReceivedTime: json['orderReceivedTime'] == null
-          ? null
-          : DateTime.parse(json['orderReceivedTime'] as String),
-      canEditReasonAr: json['canEditReasonAr'] as String?,
-      canEditReasonEn: json['canEditReasonEn'] as String?,
-      canEdit: json['canEdit'] as bool? ?? true,
-      invoiceSubTypesId: json['invoiceSubTypesId'] == null
-          ? ReturnType.nothing
-          : ReturnType.fromValue((json['invoiceSubTypesId'] as num).toInt()),
-      priceIncludeVat: json['priceIncludeVat'] as bool?,
-    );
+RestoredInvoiceInfo _$RestoredInvoiceInfoFromJson(
+  Map<String, dynamic> json,
+) => RestoredInvoiceInfo(
+  invoiceId: (json['invoiceId'] as num?)?.toInt(),
+  invoiceDiscountId: (json['invoiceDiscountId'] as num?)?.toInt(),
+  orderNumber: (json['orderNumber'] as num?)?.toInt(),
+  invoiceCode: json['invoiceCode'] as String?,
+  invoiceDate: json['invoiceDate'] == null
+      ? null
+      : DateTime.parse(json['invoiceDate'] as String),
+  posType: (json['posType'] as num?)?.toInt(),
+  foodTableId: (json['foodTableId'] as num?)?.toInt(),
+  foodTableArabicName: json['foodTableArabicName'] as String?,
+  foodTableLatinName: json['foodTableLatinName'] as String?,
+  waiterId: (json['waiterId'] as num?)?.toInt(),
+  waiterArabicName: json['waiterArabicName'] as String?,
+  waiterLatinName: json['waiterLatinName'] as String?,
+  deliveryCompanyId: (json['deliveryCompanyId'] as num?)?.toInt(),
+  deliveryCompanyArabicName: json['deliveryCompanyArabicName'] as String?,
+  deliveryCompanyLatinName: json['deliveryCompanyLatinName'] as String?,
+  deliveryManId: (json['deliveryManId'] as num?)?.toInt(),
+  deliveryManArabicName: json['deliveryManArabicName'] as String?,
+  deliveryManLatinName: json['deliveryManLatinName'] as String?,
+  clientId: (json['clientId'] as num?)?.toInt(),
+  clientArabicName: json['clientArabicName'] as String?,
+  clientLatinName: json['clientLatinName'] as String?,
+  personAddressId: (json['personAddressId'] as num?)?.toInt(),
+  address: json['address'] == null
+      ? null
+      : ClientAddressModel.fromJson(json['address'] as Map<String, dynamic>),
+  personPhoneId: (json['personPhoneId'] as num?)?.toInt(),
+  phone: json['phone'] == null
+      ? null
+      : RestoredPhone.fromJson(json['phone'] as Map<String, dynamic>),
+  notes: json['notes'] as String?,
+  invoiceDiscount: json['invoiceDiscount'] == null
+      ? null
+      : RestoredInvoiceDiscount.fromJson(
+          json['invoiceDiscount'] as Map<String, dynamic>,
+        ),
+  totalInvoicePrice: (json['totalInvoicePrice'] as num?)?.toDouble(),
+  paidAmount: (json['paidAmount'] as num?)?.toDouble(),
+  remain: (json['remain'] as num?)?.toDouble(),
+  totalVat: (json['totalVat'] as num?)?.toDouble(),
+  deliveryCost: (json['deliveryCost'] as num?)?.toDouble(),
+  dineInCost: (json['dineInCost'] as num?)?.toDouble(),
+  tobaccoTax: (json['tobaccoTax'] as num?)?.toDouble(),
+  net: (json['net'] as num?)?.toDouble(),
+  totalDiscount: (json['totalDiscount'] as num?)?.toDouble(),
+  client: json['client'] == null
+      ? null
+      : RestoredClient.fromJson(json['client'] as Map<String, dynamic>),
+  waiter: json['waiter'] == null
+      ? null
+      : RestoredWaiter.fromJson(json['waiter'] as Map<String, dynamic>),
+  deliveryCompany: json['deliveryCompany'] == null
+      ? null
+      : RestoredDeliveryCompany.fromJson(
+          json['deliveryCompany'] as Map<String, dynamic>,
+        ),
+  deliveryMan: json['deliveryMan'] == null
+      ? null
+      : RestoredDeliveryMan.fromJson(
+          json['deliveryMan'] as Map<String, dynamic>,
+        ),
+  foodTable: json['foodTable'] == null
+      ? null
+      : RestoredFoodTable.fromJson(json['foodTable'] as Map<String, dynamic>),
+  casher: json['casher'] == null
+      ? null
+      : RestoredCasher.fromJson(json['casher'] as Map<String, dynamic>),
+  voucherId: json['voucherId'] as String?,
+  voucherCode: json['voucherCode'] as String?,
+  isReturn: json['isReturn'] as bool?,
+  isAccredite: json['isAccredite'] as bool?,
+  orderReceivedTime: json['orderReceivedTime'] == null
+      ? null
+      : DateTime.parse(json['orderReceivedTime'] as String),
+  canEditReasonAr: json['canEditReasonAr'] as String?,
+  canEditReasonEn: json['canEditReasonEn'] as String?,
+  canEdit: json['canEdit'] as bool? ?? true,
+  invoiceSubTypesId: json['invoiceSubTypesId'] == null
+      ? ReturnType.nothing
+      : ReturnType.fromValue((json['invoiceSubTypesId'] as num).toInt()),
+  priceIncludeVat: json['priceIncludeVat'] as bool?,
+  cartId: json['cart_Id'] as String?,
+  applyVat: json['applyVat'] as bool?,
+  priceWithVat: json['priceWithVat'] as bool?,
+  roundNumber: (json['roundNumber'] as num?)?.toInt(),
+  totalOfItems: (json['totalOfItems'] as num?)?.toDouble(),
+  totalItemDiscount: (json['totalItemDiscount'] as num?)?.toDouble(),
+  totalWithoutVAT: (json['totalWithoutVAT'] as num?)?.toDouble(),
+  totalWithVAT: (json['totalWithVAT'] as num?)?.toDouble(),
+  invoiceTypeId: (json['invoiceTypeId'] as num?)?.toInt(),
+);
 
 Map<String, dynamic> _$RestoredInvoiceInfoToJson(
   RestoredInvoiceInfo instance,
 ) => <String, dynamic>{
+  'cart_Id': instance.cartId,
   'invoiceId': instance.invoiceId,
   'invoiceDiscountId': instance.invoiceDiscountId,
   'orderNumber': instance.orderNumber,
@@ -171,6 +180,14 @@ Map<String, dynamic> _$RestoredInvoiceInfoToJson(
   'orderReceivedTime': instance.orderReceivedTime?.toIso8601String(),
   'invoiceSubTypesId': _returnTypeToJson(instance.invoiceSubTypesId),
   'priceIncludeVat': instance.priceIncludeVat,
+  'applyVat': instance.applyVat,
+  'priceWithVat': instance.priceWithVat,
+  'roundNumber': instance.roundNumber,
+  'totalOfItems': instance.totalOfItems,
+  'totalItemDiscount': instance.totalItemDiscount,
+  'totalWithoutVAT': instance.totalWithoutVAT,
+  'totalWithVAT': instance.totalWithVAT,
+  'invoiceTypeId': instance.invoiceTypeId,
 };
 
 RestoredAddress _$RestoredAddressFromJson(Map<String, dynamic> json) =>
@@ -224,7 +241,23 @@ RestoredInvoiceDiscount _$RestoredInvoiceDiscountFromJson(
   discountType: (json['discountType'] as num?)?.toInt(),
   discountNatural: (json['discountNatural'] as num?)?.toInt(),
   discountValue: (json['discountValue'] as num?)?.toDouble(),
-  isAutomatic: json['isAutomatic'] as bool?,
+  typeInvoiceDiscountApplied: TypeDiscountApplied.fromValue(
+    (json['typeInvoiceDiscountApplied'] as num?)?.toInt(),
+  ),
+  appliedDiscountValue: (json['appliedDiscountValue'] as num?)?.toDouble(),
+  isItemDiscountAutomatic: json['isItemDiscountAutomatic'] as bool?,
+  maxDiscountValue: (json['maxDiscountValue'] as num?)?.toDouble(),
+  minInvoiceNET: (json['minInvoiceNET'] as num?)?.toDouble(),
+  endDate: json['endDate'] == null
+      ? null
+      : DateTime.parse(json['endDate'] as String),
+  endTime: json['endTime'] as String?,
+  usingTimeOverAll: (json['usingTimeOverAll'] as num?)?.toInt(),
+  isActive: json['isActive'] as bool?,
+  startDate: json['startDate'] == null
+      ? null
+      : DateTime.parse(json['startDate'] as String),
+  startTime: json['startTime'] as String?,
 );
 
 Map<String, dynamic> _$RestoredInvoiceDiscountToJson(
@@ -236,7 +269,19 @@ Map<String, dynamic> _$RestoredInvoiceDiscountToJson(
   'discountType': instance.discountType,
   'discountNatural': instance.discountNatural,
   'discountValue': instance.discountValue,
-  'isAutomatic': instance.isAutomatic,
+  'typeInvoiceDiscountApplied': typeDiscountAppliedToJson(
+    instance.typeInvoiceDiscountApplied,
+  ),
+  'appliedDiscountValue': instance.appliedDiscountValue,
+  'isItemDiscountAutomatic': instance.isItemDiscountAutomatic,
+  'maxDiscountValue': instance.maxDiscountValue,
+  'minInvoiceNET': instance.minInvoiceNET,
+  'endDate': instance.endDate?.toIso8601String(),
+  'endTime': instance.endTime,
+  'usingTimeOverAll': instance.usingTimeOverAll,
+  'isActive': instance.isActive,
+  'startDate': instance.startDate?.toIso8601String(),
+  'startTime': instance.startTime,
 };
 
 RestoredClient _$RestoredClientFromJson(Map<String, dynamic> json) =>

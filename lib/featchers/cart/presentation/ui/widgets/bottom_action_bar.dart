@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:apex_restaurant/featchers/orders/data/model/invoice_report_request.dart';
 
 import '../../../../../core/helpers/extensions.dart';
@@ -243,14 +241,8 @@ class BottomActionBar extends StatelessWidget {
 
                             if (selectedOrderTypeAndStatus[0] ==
                                 CartOrderType.DINE_IN) {
-                              // final invoiceCode =
-                              //     state.SaveTableData?.data?.eInvoiceCode;
                               final invoiceId = state.saveTableData?.invoiceId;
-                              // final invoiceTypeId =
-                              //     state.SaveTableData?.data?.invoiceTypeId;
-                              log(
-                                "invoice  : ${state.saveTableData?.invoiceId}",
-                              );
+
                               context.read<CartBloc>().add(
                                 GetInvoiceReportEvent(
                                   request: InvoiceReportRequest(

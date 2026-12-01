@@ -1,12 +1,36 @@
+import 'dart:convert';
+
+import 'package:json_annotation/json_annotation.dart';
+
+part 'calculation_requests.g.dart';
+
+@JsonSerializable()
 class OpenNewCartRequest {
+  @JsonKey(name: 'empId')
   final int empId;
+
+  @JsonKey(name: 'CompanyName')
   final String companyName;
+
+  @JsonKey(name: 'priceIncludeVAT')
   final bool priceIncludeVAT;
+
+  @JsonKey(name: 'ApplyVAT')
   final bool applyVAT;
+
+  @JsonKey(name: 'VatRatio')
   final double vatRatio;
+
+  @JsonKey(name: 'ApplyTobbacoTax')
   final bool applyTobaccoTax;
+
+  @JsonKey(name: 'SystemApplyDiscount')
   final bool systemApplyDiscount;
+
+  @JsonKey(name: 'UserCanAddDiscount')
   final bool userCanAddDiscount;
+
+  @JsonKey(name: 'DecimalCount')
   final int decimalCount;
 
   const OpenNewCartRequest({
@@ -21,33 +45,56 @@ class OpenNewCartRequest {
     required this.decimalCount,
   });
 
-  Map<String, dynamic> toQuery() => {
-    'empId': empId,
-    'CompanyName': companyName,
-    'priceIncludeVAT': priceIncludeVAT,
-    'ApplyVAT': applyVAT,
-    'VatRatio': vatRatio,
-    'ApplyTobbacoTax': applyTobaccoTax,
-    'SystemApplyDiscount': systemApplyDiscount,
-    'UserCanAddDiscount': userCanAddDiscount,
-    'DecimalCount': decimalCount,
-  };
+  factory OpenNewCartRequest.fromJson(Map<String, dynamic> json) =>
+      _$OpenNewCartRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$OpenNewCartRequestToJson(this);
+
+  Map<String, dynamic> toQuery() => toJson();
 }
 
+@JsonSerializable()
 class AddCalculationItemRequest {
+  @JsonKey(name: 'CartID')
   final String cartId;
+
+  @JsonKey(name: 'itemID')
   final int itemId;
+
+  @JsonKey(name: 'qty')
   final double quantity;
+
+  @JsonKey(name: 'unitPrice')
   final double unitPrice;
+
+  @JsonKey(name: 'VATRatio')
   final double vatRatio;
+
+  @JsonKey(name: 'discountNatural')
   final int discountNatural;
+
+  @JsonKey(name: 'itemDiscount')
   final double itemDiscount;
+
+  @JsonKey(name: 'minimumCharge')
   final double minimumCharge;
+
+  @JsonKey(name: 'MaximumDiscount')
   final double maximumDiscount;
+
+  @JsonKey(name: 'isAutoDiscount')
   final bool isAutoDiscount;
+
+  @JsonKey(name: 'itemTypeId')
   final int itemTypeId;
+
+  @JsonKey(name: 'isTobacco')
   final bool isTobacco;
+
+  @JsonKey(name: 'TransactionID')
   final String transactionId;
+
+  @JsonKey(name: 'ParentTransactionID', includeIfNull: false)
   final String? parentTransactionId;
 
   const AddCalculationItemRequest({
@@ -67,41 +114,75 @@ class AddCalculationItemRequest {
     required this.discountNatural,
   });
 
-  Map<String, dynamic> toQuery() {
-    final query = <String, dynamic>{
-      'CartID': cartId,
-      'itemID': itemId,
-      'qty': quantity,
-      'unitPrice': unitPrice,
-      'VATRatio': vatRatio,
-      'itemDiscount': itemDiscount,
-      "discountNatural": discountNatural,
-      'minimumCharge': minimumCharge,
-      'MaximumDiscount': maximumDiscount,
-      'isAutoDiscount': isAutoDiscount,
-      'itemTypeId': itemTypeId,
-      'isTobacco': isTobacco,
-      'TransactionID': transactionId,
-    };
+  factory AddCalculationItemRequest.fromJson(Map<String, dynamic> json) =>
+      _$AddCalculationItemRequestFromJson(json);
 
-    if (parentTransactionId != null && parentTransactionId!.isNotEmpty) {
-      query['ParentTransactionID'] = parentTransactionId;
+  Map<String, dynamic> toJson() => _$AddCalculationItemRequestToJson(this);
+
+  Map<String, dynamic> toQuery() {
+    final query = toJson();
+
+    if (parentTransactionId == null || parentTransactionId!.isEmpty) {
+      query.remove('ParentTransactionID');
     }
 
     return query;
   }
+
+  CalculationItemModel toListItem() => CalculationItemModel(
+    itemId: itemId,
+    quantity: quantity,
+    unitPrice: unitPrice,
+    vatRatio: vatRatio,
+    discountOnItem: ItemDiscountModel(
+      discountValue: itemDiscount,
+      isAutoDiscount: isAutoDiscount,
+      discountNatural: discountNatural,
+      minimumCharge: minimumCharge,
+      maximumDiscount: maximumDiscount,
+    ),
+    itemTypeId: itemTypeId,
+    isTobacco: isTobacco,
+    transactionId: transactionId,
+    parentTransactionId: parentTransactionId ?? '',
+    itemDiscountValue: 0,
+    vatValue: 0,
+    spDiscount: 0,
+    tobaccoTaxValue: 0,
+    name: '',
+  );
 }
 
+@JsonSerializable()
 class EditCalculationItemRequest {
+  @JsonKey(name: 'CartID')
   final String cartId;
+
+  @JsonKey(name: 'TransID')
   final String transactionId;
+
+  @JsonKey(name: 'qty')
   final double quantity;
+
+  @JsonKey(name: 'unitPrice')
   final double unitPrice;
+
+  @JsonKey(name: 'VATRatio')
   final double vatRatio;
+
+  @JsonKey(name: 'itemDiscount')
   final double itemDiscount;
+
+  @JsonKey(name: 'discountNatural')
   final int discountNatural;
+
+  @JsonKey(name: 'minimumCharge')
   final double minimumCharge;
+
+  @JsonKey(name: 'MaximumDiscount')
   final double maximumDiscount;
+
+  @JsonKey(name: 'isAutoDiscount')
   final bool isAutoDiscount;
 
   const EditCalculationItemRequest({
@@ -117,43 +198,77 @@ class EditCalculationItemRequest {
     required this.discountNatural,
   });
 
-  Map<String, dynamic> toQuery() => {
-    'CartID': cartId,
-    'TransID': transactionId,
-    'qty': quantity,
-    'unitPrice': unitPrice,
-    'VATRatio': vatRatio,
-    'itemDiscount': itemDiscount,
-    'discountNatural': discountNatural,
-    'minimumCharge': minimumCharge,
-    'MaximumDiscount': maximumDiscount,
-    'isAutoDiscount': isAutoDiscount,
-  };
+  factory EditCalculationItemRequest.fromJson(Map<String, dynamic> json) =>
+      _$EditCalculationItemRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$EditCalculationItemRequestToJson(this);
+
+  Map<String, dynamic> toQuery() => toJson();
 }
 
-class SetPosTypeRequest {
+@JsonSerializable()
+class RemoveItemRequest {
+  @JsonKey(name: 'CartID')
   final String cartId;
+
+  @JsonKey(name: 'TransID')
+  final String transactionId;
+
+  const RemoveItemRequest({required this.cartId, required this.transactionId});
+
+  factory RemoveItemRequest.fromJson(Map<String, dynamic> json) =>
+      _$RemoveItemRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$RemoveItemRequestToJson(this);
+
+  Map<String, dynamic> toQuery() => toJson();
+}
+
+@JsonSerializable()
+class SetPosTypeRequest {
+  @JsonKey(name: 'CartID')
+  final String cartId;
+
+  @JsonKey(name: 'posType')
   final int posType;
+
+  @JsonKey(name: 'ServiceValue')
   final double serviceValue;
+
   const SetPosTypeRequest({
     required this.cartId,
     required this.posType,
     required this.serviceValue,
   });
-  Map<String, dynamic> toQuery() => {
-    'CartID': cartId,
-    'posType': posType,
-    'ServiceValue': serviceValue,
-  };
+
+  factory SetPosTypeRequest.fromJson(Map<String, dynamic> json) =>
+      _$SetPosTypeRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SetPosTypeRequestToJson(this);
+
+  Map<String, dynamic> toQuery() => toJson();
 }
 
+@JsonSerializable()
 class AddVoucherRequest {
+  @JsonKey(name: 'CartID')
   final String cartId;
+
+  @JsonKey(name: 'VoucherCode')
   final String code;
-  final int discountNatural; // 1 ratio / 2 value
+
+  @JsonKey(name: 'DiscountNatural')
+  final int discountNatural;
+
+  @JsonKey(name: 'DiscountValue')
   final double discountValue;
+
+  @JsonKey(name: 'MinimumCharge')
   final double minimumCharge;
+
+  @JsonKey(name: 'MaximumDiscount')
   final double maximumDiscount;
+
   const AddVoucherRequest({
     required this.cartId,
     required this.code,
@@ -162,23 +277,35 @@ class AddVoucherRequest {
     this.minimumCharge = 0,
     this.maximumDiscount = 0,
   });
-  Map<String, dynamic> toQuery() => {
-    'CartID': cartId,
-    'VoucherCode': code,
-    'DiscountNatural': discountNatural,
-    'DiscountValue': discountValue,
-    'MinimumCharge': minimumCharge,
-    'MaximumDiscount': maximumDiscount,
-  };
+
+  factory AddVoucherRequest.fromJson(Map<String, dynamic> json) =>
+      _$AddVoucherRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AddVoucherRequestToJson(this);
+
+  Map<String, dynamic> toQuery() => toJson();
 }
 
+@JsonSerializable()
 class SetDiscountOnTotalRequest {
+  @JsonKey(name: 'CartID')
   final String cartId;
+
+  @JsonKey(name: 'DiscountNatural')
   final int discountNatural;
+
+  @JsonKey(name: 'DiscountValue')
   final double discountValue;
+
+  @JsonKey(name: 'isAutoDiscount')
   final bool isAutoDiscount;
+
+  @JsonKey(name: 'minimumCharge')
   final double minimumCharge;
+
+  @JsonKey(name: 'MaximumDiscount')
   final double maximumDiscount;
+
   const SetDiscountOnTotalRequest({
     required this.cartId,
     required this.discountNatural,
@@ -187,42 +314,78 @@ class SetDiscountOnTotalRequest {
     this.minimumCharge = 0,
     this.maximumDiscount = 0,
   });
-  Map<String, dynamic> toQuery() => {
-    'CartID': cartId,
-    'DiscountNatural': discountNatural,
-    'DiscountValue': discountValue,
-    'isAutoDiscount': isAutoDiscount,
-    'minimumCharge': minimumCharge,
-    'MaximumDiscount': maximumDiscount,
-  };
+
+  factory SetDiscountOnTotalRequest.fromJson(Map<String, dynamic> json) =>
+      _$SetDiscountOnTotalRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SetDiscountOnTotalRequestToJson(this);
+
+  Map<String, dynamic> toQuery() => toJson();
 }
 
+@JsonSerializable(explicitToJson: true)
 class EditListOfItemsRequest {
+  @JsonKey(name: 'CartID')
   final String cardId;
+
   final List<CalculationItemModel> items;
 
   const EditListOfItemsRequest({required this.cardId, required this.items});
 
+  factory EditListOfItemsRequest.fromJson(Map<String, dynamic> json) =>
+      _$EditListOfItemsRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$EditListOfItemsRequestToJson(this);
+
+  /// Sends Items as a JSON string in the query parameters.
   Map<String, dynamic> toQuery() => {
     'CartID': cardId,
-    'Items': items.map((item) => item.toQuery()).toList(),
+    'Items': jsonEncode(items.map((item) => item.toJson()).toList()),
   };
 }
 
+@JsonSerializable(explicitToJson: true)
 class CalculationItemModel {
+  @JsonKey(name: 'itemID')
   final int itemId;
+
+  @JsonKey(name: 'qty')
   final double quantity;
+
+  @JsonKey(name: 'unitPrice')
   final double unitPrice;
+
+  @JsonKey(name: 'VATRatio')
   final double vatRatio;
+
+  @JsonKey(name: 'DiscountOnItem')
   final ItemDiscountModel discountOnItem;
+
+  @JsonKey(name: 'itemTypeId')
   final int itemTypeId;
+
+  @JsonKey(name: 'isTobacco')
   final bool isTobacco;
+
+  @JsonKey(name: 'TransactionID')
   final String transactionId;
+
+  @JsonKey(name: 'ParentTransactionID')
   final String parentTransactionId;
+
+  @JsonKey(name: 'itemDiscountValue')
   final double itemDiscountValue;
+
+  @JsonKey(name: 'VATValue')
   final double vatValue;
+
+  @JsonKey(name: 'SpDiscount')
   final double spDiscount;
+
+  @JsonKey(name: 'tobaccoTaxValue')
   final double tobaccoTaxValue;
+
+  @JsonKey(name: 'Name')
   final String name;
 
   const CalculationItemModel({
@@ -242,52 +405,27 @@ class CalculationItemModel {
     required this.name,
   });
 
-  factory CalculationItemModel.fromMap(Map<String, dynamic> map) {
-    return CalculationItemModel(
-      itemId: (map['itemID'] as num?)?.toInt() ?? 0,
-      quantity: (map['qty'] as num?)?.toDouble() ?? 0.0,
-      unitPrice: (map['unitPrice'] as num?)?.toDouble() ?? 0.0,
-      vatRatio: (map['vatRatio'] as num?)?.toDouble() ?? 0.0,
-      discountOnItem: ItemDiscountModel.fromMap(
-        map['discountOnItem'] as Map<String, dynamic>? ?? {},
-      ),
-      itemTypeId: (map['itemTypeId'] as num?)?.toInt() ?? 0,
-      isTobacco: map['isTobacco'] as bool? ?? false,
-      transactionId: map['transactionID'] as String? ?? '',
-      parentTransactionId: map['parentTransactionID'] as String? ?? '',
-      itemDiscountValue: (map['itemDiscountValue'] as num?)?.toDouble() ?? 0.0,
-      vatValue: (map['vatValue'] as num?)?.toDouble() ?? 0.0,
-      spDiscount: (map['spDiscount'] as num?)?.toDouble() ?? 0.0,
-      tobaccoTaxValue: (map['tobaccoTaxValue'] as num?)?.toDouble() ?? 0.0,
-      name: map['name'] as String? ?? '',
-    );
-  }
+  factory CalculationItemModel.fromJson(Map<String, dynamic> json) =>
+      _$CalculationItemModelFromJson(json);
 
-  Map<String, dynamic> toQuery() {
-    return {
-      'itemID': itemId,
-      'qty': quantity,
-      'unitPrice': unitPrice,
-      'vatRatio': vatRatio,
-      'discountOnItem': discountOnItem.toMap(),
-      'itemTypeId': itemTypeId,
-      'isTobacco': isTobacco,
-      'transactionID': transactionId,
-      'parentTransactionID': parentTransactionId,
-      'itemDiscountValue': itemDiscountValue,
-      'vatValue': vatValue,
-      'spDiscount': spDiscount,
-      'tobaccoTaxValue': tobaccoTaxValue,
-      'name': name,
-    };
-  }
+  Map<String, dynamic> toJson() => _$CalculationItemModelToJson(this);
 }
 
+@JsonSerializable()
 class ItemDiscountModel {
+  @JsonKey(name: 'discountValue')
   final double discountValue;
+
+  @JsonKey(name: 'isAutoDiscount')
   final bool isAutoDiscount;
+
+  @JsonKey(name: 'discountNatural')
   final int discountNatural;
+
+  @JsonKey(name: 'minimumCharge')
   final double minimumCharge;
+
+  @JsonKey(name: 'maximumDiscount')
   final double maximumDiscount;
 
   const ItemDiscountModel({
@@ -298,23 +436,10 @@ class ItemDiscountModel {
     required this.maximumDiscount,
   });
 
-  factory ItemDiscountModel.fromMap(Map<String, dynamic> map) {
-    return ItemDiscountModel(
-      discountValue: (map['discountValue'] as num?)?.toDouble() ?? 0.0,
-      isAutoDiscount: map['isAutoDiscount'] as bool? ?? false,
-      discountNatural: (map['discountNatural'] as num?)?.toInt() ?? 1,
-      minimumCharge: (map['minimumCharge'] as num?)?.toDouble() ?? 0.0,
-      maximumDiscount: (map['maximumDiscount'] as num?)?.toDouble() ?? 0.0,
-    );
-  }
+  factory ItemDiscountModel.fromJson(Map<String, dynamic> json) =>
+      _$ItemDiscountModelFromJson(json);
 
-  Map<String, dynamic> toMap() {
-    return {
-      'discountValue': discountValue,
-      'isAutoDiscount': isAutoDiscount,
-      'discountNatural': discountNatural,
-      'minimumCharge': minimumCharge,
-      'maximumDiscount': maximumDiscount,
-    };
-  }
+  Map<String, dynamic> toJson() => _$ItemDiscountModelToJson(this);
+
+  Map<String, dynamic> toMap() => toJson();
 }

@@ -13,6 +13,7 @@ import 'package:apex_restaurant/featchers/calculation/domain/usecases/edit_calcu
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/edit_list_of_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/open_new_cart_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_calculation_cart_usecase.dart';
+import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_calculation_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/set_pos_type_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/voucher_usecases.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/datasource/more_action_datasource.dart';
@@ -94,6 +95,9 @@ Future<void> setupGetIt() async {
     () => EditCalculationItemUseCase(getIt<CalculationRepository>()),
   );
 
+  getIt.registerLazySingleton(
+    () => RemoveCalculationItemUsecase(getIt<CalculationRepository>()),
+  );
   getIt.registerLazySingleton(
     () => ClearCalculationItemsUseCase(getIt<CalculationRepository>()),
   );
@@ -449,6 +453,7 @@ Future<void> setupGetIt() async {
       addVoucherUseCase: getIt<AddCalculationVoucherUseCase>(),
       removeVoucherUseCase: getIt<RemoveCalculationVoucherUseCase>(),
       editListOfItemUsecase: getIt<EditListOfItemUsecase>(),
+      removeCalculationItemUsecase: getIt<RemoveCalculationItemUsecase>(),
     ),
   );
 

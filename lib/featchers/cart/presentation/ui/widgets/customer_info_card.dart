@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -32,6 +34,9 @@ class CustomerInfoCard extends StatelessWidget {
     final phones = selectedPerson?.personPhones;
     final cartState = context.read<CartBloc>().state;
     final canEdit = cartState.canEditInvoice;
+    log(
+      'CustomerInfoCard: selectedPerson: ${selectedPerson?.toJson().toString() ?? 'No person selected'}',
+    );
     return Container(
       padding: EdgeInsets.all(spacing.sm),
       decoration: BoxDecoration(

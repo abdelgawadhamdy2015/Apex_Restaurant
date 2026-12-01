@@ -1,4 +1,6 @@
 import 'package:apex_restaurant/core/shared/enums/ui_enum.dart';
+import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/pos_client_model.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'restored_invoice_model.g.dart';
@@ -19,6 +21,8 @@ class RestoredInvoiceModel {
 
 @JsonSerializable()
 class RestoredInvoiceInfo {
+  @JsonKey(name: "cart_Id")
+  final String? cartId;
   final int? invoiceId;
   final int? invoiceDiscountId;
   final int? orderNumber;
@@ -50,7 +54,7 @@ class RestoredInvoiceInfo {
   final String? clientLatinName;
 
   final int? personAddressId;
-  final RestoredAddress? address;
+  final ClientAddressModel? address;
 
   final int? personPhoneId;
   final RestoredPhone? phone;
@@ -83,6 +87,14 @@ class RestoredInvoiceInfo {
   @JsonKey(fromJson: ReturnType.fromValue, toJson: _returnTypeToJson)
   final ReturnType invoiceSubTypesId;
   final bool? priceIncludeVat;
+  final bool? applyVat;
+  final bool? priceWithVat;
+  final int? roundNumber;
+  final double? totalOfItems;
+  final double? totalItemDiscount;
+  final double? totalWithoutVAT;
+  final double? totalWithVAT;
+  final int? invoiceTypeId;
   const RestoredInvoiceInfo({
     this.invoiceId,
     this.invoiceDiscountId,
@@ -136,6 +148,15 @@ class RestoredInvoiceInfo {
     this.canEdit = true,
     this.invoiceSubTypesId = ReturnType.nothing,
     this.priceIncludeVat,
+    this.cartId,
+    this.applyVat,
+    this.priceWithVat,
+    this.roundNumber,
+    this.totalOfItems,
+    this.totalItemDiscount,
+    this.totalWithoutVAT,
+    this.totalWithVAT,
+    this.invoiceTypeId,
   });
 
   factory RestoredInvoiceInfo.fromJson(Map<String, dynamic> json) =>
@@ -199,10 +220,31 @@ class RestoredInvoiceDiscount {
   final String? id;
   final String? arabicName;
   final String? latinName;
+
   final int? discountType;
   final int? discountNatural;
   final double? discountValue;
-  final bool? isAutomatic;
+
+  @JsonKey(
+    fromJson: TypeDiscountApplied.fromValue,
+    toJson: typeDiscountAppliedToJson,
+  )
+  final TypeDiscountApplied? typeInvoiceDiscountApplied;
+  final double? appliedDiscountValue;
+
+  final bool? isItemDiscountAutomatic;
+
+  final double? maxDiscountValue;
+  final double? minInvoiceNET;
+
+  final DateTime? endDate;
+  final String? endTime;
+
+  final int? usingTimeOverAll;
+  final bool? isActive;
+
+  final DateTime? startDate;
+  final String? startTime;
 
   const RestoredInvoiceDiscount({
     this.id,
@@ -211,12 +253,21 @@ class RestoredInvoiceDiscount {
     this.discountType,
     this.discountNatural,
     this.discountValue,
-    this.isAutomatic,
+    this.typeInvoiceDiscountApplied,
+    this.appliedDiscountValue,
+    this.isItemDiscountAutomatic,
+    this.maxDiscountValue,
+    this.minInvoiceNET,
+    this.endDate,
+    this.endTime,
+    this.usingTimeOverAll,
+    this.isActive,
+    this.startDate,
+    this.startTime,
   });
 
   factory RestoredInvoiceDiscount.fromJson(Map<String, dynamic> json) =>
       _$RestoredInvoiceDiscountFromJson(json);
-
   Map<String, dynamic> toJson() => _$RestoredInvoiceDiscountToJson(this);
 }
 
@@ -669,3 +720,4 @@ class RestoredPaymentMethod {
 }
 
 int _returnTypeToJson(ReturnType type) => type.value;
+int? typeDiscountAppliedToJson(TypeDiscountApplied? value) => value?.value;

@@ -178,17 +178,20 @@ mixin ItemDiscountHandler<T extends StatefulWidget> on State<T> {
 
   bool calculateIsDiscountEnabled(BuildContext context) {
     final cartState = context.read<CartBloc>().state;
-    final discountValue = cartState.restaurantPosDiscountRequest?.value ?? 0;
-    final hasDynamicSizeDiscount = currentSizeDiscount(context) != null;
-    final invoiceDynamicDiscount = cartState.dynamicDiscountIsActive;
-    final invoiceDiscount = cartState.isCustomerDiscountApplied;
-    return !hasDynamicSizeDiscount &&
-        discountValue <= 0 &&
-        !invoiceDynamicDiscount &&
-        !invoiceDiscount &&
-        !cartState.isReturn &&
-        cartState.settingsModel?.posRestaurant?.activeDiscount == true &&
-        !item.isOffer;
+    // final discountValue = cartState.restaurantPosDiscountRequest?.value ?? 0;
+    // final hasDynamicSizeDiscount = currentSizeDiscount(context) != null;
+    // final invoiceDynamicDiscount = cartState.dynamicDiscountIsActive;
+    // final invoiceDiscount = cartState.isCustomerDiscountApplied;
+    return cartState.isItemManualDiscountEnabled && !item.isOffer;
+
+    // !cartState.manualDiscountSettingOn &&
+    //     !hasDynamicSizeDiscount &&
+    //     discountValue <= 0 &&
+    //     !invoiceDynamicDiscount &&
+    //     !invoiceDiscount &&
+    //     !cartState.isReturn &&
+    //     cartState.settingsModel?.posRestaurant?.activeDiscount == true &&
+    //     !item.isOffer;
   }
 
   // --- LOCAL PRICE (fallback while the server answer is not ready) ---

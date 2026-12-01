@@ -251,7 +251,7 @@ class CartState extends Equatable {
           : (activeDiscountModel ?? this.activeDiscountModel),
       waiters: waiters ?? this.waiters,
       persons: persons ?? this.persons,
-      selectedPerson: clearCart || clearSelectedPerson
+      selectedPerson: clearSelectedPerson
           ? null
           : selectedPerson ?? this.selectedPerson,
       deliveryAgents: deliveryAgents ?? this.deliveryAgents,
@@ -265,7 +265,8 @@ class CartState extends Equatable {
           ? null
           : selectedDeliveryMan ?? this.selectedDeliveryMan,
       discountAmount: clearCart ? 0.0 : discountAmount ?? this.discountAmount,
-      voucherData: clearCart || (clearVoucherDiscountValue && voucherData == null)
+      voucherData:
+          clearCart || (clearVoucherDiscountValue && voucherData == null)
           ? null
           : voucherData ?? this.voucherData,
       isLoading: isLoading ?? this.isLoading,
@@ -296,8 +297,12 @@ class CartState extends Equatable {
           ? null
           : restoredInvoiceDate ?? this.restoredInvoiceDate,
       isPreviousInvoice: isPreviousInvoice ?? this.isPreviousInvoice,
-      isReturnInvoice: clearCart ? false : isReturnInvoice ?? this.isReturnInvoice,
-      priceIncludeVat: clearCart ? false : priceIncludeVat ?? this.priceIncludeVat,
+      isReturnInvoice: clearCart
+          ? false
+          : isReturnInvoice ?? this.isReturnInvoice,
+      priceIncludeVat: clearCart
+          ? false
+          : priceIncludeVat ?? this.priceIncludeVat,
       saveTableData: saveTableData ?? this.saveTableData,
       invoiceReportResponse:
           invoiceReportResponse ?? this.invoiceReportResponse,

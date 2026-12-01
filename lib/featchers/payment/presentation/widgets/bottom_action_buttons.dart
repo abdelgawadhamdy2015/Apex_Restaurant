@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
@@ -81,12 +79,12 @@ class BottomActionButtons extends StatelessWidget {
                             items: invoiceRequestModel.items,
                             payments: paymentsList,
                             gediaKey: state.referenceNumber,
+                            cartID: invoiceRequestModel.cartID,
                           );
                       if (context.read<CartBloc>().state.isReturnInvoice ==
                           true) {
                         final returnRequest = finalInvoiceRequest
                             .toReturnRequest();
-                        log(returnRequest.toJson().toString());
                         context.read<PaymentBloc>().add(
                           SaveRestaurantPosPartialReturnInvoiceEvent(
                             request: returnRequest,

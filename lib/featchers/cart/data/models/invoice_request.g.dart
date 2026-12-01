@@ -30,6 +30,7 @@ SaveRestaurantPosInvoiceRequest _$SaveRestaurantPosInvoiceRequestFromJson(
           .toList() ??
       const [],
   gediaKey: json['gediaKey'] as String? ?? '',
+  cartID: json['CartID'] as String,
 );
 
 Map<String, dynamic> _$SaveRestaurantPosInvoiceRequestToJson(
@@ -39,6 +40,7 @@ Map<String, dynamic> _$SaveRestaurantPosInvoiceRequestToJson(
   'Items': instance.items,
   'Payments': instance.payments,
   'gediaKey': instance.gediaKey,
+  'CartID': instance.cartID,
 };
 
 RestaurantPosInvoiceInfoRequest _$RestaurantPosInvoiceInfoRequestFromJson(

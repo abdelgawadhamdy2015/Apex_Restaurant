@@ -4,8 +4,12 @@
 
 import 'package:apex_restaurant/core/helpers/extensions.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/pos_client_model.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,6 +24,19 @@ class CustomerPickerSheet extends StatefulWidget {
 class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   final _searchController = TextEditingController();
   late List<PosClientModel> _filtered = widget.persons;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.read<CartBloc>().state.persons.isEmpty) {
+        context.read<CartBloc>().add(
+          LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {

@@ -32,7 +32,7 @@ extension CartStateDiscounts on CartState {
 
   bool get dynamicDiscountIsActive =>
       !isPreviousInvoice &&
-      !isPending &&
+      // !isPending &&
       mode.allowsDynamicDiscount &&
       activeDiscounts.any((d) => d.posTypeId == currentPosTypeId);
 

@@ -109,4 +109,8 @@ class CalculationRepositoryImpl implements CalculationRepository {
     EditListOfItemsRequest request,
   ) async =>
       _parseCalculationResult(await remoteDataSource.editListOfItems(request));
+
+  @override
+  Future<CalculationResult> removeItem(RemoveItemRequest request) async =>
+      _parseCalculationResult(await remoteDataSource.removeItem(request));
 }

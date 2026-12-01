@@ -20,6 +20,10 @@ abstract class CalculationApiService {
     @Queries() Map<String, dynamic> query,
   );
 
+  @POST('/Calculation/RemoveItem')
+  Future<CalculationApiResponse<CalculationResult?>> removeItem(
+    @Queries() Map<String, dynamic> query,
+  );
   @POST('/Calculation/EditItem')
   Future<CalculationApiResponse<CalculationResult?>> editItem(
     @Queries() Map<String, dynamic> query,

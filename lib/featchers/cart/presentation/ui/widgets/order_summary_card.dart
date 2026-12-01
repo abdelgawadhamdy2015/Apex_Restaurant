@@ -48,7 +48,9 @@ class OrderSummaryCard extends StatelessWidget {
           _SummaryRow(
             title: lang.discountCoupon,
             value: lang.discountApplied(
-              state.invoiceDiscountAmount.toStringAsFixed(2),
+              state.calculationResult != null
+                  ? state.calculationResult!.totalDiscount.toStringAsFixed(2)
+                  : 0,
             ),
             isSuccess: true,
           ),

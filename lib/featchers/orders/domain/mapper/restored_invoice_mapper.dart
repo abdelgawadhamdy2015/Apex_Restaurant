@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../cart/data/enums/cart_enum.dart';
 import '../../../cart/data/models/invoice_request.dart';
@@ -200,7 +201,24 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       );
     }
 
+    final calculationResult = CalculationResult(
+      totalOfItems: inv?.totalOfItems ?? 0,
+      totalDiscount: inv?.totalDiscount ?? 0,
+      totalInvoice: inv?.totalInvoicePrice ?? 0,
+      totalItemDiscount: inv?.totalItemDiscount ?? 0,
+      totalTobbacoTAX: inv?.tobaccoTax ?? 0,
+      totalVAT: inv?.totalVat ?? 0,
+      totalWithVAT: inv?.totalWithVAT ?? 0,
+      totalWithoutVAT: inv?.totalWithoutVAT ?? 0,
+      deliveryCost: inv?.deliveryCost ?? 0,
+      dineInCost: inv?.dineInCost ?? 0,
+      net: inv?.net ?? 0,
+
+      // voucherDiscount: inv.
+    );
+
     return RestoredCartData(
+      cartId: inv?.cartId,
       invoiceID: inv?.invoiceId,
       orderNumber: inv?.orderNumber,
       invoiceCode: inv?.invoiceCode,
@@ -224,6 +242,8 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       totalVat: inv?.totalVat,
       invoiceSubTypesId: inv?.invoiceSubTypesId,
       priceIncludeVat: inv?.priceIncludeVat,
+      invoiceDiscount: inv?.invoiceDiscount,
+      calculationResult: inv?.cartId != null ? calculationResult : null,
     );
   }
 

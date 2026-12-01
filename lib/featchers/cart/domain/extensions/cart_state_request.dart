@@ -9,6 +9,7 @@ extension CartStateRequest on CartState {
       items: _buildItemRequests(),
       payments: const [],
       gediaKey: '',
+      cartID: calculationCartId.toString(),
     );
   }
 
