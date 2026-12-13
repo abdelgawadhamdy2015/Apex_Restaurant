@@ -1,6 +1,7 @@
+import 'package:equatable/equatable.dart';
+
 import '../../data/models/category_model.dart';
 import '../../data/models/restaurant_item.dart';
-import 'package:equatable/equatable.dart';
 
 class OrderItem extends Equatable {
   final String transactionId;
@@ -76,7 +77,6 @@ class OrderItem extends Equatable {
       return basePriceTotal * percentage / 100.0;
     }
 
-    // Fixed discount is applied to the main item line only.
     return discount.clamp(0.0, basePriceTotal);
   }
 
@@ -97,6 +97,7 @@ class OrderItem extends Equatable {
     bool? isPercentageDiscount,
     int? invoiceDetailsId,
     double? availableQuantity,
+    bool? isAutoDiscount,
   }) {
     return OrderItem(
       transactionId: transactionId ?? this.transactionId,
@@ -109,6 +110,7 @@ class OrderItem extends Equatable {
       isPercentageDiscount: isPercentageDiscount ?? this.isPercentageDiscount,
       invoiceDetailsId: invoiceDetailsId ?? this.invoiceDetailsId,
       availableQuantity: availableQuantity ?? this.availableQuantity,
+      isAutoDiscount: isAutoDiscount ?? this.isAutoDiscount,
     );
   }
 
@@ -124,5 +126,6 @@ class OrderItem extends Equatable {
     isPercentageDiscount,
     invoiceDetailsId,
     availableQuantity,
+    isAutoDiscount,
   ];
 }

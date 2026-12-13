@@ -1,4 +1,7 @@
 import 'package:apex_restaurant/core/shared/enums/ui_enum.dart';
+import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/dynamic_discount.dart';
+import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'restored_invoice_model.g.dart';
@@ -8,8 +11,18 @@ class RestoredInvoiceModel {
   final RestoredInvoiceInfo? invoice;
   final List<RestoredInvoiceItem>? items;
   final List<RestoredInvoicePayment>? payments;
+  final List<RestaurantItem>? posFullItemsData;
 
-  const RestoredInvoiceModel({this.invoice, this.items, this.payments});
+  @JsonKey(name: 'invoiceDiscount')
+  final List<DynamicDiscountModel>? invoiceDiscounts;
+
+  const RestoredInvoiceModel({
+    this.invoice,
+    this.items,
+    this.payments,
+    this.posFullItemsData,
+    this.invoiceDiscounts,
+  });
 
   factory RestoredInvoiceModel.fromJson(Map<String, dynamic> json) =>
       _$RestoredInvoiceModelFromJson(json);
@@ -19,8 +32,10 @@ class RestoredInvoiceModel {
 
 @JsonSerializable()
 class RestoredInvoiceInfo {
+  @JsonKey(name: "cart_Id")
+  final String? cartId;
   final int? invoiceId;
-  final int? invoiceDiscountId;
+  final String? invoiceDiscountId;
   final int? orderNumber;
   final String? invoiceCode;
   final DateTime? invoiceDate;
@@ -83,6 +98,14 @@ class RestoredInvoiceInfo {
   @JsonKey(fromJson: ReturnType.fromValue, toJson: _returnTypeToJson)
   final ReturnType invoiceSubTypesId;
   final bool? priceIncludeVat;
+  final bool? applyVat;
+  final bool? priceWithVat;
+  final int? roundNumber;
+  final double? totalOfItems;
+  final double? totalItemDiscount;
+  final double? totalWithoutVAT;
+  final double? totalWithVAT;
+  final int? invoiceTypeId;
   const RestoredInvoiceInfo({
     this.invoiceId,
     this.invoiceDiscountId,
@@ -136,6 +159,15 @@ class RestoredInvoiceInfo {
     this.canEdit = true,
     this.invoiceSubTypesId = ReturnType.nothing,
     this.priceIncludeVat,
+    this.cartId,
+    this.applyVat,
+    this.priceWithVat,
+    this.roundNumber,
+    this.totalOfItems,
+    this.totalItemDiscount,
+    this.totalWithoutVAT,
+    this.totalWithVAT,
+    this.invoiceTypeId,
   });
 
   factory RestoredInvoiceInfo.fromJson(Map<String, dynamic> json) =>
@@ -186,7 +218,21 @@ class RestoredAddress {
 
 @JsonSerializable()
 class RestoredPhone {
-  const RestoredPhone();
+  final int? id;
+  final String? phoneNumber;
+  final bool? isDefault;
+  final int? personsId;
+  final bool? isDeleted;
+  final dynamic persons;
+
+  const RestoredPhone({
+    this.id,
+    this.phoneNumber,
+    this.isDefault,
+    this.personsId,
+    this.isDeleted,
+    this.persons,
+  });
 
   factory RestoredPhone.fromJson(Map<String, dynamic> json) =>
       _$RestoredPhoneFromJson(json);
@@ -199,10 +245,29 @@ class RestoredInvoiceDiscount {
   final String? id;
   final String? arabicName;
   final String? latinName;
+
+  // API integer value.
   final int? discountType;
+
   final int? discountNatural;
   final double? discountValue;
-  final bool? isAutomatic;
+
+  @JsonKey(
+    fromJson: TypeDiscountApplied.fromValue,
+    toJson: typeDiscountAppliedToJson,
+  )
+  final TypeDiscountApplied? typeInvoiceDiscountApplied;
+
+  final double? appliedDiscountValue;
+  final bool? isItemDiscountAutomatic;
+  final double? maxDiscountValue;
+  final double? minInvoiceNET;
+  final DateTime? endDate;
+  final String? endTime;
+  final int? usingTimeOverAll;
+  final bool? isActive;
+  final DateTime? startDate;
+  final String? startTime;
 
   const RestoredInvoiceDiscount({
     this.id,
@@ -211,13 +276,146 @@ class RestoredInvoiceDiscount {
     this.discountType,
     this.discountNatural,
     this.discountValue,
-    this.isAutomatic,
+    this.typeInvoiceDiscountApplied,
+    this.appliedDiscountValue,
+    this.isItemDiscountAutomatic,
+    this.maxDiscountValue,
+    this.minInvoiceNET,
+    this.endDate,
+    this.endTime,
+    this.usingTimeOverAll,
+    this.isActive,
+    this.startDate,
+    this.startTime,
   });
 
   factory RestoredInvoiceDiscount.fromJson(Map<String, dynamic> json) =>
       _$RestoredInvoiceDiscountFromJson(json);
 
   Map<String, dynamic> toJson() => _$RestoredInvoiceDiscountToJson(this);
+}
+
+@JsonSerializable()
+class RestoredInvoiceDiscountOption {
+  final AvailableInvoiceDiscount? discount;
+
+  @JsonKey(name: 'posTypeID')
+  final int? posTypeId;
+
+  const RestoredInvoiceDiscountOption({this.discount, this.posTypeId});
+
+  factory RestoredInvoiceDiscountOption.fromJson(Map<String, dynamic> json) =>
+      _$RestoredInvoiceDiscountOptionFromJson(json);
+
+  Map<String, dynamic> toJson() => _$RestoredInvoiceDiscountOptionToJson(this);
+}
+
+@JsonSerializable()
+class AvailableInvoiceDiscount {
+  final String? id;
+  final int? code;
+  final String? arabicName;
+  final String? latinName;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final String? startTime;
+  final String? endTime;
+  final bool? includeFoodAdditions;
+  final int? discountType;
+  final int? discountNatural;
+  final double? discountValue;
+  final double? maxDiscountValue;
+  final double? minInvoiceNET;
+
+  const AvailableInvoiceDiscount({
+    this.id,
+    this.code,
+    this.arabicName,
+    this.latinName,
+    this.startDate,
+    this.endDate,
+    this.startTime,
+    this.endTime,
+    this.includeFoodAdditions,
+    this.discountType,
+    this.discountNatural,
+    this.discountValue,
+    this.maxDiscountValue,
+    this.minInvoiceNET,
+  });
+
+  factory AvailableInvoiceDiscount.fromJson(Map<String, dynamic> json) =>
+      _$AvailableInvoiceDiscountFromJson(json);
+
+  Map<String, dynamic> toJson() => _$AvailableInvoiceDiscountToJson(this);
+}
+
+@JsonSerializable()
+class PosFullItemData {
+  final int? itemId;
+  final String? itemCode;
+  final String? itemNameAr;
+  final String? itemNameEn;
+  final String? imagePath;
+  final int? categoryId;
+  final double? defaultPrice;
+  final bool? isOffer;
+  final int? orderSerial;
+  final double? count;
+  final List<dynamic>? posTypes;
+  final List<PosFullItemSize>? sizes;
+  final List<dynamic>? offersItems;
+  final bool? isTobaccoTax;
+  final int? itemTypeId;
+
+  const PosFullItemData({
+    this.itemId,
+    this.itemCode,
+    this.itemNameAr,
+    this.itemNameEn,
+    this.imagePath,
+    this.categoryId,
+    this.defaultPrice,
+    this.isOffer,
+    this.orderSerial,
+    this.count,
+    this.posTypes,
+    this.sizes,
+    this.offersItems,
+    this.isTobaccoTax,
+    this.itemTypeId,
+  });
+
+  factory PosFullItemData.fromJson(Map<String, dynamic> json) =>
+      _$PosFullItemDataFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PosFullItemDataToJson(this);
+}
+
+@JsonSerializable()
+class PosFullItemSize {
+  final int? variantId;
+  final int? sizeId;
+  final String? sizeNameAr;
+  final String? sizeNameEn;
+  final double? price;
+  final bool? isActive;
+  final List<dynamic>? discounts;
+
+  const PosFullItemSize({
+    this.variantId,
+    this.sizeId,
+    this.sizeNameAr,
+    this.sizeNameEn,
+    this.price,
+    this.isActive,
+    this.discounts,
+  });
+
+  factory PosFullItemSize.fromJson(Map<String, dynamic> json) =>
+      _$PosFullItemSizeFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PosFullItemSizeToJson(this);
 }
 
 @JsonSerializable()
@@ -231,6 +429,8 @@ class RestoredClient {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredClient({
     this.id,
@@ -242,6 +442,8 @@ class RestoredClient {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredClient.fromJson(Map<String, dynamic> json) =>
@@ -261,6 +463,8 @@ class RestoredCasher {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredCasher({
     this.id,
@@ -272,6 +476,8 @@ class RestoredCasher {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredCasher.fromJson(Map<String, dynamic> json) =>
@@ -291,6 +497,8 @@ class RestoredWaiter {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredWaiter({
     this.id,
@@ -302,6 +510,8 @@ class RestoredWaiter {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredWaiter.fromJson(Map<String, dynamic> json) =>
@@ -321,6 +531,8 @@ class RestoredDeliveryCompany {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredDeliveryCompany({
     this.id,
@@ -332,6 +544,8 @@ class RestoredDeliveryCompany {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredDeliveryCompany.fromJson(Map<String, dynamic> json) =>
@@ -351,6 +565,8 @@ class RestoredDeliveryMan {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredDeliveryMan({
     this.id,
@@ -362,6 +578,8 @@ class RestoredDeliveryMan {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredDeliveryMan.fromJson(Map<String, dynamic> json) =>
@@ -381,6 +599,8 @@ class RestoredFoodTable {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredFoodTable({
     this.id,
@@ -392,6 +612,8 @@ class RestoredFoodTable {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredFoodTable.fromJson(Map<String, dynamic> json) =>
@@ -416,6 +638,7 @@ class RestoredInvoiceItem {
 
   final double? quantity;
   final double? price;
+  final double? vatRatio;
   final String? notes;
   final String? itemNote;
 
@@ -431,6 +654,7 @@ class RestoredInvoiceItem {
   final double? availableQuantity;
   final int? invoiceDetailsId;
   final double? splitedDiscountValue;
+  final int? itemDiscountsId;
   const RestoredInvoiceItem({
     this.transactionId,
     this.parentTransactionId,
@@ -443,6 +667,7 @@ class RestoredInvoiceItem {
     this.sizeLatinName,
     this.quantity,
     this.price,
+    this.vatRatio,
     this.notes,
     this.itemNote,
     this.itemDiscount,
@@ -455,6 +680,7 @@ class RestoredInvoiceItem {
     this.availableQuantity,
     this.invoiceDetailsId,
     this.splitedDiscountValue,
+    this.itemDiscountsId,
   });
 
   factory RestoredInvoiceItem.fromJson(Map<String, dynamic> json) =>
@@ -537,6 +763,8 @@ class RestoredAdditive {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredAdditive({
     this.id,
@@ -548,6 +776,8 @@ class RestoredAdditive {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredAdditive.fromJson(Map<String, dynamic> json) =>
@@ -567,6 +797,8 @@ class RestoredItem {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredItem({
     this.id,
@@ -578,6 +810,8 @@ class RestoredItem {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredItem.fromJson(Map<String, dynamic> json) =>
@@ -597,6 +831,8 @@ class RestoredSize {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredSize({
     this.id,
@@ -608,6 +844,8 @@ class RestoredSize {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredSize.fromJson(Map<String, dynamic> json) =>
@@ -649,6 +887,8 @@ class RestoredPaymentMethod {
   final int? parentTransactionId;
   final String? imagePath;
   final int? invoiceDetailsId;
+  final double? vatRatio;
+  final int? itemTypeId;
 
   const RestoredPaymentMethod({
     this.id,
@@ -660,6 +900,8 @@ class RestoredPaymentMethod {
     this.parentTransactionId,
     this.imagePath,
     this.invoiceDetailsId,
+    this.vatRatio,
+    this.itemTypeId,
   });
 
   factory RestoredPaymentMethod.fromJson(Map<String, dynamic> json) =>
@@ -669,3 +911,4 @@ class RestoredPaymentMethod {
 }
 
 int _returnTypeToJson(ReturnType type) => type.value;
+int? typeDiscountAppliedToJson(TypeDiscountApplied? value) => value?.value;

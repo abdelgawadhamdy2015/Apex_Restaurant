@@ -54,3 +54,22 @@ enum CartDiscountMode { COUPON, DIRECT }
 
 /// Payment method chosen on "إتمام الدفع".
 enum PaymentMethod { CASH, CARD }
+
+enum TypeDiscountApplied {
+  autoDiscountApplied(1),
+  voucherDiscountApplied(2),
+  manualDiscountApplied(3);
+
+  final int value;
+
+  const TypeDiscountApplied(this.value);
+
+  static TypeDiscountApplied? fromValue(int? value) {
+    if (value == null) return null;
+
+    return TypeDiscountApplied.values.firstWhere(
+      (e) => e.value == value,
+      orElse: () => TypeDiscountApplied.autoDiscountApplied,
+    );
+  }
+}

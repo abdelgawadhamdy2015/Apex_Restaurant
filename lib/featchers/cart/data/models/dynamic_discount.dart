@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'dynamic_discount.g.dart';
@@ -28,7 +29,13 @@ class DiscountModel {
   final DateTime? startTime;
   final DateTime? endTime;
   final bool? includeFoodAdditions;
-  final int? discountType;
+
+  @JsonKey(
+    fromJson: TypeDiscountApplied.fromValue,
+    toJson: typeDiscountAppliedToJson,
+  )
+  final TypeDiscountApplied? discountType;
+
   final int? discountNatural;
   final double? discountValue;
   final double? maxDiscountValue;
@@ -56,3 +63,5 @@ class DiscountModel {
 
   Map<String, dynamic> toJson() => _$DiscountModelToJson(this);
 }
+
+int? typeDiscountAppliedToJson(TypeDiscountApplied? value) => value?.value;

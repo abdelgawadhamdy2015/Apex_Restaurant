@@ -15,12 +15,14 @@ class SaveRestaurantPosInvoiceRequest {
 
   @JsonKey(name: 'gediaKey')
   final String gediaKey;
-
+  @JsonKey(name: 'CartID')
+  final String cartID;
   const SaveRestaurantPosInvoiceRequest({
     required this.invoice,
     this.items = const [],
     this.payments = const [],
     this.gediaKey = '',
+    required this.cartID,
   });
 
   factory SaveRestaurantPosInvoiceRequest.fromJson(Map<String, dynamic> json) =>

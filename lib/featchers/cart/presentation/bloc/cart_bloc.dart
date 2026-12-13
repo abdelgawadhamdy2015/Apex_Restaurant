@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer';
 
 import 'package:apex_restaurant/core/helpers/restaurant_constants.dart';
 import 'package:apex_restaurant/core/helpers/transactionid_generator.dart';
@@ -16,8 +15,10 @@ import 'package:apex_restaurant/featchers/calculation/domain/usecases/edit_calcu
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/edit_list_of_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/open_new_cart_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_calculation_cart_usecase.dart';
+import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_calculation_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/set_pos_type_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/voucher_usecases.dart';
+import 'package:apex_restaurant/featchers/cart/domain/extensions/item_to_edit_item_request.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/delivery_company.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:apex_restaurant/featchers/pos/domain/entities/get_items_request_model.dart';
@@ -57,6 +58,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   final EditCalculationItemUseCase editCalculationItemUseCase;
   final EditListOfItemUsecase editListOfItemUsecase;
+  final RemoveCalculationItemUsecase removeCalculationItemUsecase;
   final ClearCalculationItemsUseCase clearCalculationItemsUseCase;
   final RemoveCalculationCartUseCase removeCalculationCartUseCase;
   final SetCalculationPosTypeUseCase setPosTypeUseCase;
@@ -64,6 +66,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   final AddCalculationVoucherUseCase addVoucherUseCase;
   final RemoveCalculationVoucherUseCase removeVoucherUseCase;
   final Map<int, int> _returnLimits = {};
+  String? _serverPosKey;
+  String? _serverInvoiceKey;
+  String? _serverVoucherKey;
+  bool _serverSnapshotValid = false;
 
   int returnLimitFor(OrderItem item) {
     final current = (item.availableQuantity ?? 0).toInt();
@@ -110,13 +116,14 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     required this.addCalculationItemUseCase,
     required this.openNewCalculationCartUseCase,
     required this.editCalculationItemUseCase,
+    required this.removeCalculationItemUsecase,
+    required this.editListOfItemUsecase,
     required this.clearCalculationItemsUseCase,
     required this.removeCalculationCartUseCase,
     required this.setPosTypeUseCase,
     required this.setDiscountOnTotalUseCase,
     required this.addVoucherUseCase,
     required this.removeVoucherUseCase,
-    required this.editListOfItemUsecase,
   }) : super(const CartState()) {
     on<OpenNewCartEvent>(_onOpenCalculationCart);
     on<LoadCartDataEvent>(_onLoadCartData);
@@ -209,6 +216,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       final cartId = await openNewCalculationCartUseCase(
         event.openNewCartRequest,
       );
+      _resetCalculationSyncState();
+      _serverSnapshotValid =
+          true; // OpenNewCart starts with an empty item list.
 
       emit(
         state.copyWith(
@@ -239,7 +249,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     if (event.index < 0 || event.index >= state.items.length) return;
-    final items = List<OrderItem>.from(state.items);
+    final oldItems = List<OrderItem>.from(state.items);
+    final items = List<OrderItem>.from(oldItems);
     final old = items[event.index];
 
     final isReturn = state.isReturnInvoice == true;
@@ -260,7 +271,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         quantity: quantity,
         availableQuantity: returnQuantity?.toDouble() ?? old.availableQuantity,
         notes: event.notes,
-
         discount: isReturn ? old.discount : event.discount,
         isPercentageDiscount: isReturn
             ? old.isPercentageDiscount
@@ -270,34 +280,77 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     );
 
     emit(state.copyWith(items: items, clearMessage: true));
-    await _recalculate(emit);
+    if (state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated));
+      return;
+    }
+    await _syncCalculationItems(
+      oldItems: oldItems,
+      newItems: items,
+      emit: emit,
+    );
   }
 
   Future<void> _updateItemsPriceForCompanies(
     UpdateItemsPriceWithCompanyEvent event,
     Emitter<CartState> emit,
   ) async {
-    emit(state.copyWith(status: CartStatus.itemsUpdateing));
-    final response = await getMenuItemsByCompanyIdUseCase(
-      GetItemsRequest(
-        itemIds: state.items.map((i) => i.menuItem.itemId).toList(),
-        companyId: state.selectedOrderType == CartOrderType.DELIVERY_COMPANY
-            ? state.selectedDeliveryCompany?.id
-            : null,
-      ),
-    );
-
-    final fetched = response.when(
-      success: (d) => d.data ?? <RestaurantItem>[],
-      failure: (_) => <RestaurantItem>[],
-    );
-
-    if (fetched.isEmpty) {
-      emit(state.copyWith(status: CartStatus.itemsUpdated));
+    if (state.items.isEmpty) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated, clearMessage: true));
       return;
     }
-    emit(state.copyWith(items: _updatePrices(fetched), clearMessage: true));
-    await _recalculate(emit);
+
+    if (state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated, clearMessage: true));
+      return;
+    }
+
+    final oldItems = List<OrderItem>.from(state.items);
+
+    emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
+    try {
+      final response = await getMenuItemsByCompanyIdUseCase(
+        GetItemsRequest(
+          itemIds: oldItems.map((item) => item.menuItem.itemId).toList(),
+          companyId: state.selectedOrderType == CartOrderType.DELIVERY_COMPANY
+              ? state.selectedDeliveryCompany?.id
+              : null,
+        ),
+      );
+
+      final fetchedItems = response.when(
+        success: (data) => data.data ?? <RestaurantItem>[],
+        failure: (error) => throw Exception(
+          error.apiErrorModel.errorMessageAr ?? 'تعذر تحديث أسعار الأصناف',
+        ),
+      );
+
+      if (fetchedItems.isEmpty) {
+        emit(
+          state.copyWith(status: CartStatus.itemsUpdated, clearMessage: true),
+        );
+        return;
+      }
+
+      final updatedItems = _updatePrices(fetchedItems);
+
+      // Update local items first so the calculation extensions resolve
+      // discounts using the latest item prices and selected sizes.
+      emit(state.copyWith(items: updatedItems, clearMessage: true));
+
+      // Rebuild all calculation rows:
+      // - Updates POS type.
+      // - Applies the new size discount.
+      // - Updates item prices.
+      // - Re-adds addons.
+      // - Re-applies invoice discount or voucher.
+      await _recalculate(emit);
+    } catch (e) {
+      _resetCalculationSyncState();
+
+      emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+    }
   }
 
   List<OrderItem> _updatePrices(List<RestaurantItem> items) {
@@ -332,6 +385,129 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     return newItems;
   }
 
+  // Future<void> _onSyncRestoredInvoice(
+  //   SyncRestoredInvoiceEvent event,
+  //   Emitter<CartState> emit,
+  // ) async {
+  //   final data = event.data;
+
+  //   _returnLimits.clear();
+  //   _addonReturnLimits.clear();
+  //   if (data.isReturnInvoice == true) {
+  //     for (final i in data.items) {
+  //       final id = i.invoiceDetailsId;
+  //       if (id != null) _returnLimits[id] = (i.availableQuantity ?? 0).toInt();
+  //       for (final a in i.addons) {
+  //         final aid = a.invoiceDetailsId;
+  //         if (aid != null) {
+  //           _addonReturnLimits[aid] = (a.availableQuantity ?? 0).toInt();
+  //         }
+  //       }
+  //     }
+  //   }
+  //   // await _discardCalculationCart(emit);
+  //   // 1. Determine discount strategy based on restored invoice data
+  //   final hasInvoiceDiscount =
+  //       data.restaurantPosDiscountRequest != null &&
+  //       (data.restaurantPosDiscountRequest!.value) > 0;
+
+  //   // 2. Clear opposing entity selections based on Order Type (Clean State Isolation)
+  //   final isDineIn = data.orderType == CartOrderType.DINE_IN;
+  //   final isDelivery = data.orderType == CartOrderType.DELIVERY;
+
+  //   final matchedPerson = state.persons
+  //       .where((p) => p.id == data.client?.id)
+  //       .firstOrNull;
+
+  //   final selectedPerson = matchedPerson ?? data.client;
+
+  //   final loadedAddresses = selectedPerson?.personAddress ?? [];
+
+  //   final personAddresses = loadedAddresses.isNotEmpty
+  //       ? loadedAddresses
+  //       : (data.client?.personAddress ?? <ClientAddressModel>[]);
+
+  //   final selectedAddress = isDelivery
+  //       ? personAddresses
+  //                 .where((address) => address.id == data.address?.id)
+  //                 .firstOrNull ??
+  //             personAddresses.firstOrNull
+  //       : null;
+  //   final isDeliveryCompany = data.orderType == CartOrderType.DELIVERY_COMPANY;
+  //   final selectedDeliveryCompany =
+  //       isDeliveryCompany && state.companiesList.isNotEmpty
+  //       ? state.companiesList
+  //             .where((c) => c.id == data.deliveryCompany?.id)
+  //             .firstOrNull
+  //       : null;
+
+  //   final selectedDiscount =
+  //       data.invoiceDiscount?.typeInvoiceDiscountApplied ==
+  //           TypeDiscountApplied.autoDiscountApplied
+  //       ? state.activeDiscounts
+  //             .where((d) => d.discount?.id == data.invoiceDiscount?.id)
+  //             .firstOrNull
+  //       : null;
+  //   emit(
+  //     state.copyWith(
+  //       // Primary Restored Data
+  //       activeDiscountModel: selectedDiscount,
+
+  //       calculationCartId: data.cartId,
+  //       items: data.items,
+  //       invoiceId: data.invoiceID,
+  //       selectedOrderType: data.orderType,
+  //       fromBranchDateTime: data.invoiceDate,
+  //       canEdit: event.canEdit,
+  //       isPending: event.isPending,
+  //       isPreviousInvoice:
+  //           !(event.data.isReturnInvoice ?? false) && !event.isPending,
+  //       selectedWaiter: isDineIn ? data.waiter : null,
+  //       clearSelectedWaiter: !isDineIn || data.waiter == null,
+  //       selectedDeliveryMan: isDelivery
+  //           ? state.deliveryAgents
+  //                     .where((d) => d.id == data.deliveryMan?.id)
+  //                     .firstOrNull ??
+  //                 data.deliveryMan
+  //           : null,
+  //       clearSelectedDeliveryMan: !isDelivery || data.deliveryMan == null,
+  //       selectedPerson: selectedPerson,
+  //       selectedAddress: selectedAddress,
+  //       clearSelectedPerson: data.client == null,
+  //       clearAddress: selectedAddress == null,
+  //       selectedDeliveryCompany:
+  //           selectedDeliveryCompany ?? data.deliveryCompany,
+  //       clearSelectedDeliveryCompany:
+  //           !isDeliveryCompany ||
+  //           (selectedDeliveryCompany == null && data.deliveryCompany == null),
+  //       clearSelectedTable: !isDineIn || data.table == null,
+  //       voucherId: data.voucherId,
+  //       voucherData: data.voucherData,
+  //       invoiceCode: data.invoiceCode,
+  //       orderNumber: data.orderNumber,
+  //       selectedTable: isDineIn ? data.table : null,
+  //       // Discount Configuration
+  //       restaurantPosDiscountRequest: data.restaurantPosDiscountRequest,
+  //       selectedDiscountType: hasInvoiceDiscount
+  //           ? DiscountTypeEnum.direct
+  //           : DiscountTypeEnum.coupon,
+  //       discountAmount: hasInvoiceDiscount
+  //           ? (data.restaurantPosDiscountRequest!.value)
+  //           : 0.0,
+  //       returnInvoiceDiscountShares: data.returnInvoiceDiscountShares,
+
+  //       justRestored: true,
+  //       isLoading: false,
+  //       errorMessage: null,
+  //       successMessage: null,
+  //       clearMessage: true,
+  //       isReturnInvoice: data.isReturnInvoice,
+  //       priceIncludeVat: data.priceIncludeVat,
+  //       calculationResult: data.calculationResult,
+  //     ),
+  //   );
+  // }
+
   Future<void> _onSyncRestoredInvoice(
     SyncRestoredInvoiceEvent event,
     Emitter<CartState> emit,
@@ -340,89 +516,150 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     _returnLimits.clear();
     _addonReturnLimits.clear();
-    if (data.isReturnInvoice == true) {
-      for (final i in data.items) {
-        final id = i.invoiceDetailsId;
-        if (id != null) _returnLimits[id] = (i.availableQuantity ?? 0).toInt();
-        for (final a in i.addons) {
-          final aid = a.invoiceDetailsId;
-          if (aid != null) {
-            _addonReturnLimits[aid] = (a.availableQuantity ?? 0).toInt();
+
+    final isReturn = data.isReturnInvoice == true;
+
+    final hasInvoiceDiscount =
+        data.restaurantPosDiscountRequest != null &&
+        data.restaurantPosDiscountRequest!.value > 0;
+
+    // A restored Pending invoice with an invoice-level discount must be
+    // recalculated even when changedItems is empty. This guarantees that the
+    // saved discount is sent to Calculation API with isAutoDiscount = true.
+    // Previous and Return invoices keep their existing calculation behavior.
+    final shouldRecalculatePending =
+        event.isPending &&
+        !isReturn &&
+        ((data.changedItems?.isNotEmpty ?? false) || hasInvoiceDiscount);
+
+    // Keep Return invoice limits and behavior unchanged.
+    if (isReturn) {
+      for (final item in data.items) {
+        final id = item.invoiceDetailsId;
+
+        if (id != null) {
+          _returnLimits[id] = (item.availableQuantity ?? 0).toInt();
+        }
+
+        for (final addon in item.addons) {
+          final addonId = addon.invoiceDetailsId;
+
+          if (addonId != null) {
+            _addonReturnLimits[addonId] = (addon.availableQuantity ?? 0)
+                .toInt();
           }
         }
       }
     }
-    await _discardCalculationCart(emit);
-    // 1. Determine discount strategy based on restored invoice data
-    final hasInvoiceDiscount =
-        data.restaurantPosDiscountRequest != null &&
-        (data.restaurantPosDiscountRequest!.value) > 0;
 
-    // 2. Clear opposing entity selections based on Order Type (Clean State Isolation)
     final isDineIn = data.orderType == CartOrderType.DINE_IN;
     final isDelivery = data.orderType == CartOrderType.DELIVERY;
     final isDeliveryCompany = data.orderType == CartOrderType.DELIVERY_COMPANY;
+
+    final matchedPerson = state.persons
+        .where((person) => person.id == data.client?.id)
+        .firstOrNull;
+
+    final selectedPerson = matchedPerson ?? data.client;
+
+    final loadedAddresses = selectedPerson?.personAddress ?? [];
+
+    final personAddresses = loadedAddresses.isNotEmpty
+        ? loadedAddresses
+        : (data.client?.personAddress ?? <ClientAddressModel>[]);
+
+    final selectedAddress = isDelivery
+        ? personAddresses
+                  .where((address) => address.id == data.address?.id)
+                  .firstOrNull ??
+              personAddresses.firstOrNull
+        : null;
+
     final selectedDeliveryCompany =
         isDeliveryCompany && state.companiesList.isNotEmpty
         ? state.companiesList
-              .where((c) => c.id == data.deliveryCompany?.id)
+              .where((company) => company.id == data.deliveryCompany?.id)
               .firstOrNull
         : null;
+
+    // Do not restore an old dynamic invoice discount model.
+    // Size discounts are resolved from the selected size and current POS type.
+    if (shouldRecalculatePending) {
+      _resetCalculationSyncState();
+    }
+
     emit(
       state.copyWith(
-        // Primary Restored Data
+        // Restored invoice data.
+        clearActiveDiscountModel: true,
+        calculationCartId: data.cartId,
         items: data.items,
         invoiceId: data.invoiceID,
         selectedOrderType: data.orderType,
-        fromBranchDateTime: null,
+        fromBranchDateTime: data.invoiceDate,
         canEdit: event.canEdit,
         isPending: event.isPending,
-        isPreviousInvoice:
-            !(event.data.isReturnInvoice ?? false) && !event.isPending,
+        isPreviousInvoice: !isReturn && !event.isPending,
+
+        // Waiter.
         selectedWaiter: isDineIn ? data.waiter : null,
         clearSelectedWaiter: !isDineIn || data.waiter == null,
+
+        // Delivery man.
         selectedDeliveryMan: isDelivery
             ? state.deliveryAgents
-                      .where((d) => d.id == data.deliveryMan?.id)
+                      .where((agent) => agent.id == data.deliveryMan?.id)
                       .firstOrNull ??
                   data.deliveryMan
             : null,
         clearSelectedDeliveryMan: !isDelivery || data.deliveryMan == null,
-        selectedPerson: data.client,
+
+        // Customer and address.
+        selectedPerson: selectedPerson,
+        selectedAddress: selectedAddress,
         clearSelectedPerson: data.client == null,
+        clearAddress: selectedAddress == null,
+
+        // Delivery company.
         selectedDeliveryCompany:
             selectedDeliveryCompany ?? data.deliveryCompany,
         clearSelectedDeliveryCompany:
             !isDeliveryCompany ||
             (selectedDeliveryCompany == null && data.deliveryCompany == null),
+
+        // Table.
+        selectedTable: isDineIn ? data.table : null,
         clearSelectedTable: !isDineIn || data.table == null,
-        clearAddress: true,
-        clearFromBranchDateTime: true,
+
+        // Voucher.
         voucherId: data.voucherId,
         voucherData: data.voucherData,
+
+        // Invoice information.
         invoiceCode: data.invoiceCode,
         orderNumber: data.orderNumber,
-        selectedTable: isDineIn ? data.table : null,
-        // Discount Configuration
+
+        // Saved invoice discount configuration.
         restaurantPosDiscountRequest: data.restaurantPosDiscountRequest,
         selectedDiscountType: hasInvoiceDiscount
             ? DiscountTypeEnum.direct
             : DiscountTypeEnum.coupon,
         discountAmount: hasInvoiceDiscount
-            ? (data.restaurantPosDiscountRequest!.value)
+            ? data.restaurantPosDiscountRequest!.value
             : 0.0,
+
+        // Preserve return invoice discount shares.
         returnInvoiceDiscountShares: data.returnInvoiceDiscountShares,
 
-        // Drop any stale "current" discounts from a previous cart so only
-        // the restored invoice discounts remain.
-        clearActiveDiscountModel: true,
-        clearCustomerDiscount: true,
-        clearVoucherDiscountValue: true,
+        // Pending recalculation starts with a clean result.
+        calculationResult: shouldRecalculatePending
+            ? null
+            : data.calculationResult,
 
-        // State Flags & Status
+        activeDiscounts: data.invoiceDynamicDiscounts ?? [],
+        clearCalculationResult: shouldRecalculatePending,
+        // State flags.
         justRestored: true,
-        // status: CartStatus
-        //     .success, // Triggers state listeners without breaking UI flow
         isLoading: false,
         errorMessage: null,
         successMessage: null,
@@ -432,9 +669,54 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       ),
     );
 
-    // Rebuild calculation data for restored invoices so server totals remain authoritative.
-    if (data.items.isNotEmpty) {
+    // Pending only:
+    // Rebuild the complete cart from data.items.
+    //
+    // This is important because changedItems may contain only a subset
+    // of the invoice items. Replacing state.items with that subset would
+    // accidentally remove the remaining items.
+    if (shouldRecalculatePending) {
       await _recalculate(emit);
+    }
+  }
+
+  Future<void> _updateListOfItems(
+    List<OrderItem> items,
+    Emitter<CartState> emit,
+  ) async {
+    emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
+    try {
+      final cartId = state.calculationCartId ?? '';
+      CalculationResult? response;
+      for (final item in items) {
+        final request = item.toEditItemRequest();
+
+        response = await editCalculationItemUseCase(
+          EditCalculationItemRequest(
+            cartId: cartId,
+            transactionId: item.transactionId,
+            quantity: request.quantity,
+            unitPrice: request.unitPrice,
+            vatRatio: request.vatRatio,
+            itemDiscount: request.discountOnItem.discountValue,
+            minimumCharge: request.discountOnItem.minimumCharge,
+            maximumDiscount: request.discountOnItem.maximumDiscount,
+            isAutoDiscount: request.discountOnItem.isAutoDiscount,
+            discountNatural: request.discountOnItem.discountNatural,
+          ),
+        );
+      }
+
+      emit(
+        state.copyWith(
+          items: items,
+          calculationResult: response,
+          status: CartStatus.itemsUpdated,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
     }
   }
 
@@ -443,41 +725,72 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     emit(state.copyWith(isLoading: true));
-
-    final waitersRes = await getWaitersUseCase();
-    final agentsRes = await getDeliveryAgentsUseCase();
-    final deliveryCompaniesRes = await getAllDeliveryCompanyUseCase();
+    if (state.waiters.isNotEmpty &&
+        state.deliveryAgents.isNotEmpty &&
+        state.companiesList.isNotEmpty) {
+      emit(state.copyWith(isLoading: false));
+      return;
+    }
+    final results = await Future.wait([
+      if (state.waiters.isEmpty) getWaitersUseCase(),
+      if (state.deliveryAgents.isEmpty) getDeliveryAgentsUseCase(),
+      if (state.companiesList.isEmpty) getAllDeliveryCompanyUseCase(),
+    ]);
 
     List<WaiterModel> waitersList = [];
     List<WaiterModel> agentsList = [];
     List<DeliveryCompanyModel> companiesList = [];
 
-    waitersRes.when(
-      success: (data) => waitersList = data.data ?? [],
-
+    results[0].when(
+      success: (data) => waitersList = (data.data as List<WaiterModel>),
       failure: (_) {},
     );
 
-    agentsRes.when(
-      success: (data) => agentsList = data.data ?? [],
+    results[1].when(
+      success: (data) => agentsList = (data.data as List<WaiterModel>),
       failure: (_) {},
     );
-    deliveryCompaniesRes.when(
-      success: (data) => companiesList = data.data ?? [],
+
+    results[2].when(
+      success: (data) =>
+          companiesList = (data.data as List<DeliveryCompanyModel>),
       failure: (_) {},
     );
+
+    // Preserve the current selection if it exists in the loaded list.
+    final selectedWaiter = waitersList
+        .where((e) => e.id == state.selectedWaiter?.id)
+        .firstOrNull;
+
+    final selectedAgent = agentsList
+        .where((e) => e.id == state.selectedDeliveryMan?.id)
+        .firstOrNull;
+
+    final selectedCompany = companiesList
+        .where((e) => e.id == state.selectedDeliveryCompany?.id)
+        .firstOrNull;
 
     emit(
       state.copyWith(
         isLoading: false,
         waiters: waitersList,
-        selectedWaiter: waitersList.isNotEmpty ? waitersList.first : null,
+        selectedWaiter:
+            selectedWaiter ??
+            (state.selectedWaiter == null && waitersList.isNotEmpty
+                ? waitersList.first
+                : state.selectedWaiter),
         deliveryAgents: agentsList,
-        selectedDeliveryMan: agentsList.isNotEmpty ? agentsList.first : null,
+        selectedDeliveryMan:
+            selectedAgent ??
+            (state.selectedDeliveryMan == null && agentsList.isNotEmpty
+                ? agentsList.first
+                : state.selectedDeliveryMan),
         companiesList: companiesList,
-        selectedDeliveryCompany: companiesList.isNotEmpty
-            ? companiesList.first
-            : null,
+        selectedDeliveryCompany:
+            selectedCompany ??
+            (state.selectedDeliveryCompany == null && companiesList.isNotEmpty
+                ? companiesList.first
+                : state.selectedDeliveryCompany),
       ),
     );
   }
@@ -494,10 +807,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       success: (data) => personsList = data.data ?? [],
       failure: (_) {},
     );
+
+    final currentPerson = state.selectedPerson;
+
+    final selectedPerson = personsList
+        .where((e) => e.id == currentPerson?.id)
+        .firstOrNull;
+
     emit(
       state.copyWith(
         persons: personsList,
-        selectedPerson: personsList.isNotEmpty ? personsList.first : null,
+        selectedPerson:
+            selectedPerson ??
+            currentPerson ??
+            (personsList.isNotEmpty ? personsList.first : null),
         clearMessage: true,
       ),
     );
@@ -517,7 +840,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     AddOrderItemToCartEvent event,
     Emitter<CartState> emit,
   ) async {
-    final items = List<OrderItem>.from(state.items);
+    final oldItems = List<OrderItem>.from(state.items);
+    final items = List<OrderItem>.from(oldItems);
     final idx = items.indexWhere(
       (i) =>
           i.menuItem.itemId == event.item.menuItem.itemId &&
@@ -527,56 +851,33 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           i.isPercentageDiscount == event.item.isPercentageDiscount,
     );
 
-    // Same line: merge locally, then rebuild so the server stays identical.
     if (idx >= 0) {
-      final cur = items[idx];
-      items[idx] = cur.copyWith(quantity: cur.quantity + event.item.quantity);
-      emit(state.copyWith(items: items, clearMessage: true));
-      await _recalculate(emit);
+      final current = items[idx];
+      items[idx] = current.copyWith(
+        quantity: current.quantity + event.item.quantity,
+      );
+    } else {
+      items.add(_withUniqueTransactionIds(event.item));
+    }
+
+    emit(
+      state.copyWith(
+        items: items,
+        status: CartStatus.itemsUpdateing,
+        clearMessage: true,
+      ),
+    );
+
+    if (state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated));
       return;
     }
 
-    // New line: only send this item (+ its addons) and re-apply the discount.
-    emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
-    final newItem = _withUniqueTransactionIds(event.item);
-    try {
-      await _ensureCalculationCart(emit);
-      final cartId = state.calculationCartId!;
-      final posTypeResult = await setPosTypeUseCase(
-        SetPosTypeRequest(
-          cartId: cartId,
-          posType: state.selectedOrderType.apiValue,
-          serviceValue: _calculationServiceValue,
-        ),
-      );
-
-      CalculationResult? result = posTypeResult.mergeChangedItems(
-        state.calculationResult,
-      );
-      for (final r in state.calculationRequestsFor(
-        newItem,
-        items.length,
-        cartId,
-      )) {
-        final response = await addCalculationItemUseCase(request: r);
-        result = response?.mergeChangedItems(result);
-      }
-      items.add(newItem);
-      emit(
-        state.copyWith(items: items, calculationResult: result),
-      ); // make both items and partial server results visible to discount rules
-      result = await _applyInvoiceLevel(cartId) ?? result;
-
-      emit(
-        state.copyWith(
-          calculationResult: result,
-          status: CartStatus.itemsUpdated,
-          clearMessage: true,
-        ),
-      );
-    } catch (e) {
-      emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
-    }
+    await _syncCalculationItems(
+      oldItems: oldItems,
+      newItems: items,
+      emit: emit,
+    );
   }
 
   Future<void> _onUpdateItemQuantity(
@@ -585,7 +886,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ) async {
     if (event.index < 0 || event.index >= state.items.length) return;
 
-    final updated = List<OrderItem>.from(state.items);
+    final oldItems = List<OrderItem>.from(state.items);
+    final updated = List<OrderItem>.from(oldItems);
     final current = updated[event.index];
 
     if (state.isReturnInvoice == true) {
@@ -595,17 +897,35 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       updated[event.index] = current.copyWith(
         availableQuantity: next.toDouble(),
       );
-    } else {
-      final next = current.quantity + event.delta;
-      if (next <= 0) {
-        updated.removeAt(event.index);
-      } else {
-        updated[event.index] = current.copyWith(quantity: next);
-      }
+      emit(
+        state.copyWith(
+          items: updated,
+          status: CartStatus.itemsUpdated,
+          clearMessage: true,
+        ),
+      );
+      return;
     }
 
-    emit(state.copyWith(items: updated, clearMessage: true));
-    await _recalculate(emit);
+    final next = current.quantity + event.delta;
+    if (next <= 0) {
+      updated.removeAt(event.index);
+    } else {
+      updated[event.index] = current.copyWith(quantity: next);
+    }
+
+    emit(
+      state.copyWith(
+        items: updated,
+        status: CartStatus.itemsUpdateing,
+        clearMessage: true,
+      ),
+    );
+    await _syncCalculationItems(
+      oldItems: oldItems,
+      newItems: updated,
+      emit: emit,
+    );
   }
 
   Future<void> _onRemoveItem(
@@ -613,9 +933,27 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     if (event.index < 0 || event.index >= state.items.length) return;
-    final updated = List<OrderItem>.from(state.items)..removeAt(event.index);
-    emit(state.copyWith(items: updated, clearMessage: true));
-    await _recalculate(emit);
+
+    final oldItems = List<OrderItem>.from(state.items);
+    final updated = List<OrderItem>.from(oldItems)..removeAt(event.index);
+    emit(
+      state.copyWith(
+        items: updated,
+        status: CartStatus.itemsUpdateing,
+        clearMessage: true,
+      ),
+    );
+
+    if (state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated));
+      return;
+    }
+
+    await _syncCalculationItems(
+      oldItems: oldItems,
+      newItems: updated,
+      emit: emit,
+    );
   }
 
   bool _areAddonsEqual(
@@ -632,13 +970,15 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onSelectPerson(SelectPersonEvent event, Emitter<CartState> emit) {
+    final addresses = event.person?.personAddress ?? [];
+
+    final selectedAddress = addresses.firstOrNull;
+
     emit(
       state.copyWith(
         selectedPerson: event.person,
-        selectedAddress: (event.person?.personAddress?.isNotEmpty ?? false)
-            ? event.person!.personAddress!.first
-            : null,
-        clearAddress: event.person?.personAddress?.isNotEmpty != true,
+        selectedAddress: selectedAddress,
+        clearAddress: selectedAddress == null,
         clearVoucherDiscountValue: state.selectedPerson != event.person,
         clearMessage: true,
       ),
@@ -649,7 +989,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     ChangeOrderTypeEvent event,
     Emitter<CartState> emit,
   ) async {
-    if (state.isReturn || state.selectedOrderType == event.orderType) return;
+    if (state.isReturn || state.selectedOrderType == event.orderType) {
+      return;
+    }
+
     final oldType = state.selectedOrderType;
 
     emit(
@@ -662,10 +1005,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     if (oldType == CartOrderType.DELIVERY_COMPANY ||
         event.orderType == CartOrderType.DELIVERY_COMPANY) {
-      add(UpdateItemsPriceWithCompanyEvent()); // reprices, then recalculates
-    } else if (state.items.isNotEmpty) {
-      await _recalculate(emit); // new pos type => different dynamic discounts
+      // The company flow updates item prices first.
+      // _updateItemsPriceForCompanies will then rebuild the calculation cart.
+      add(UpdateItemsPriceWithCompanyEvent());
+      return;
     }
+
+    if (state.items.isEmpty) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated, clearMessage: true));
+      return;
+    }
+
+    // POS type can change the applicable size discount.
+    // Rebuild all calculation lines using the new POS type.
+    await _recalculate(emit);
   }
 
   Future<void> _onClearCartEvent(
@@ -674,14 +1027,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ) async {
     _returnLimits.clear();
     _addonReturnLimits.clear();
-    final calculationCartId = state.calculationCartId;
-    if (calculationCartId != null && calculationCartId.isNotEmpty) {
-      try {
-        await _discardCalculationCart(emit);
-      } catch (e) {
-        log('Failed to remove calculation cart: $e');
-      }
-    }
+
     emit(
       state.copyWith(
         status: CartStatus.initial,
@@ -696,7 +1042,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         selectedDiscountType: null,
         selectedDeliveryMan: null,
         selectedOrderType: null,
-        selectedPerson: null,
+        clearActiveDiscountModel: true,
         selectedTable: null,
         selectedWaiter: null,
         restaurantPosDiscountRequest: null,
@@ -777,9 +1123,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     );
     response.when(
       success: (data) {
-        log(" success: ${data.data}");
         if (data.result == 1) {
-          log("data : ${data.data?.toJson()}");
           emit(
             state.copyWith(
               status: CartStatus.saveDineInInvoiceSuccess,
@@ -1105,6 +1449,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final id = state.calculationCartId;
     if (id != null && id.isNotEmpty) return;
     final cartId = await openNewCalculationCartUseCase(_openCartRequest());
+    _resetCalculationSyncState();
+    _serverSnapshotValid = true; // Newly opened calculation carts are empty.
     emit(
       state.copyWith(
         calculationCartId: cartId,
@@ -1118,7 +1464,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     try {
       return await openNewCalculationCartUseCase(_openCartRequest());
     } catch (e) {
-      log('openPreviewCart failed: $e');
       return null;
     }
   }
@@ -1133,7 +1478,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       if (result == null) return null;
       return state.linePreviewFrom(draft, result);
     } catch (e) {
-      log('previewLine failed: $e');
       return null; // the sheet falls back to the local calculation
     }
   }
@@ -1141,9 +1485,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> discardPreviewCart(String cartId) async {
     try {
       await removeCalculationCartUseCase(cartId);
-    } catch (e) {
-      log('discardPreviewCart failed: $e');
-    }
+    } catch (e) {}
   }
 
   OpenNewCartRequest _openCartRequest() {
@@ -1164,18 +1506,22 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     );
   }
 
-  Future<void> _discardCalculationCart(Emitter<CartState> emit) async {
-    final id = state.calculationCartId;
-    if (id == null || id.isEmpty) return;
-    try {
-      await removeCalculationCartUseCase(id);
-    } catch (e) {
-      log('Failed to remove calculation cart: $e');
-    }
-    emit(
-      state.copyWith(clearCalculationCart: true, clearCalculationResult: true),
-    );
-  }
+  // Future<void> _discardCalculationCart(Emitter<CartState> emit) async {
+  //   final id = state.calculationCartId;
+  //   if (id == null || id.isEmpty) {
+  //     _resetCalculationSyncState();
+  //     return;
+  //   }
+  //   try {
+  //     await removeCalculationCartUseCase(id);
+  //   } catch (e) {
+  //     log('Failed to remove calculation cart: $e');
+  //   }
+  //   _resetCalculationSyncState();
+  //   emit(
+  //     state.copyWith(clearCalculationCart: true, clearCalculationResult: true),
+  //   );
+  // }
 
   double get _calculationServiceValue => state.isDeliveryOrder
       ? (state.settingsModel?.posRestaurant?.deliveryCost ?? 0.0)
@@ -1183,77 +1529,384 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       ? (state.selectedTable?.serviceRatio ?? 0.0)
       : 0.0;
 
-  /// Voucher if one is applied, otherwise discount-on-total (possibly 0).
-  Future<CalculationResult?> _applyInvoiceLevel(String cartId) async {
-    final s = state;
-    final hadVoucher = (s.calculationResult?.voucherDiscount ?? 0) > 0;
+  String _posTypeKey() =>
+      '${state.selectedOrderType.apiValue}|${_calculationServiceValue.toStringAsFixed(4)}';
 
-    if (s.mode.allowsVoucher &&
-        s.selectedDiscountType == DiscountTypeEnum.coupon &&
-        s.voucherData?.voucherCode != null) {
-      final v = s.voucherData!;
-      final response = await addVoucherUseCase(
-        AddVoucherRequest(
-          cartId: cartId,
-          code: v.voucherCode!,
-          discountNatural: v.discountNatural == 1
-              ? DiscountNatural.ratio
-              : DiscountNatural.value,
-          discountValue: v.discountValue ?? 0,
-          minimumCharge: v.minimumCharge ?? 0,
-          maximumDiscount: v.maximumDiscountValue ?? 0,
-        ),
-      );
-      return response.mergeChangedItems(s.calculationResult);
-    }
+  Future<CalculationResult?> _syncPosType(String cartId) async {
+    final key = _posTypeKey();
+    if (_serverPosKey == key) return state.calculationResult;
 
-    CalculationResult? previous = s.calculationResult;
-    if (hadVoucher) {
-      previous = (await removeVoucherUseCase(
+    final result = await setPosTypeUseCase(
+      SetPosTypeRequest(
+        cartId: cartId,
+        posType: state.selectedOrderType.apiValue,
+        serviceValue: _calculationServiceValue,
+      ),
+    );
+    if (state.activeDiscounts.isNotEmpty &&
+        state.selectedDiscountType == DiscountTypeEnum.direct) {
+      await _setInvoiceDiscount(
         cartId,
-      )).mergeChangedItems(previous);
+        state.invoiceDiscountForCalculation,
+        result,
+      );
+    }
+    _serverPosKey = key;
+    return result.mergeChangedItems(state.calculationResult);
+  }
+
+  String? _currentVoucherKey() {
+    final s = state;
+    if (!s.mode.allowsVoucher ||
+        s.selectedDiscountType != DiscountTypeEnum.coupon ||
+        s.voucherData?.voucherCode == null) {
+      return null;
+    }
+    final v = s.voucherData!;
+    return [
+      v.voucherCode,
+      v.discountNatural,
+      v.discountValue,
+      v.minimumCharge,
+      v.maximumDiscountValue,
+    ].join('|');
+  }
+
+  /// Pending restored invoice discounts are always automatic in Calculation API.
+  ///
+  /// This override is deliberately limited to Pending invoices:
+  /// - Previous invoices keep their saved behavior.
+  /// - Return invoices keep their per-item return discount behavior.
+  /// - New invoices keep the selected discount source behavior.
+  /// The discount value, natural, minimum and maximum are never modified.
+  ({double value, int natural, bool isAuto, double min, double max})
+  _effectiveInvoiceDiscountForCalculation(
+    ({double value, int natural, bool isAuto, double min, double max}) discount,
+  ) {
+    final isRestoredPendingInvoice =
+        state.isPending && !state.isPreviousInvoice && !state.isReturn;
+
+    if (!isRestoredPendingInvoice || discount.value <= 0) {
+      return discount;
     }
 
-    final d = s.invoiceDiscountForCalculation;
+    return (
+      value: discount.value,
+      natural: discount.natural,
+      isAuto: true,
+      min: discount.min,
+      max: discount.max,
+    );
+  }
+
+  String _currentInvoiceDiscountKey() {
+    final d = _effectiveInvoiceDiscountForCalculation(
+      state.invoiceDiscountForCalculation,
+    );
+    return [d.natural, d.value, d.isAuto, d.min, d.max].join('|');
+  }
+
+  Future<CalculationResult?> _setInvoiceDiscount(
+    String cartId,
+    ({double value, int natural, bool isAuto, double min, double max}) d,
+    CalculationResult? previous,
+  ) async {
+    final effectiveDiscount = _effectiveInvoiceDiscountForCalculation(d);
+
     final response = await setDiscountOnTotalUseCase(
       SetDiscountOnTotalRequest(
         cartId: cartId,
-        discountNatural: d.natural,
-        discountValue: d.value,
-        isAutoDiscount: d.isAuto,
-        minimumCharge: d.min,
-        maximumDiscount: d.max,
+        discountNatural: effectiveDiscount.natural,
+        discountValue: effectiveDiscount.value,
+        isAutoDiscount: effectiveDiscount.isAuto,
+        minimumCharge: effectiveDiscount.min,
+        maximumDiscount: effectiveDiscount.max,
       ),
     );
+    _serverInvoiceKey = _currentInvoiceDiscountKey();
     return response.mergeChangedItems(previous);
   }
 
-  /// Full rebuild: pos type -> items (+addons) -> invoice-level discount.
-  Future<void> _recalculate(Emitter<CartState> emit) async {
+  /// Syncs invoice-level settings only when their configuration actually changes.
+  /// Item edits do not need to resend an unchanged voucher/discount configuration.
+  Future<CalculationResult?> _applyInvoiceLevel(
+    String cartId, {
+    CalculationResult? previousResult,
+  }) async {
+    var result = previousResult ?? state.calculationResult;
+    final voucherKey = _currentVoucherKey();
+    final invoiceDiscount = _effectiveInvoiceDiscountForCalculation(
+      state.invoiceDiscountForCalculation,
+    );
+    final invoiceKey = _currentInvoiceDiscountKey();
+
+    if (voucherKey != null) {
+      if (_serverInvoiceKey != null && _serverInvoiceKey != 'none') {
+        result = await _setInvoiceDiscount(cartId, (
+          value: 0,
+          natural: DiscountNatural.ratio,
+          isAuto: false,
+          min: 0,
+          max: 0,
+        ), result);
+      }
+
+      if (_serverVoucherKey != voucherKey) {
+        if (_serverVoucherKey != null) {
+          final removed = await removeVoucherUseCase(cartId);
+          result = removed.mergeChangedItems(result);
+        }
+        final v = state.voucherData!;
+        final response = await addVoucherUseCase(
+          AddVoucherRequest(
+            cartId: cartId,
+            code: v.voucherCode!,
+            discountNatural: v.discountNatural == 1
+                ? DiscountNatural.ratio
+                : DiscountNatural.value,
+            discountValue: v.discountValue ?? 0,
+            minimumCharge: v.minimumCharge ?? 0,
+            maximumDiscount: v.maximumDiscountValue ?? 0,
+          ),
+        );
+        result = response.mergeChangedItems(result);
+        _serverVoucherKey = voucherKey;
+      }
+      _serverInvoiceKey = 'none';
+      return result;
+    }
+
+    if (_serverVoucherKey != null) {
+      final removed = await removeVoucherUseCase(cartId);
+      result = removed.mergeChangedItems(result);
+      _serverVoucherKey = null;
+    }
+
+    final hasInvoiceDiscount = invoiceDiscount.value > 0;
+    final wasInvoiceDiscount =
+        _serverInvoiceKey != null && _serverInvoiceKey != 'none';
+
+    if (_serverInvoiceKey != invoiceKey) {
+      if (hasInvoiceDiscount || wasInvoiceDiscount) {
+        result = await _setInvoiceDiscount(cartId, invoiceDiscount, result);
+      } else {
+        // A brand-new cart with no invoice discount already has the right default.
+        _serverInvoiceKey = invoiceKey;
+      }
+    }
+
+    return result;
+  }
+
+  void _resetCalculationSyncState() {
+    _serverPosKey = null;
+    _serverInvoiceKey = null;
+    _serverVoucherKey = null;
+    _serverSnapshotValid = false;
+  }
+
+  EditCalculationItemRequest _toEditRequest(AddCalculationItemRequest request) {
+    return EditCalculationItemRequest(
+      cartId: request.cartId,
+      transactionId: request.transactionId,
+      quantity: request.quantity,
+      unitPrice: request.unitPrice,
+      vatRatio: request.vatRatio,
+      itemDiscount: request.itemDiscount,
+      discountNatural: request.discountNatural,
+      minimumCharge: request.minimumCharge,
+      maximumDiscount: request.maximumDiscount,
+      isAutoDiscount: request.isAutoDiscount,
+    );
+  }
+
+  bool _sameCalculationRequest(
+    AddCalculationItemRequest a,
+    AddCalculationItemRequest b,
+  ) {
+    return a.itemId == b.itemId &&
+        a.quantity == b.quantity &&
+        a.unitPrice == b.unitPrice &&
+        a.vatRatio == b.vatRatio &&
+        a.discountNatural == b.discountNatural &&
+        a.itemDiscount == b.itemDiscount &&
+        a.minimumCharge == b.minimumCharge &&
+        a.maximumDiscount == b.maximumDiscount &&
+        a.isAutoDiscount == b.isAutoDiscount &&
+        a.itemTypeId == b.itemTypeId &&
+        a.isTobacco == b.isTobacco &&
+        a.parentTransactionId == b.parentTransactionId;
+  }
+
+  Future<CalculationResult?> _removeCalculationLine(
+    String cartId,
+    String transactionId,
+    CalculationResult? previous,
+  ) async {
+    final response = await removeCalculationItemUsecase(
+      request: RemoveItemRequest(cartId: cartId, transactionId: transactionId),
+    );
+    return response?.mergeChangedItems(previous) ?? previous;
+  }
+
+  bool _canEditCalculationRequest(
+    AddCalculationItemRequest oldRequest,
+    AddCalculationItemRequest newRequest,
+  ) {
+    return oldRequest.itemId == newRequest.itemId &&
+        oldRequest.itemTypeId == newRequest.itemTypeId &&
+        oldRequest.isTobacco == newRequest.isTobacco &&
+        oldRequest.parentTransactionId == newRequest.parentTransactionId;
+  }
+
+  Future<void> _syncCalculationItems({
+    required List<OrderItem> oldItems,
+    required List<OrderItem> newItems,
+    required Emitter<CartState> emit,
+    bool syncPosType = false,
+  }) async {
+    if (state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated));
+      return;
+    }
+
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
     try {
       await _ensureCalculationCart(emit);
-      final cartId = state.calculationCartId!;
-      final items = state.items;
-      await setPosTypeUseCase(
-        SetPosTypeRequest(
-          cartId: cartId,
-          posType: state.selectedOrderType.apiValue,
-          serviceValue: _calculationServiceValue,
-        ),
-      );
 
-      CalculationResult? result = await clearCalculationItemsUseCase(cartId);
-      for (var i = 0; i < items.length; i++) {
-        for (final r in state.calculationRequestsFor(items[i], i, cartId)) {
-          final response = await addCalculationItemUseCase(request: r);
-          result = response?.mergeChangedItems(result);
+      final cartId = state.calculationCartId!;
+
+      if (!_serverSnapshotValid) {
+        await _recalculate(emit);
+        return;
+      }
+
+      var result = state.calculationResult;
+
+      if (syncPosType || _serverPosKey != _posTypeKey()) {
+        result = await _syncPosType(cartId) ?? result;
+      }
+
+      // Build old requests.
+      final oldRequests = <String, AddCalculationItemRequest>{};
+
+      for (var i = 0; i < oldItems.length; i++) {
+        for (final request in state.calculationRequestsFor(
+          oldItems[i],
+          i,
+          cartId,
+        )) {
+          oldRequests[request.transactionId] = request;
         }
       }
-      if (items.isNotEmpty) {
-        final invoiceResult = await _applyInvoiceLevel(cartId);
-        result = invoiceResult?.mergeChangedItems(result) ?? result;
+
+      // Build new requests.
+      final newRequests = <String, AddCalculationItemRequest>{};
+
+      for (var i = 0; i < newItems.length; i++) {
+        for (final request in state.calculationRequestsFor(
+          newItems[i],
+          i,
+          cartId,
+        )) {
+          newRequests[request.transactionId] = request;
+        }
       }
+
+      final removedIds = <String>[];
+      final addedRequests = <AddCalculationItemRequest>[];
+      final editedRequests = <AddCalculationItemRequest>[];
+
+      // Detect additions, edits, replacements and deletions.
+      for (final entry in oldRequests.entries) {
+        final transactionId = entry.key;
+        final oldRequest = entry.value;
+        final newRequest = newRequests[transactionId];
+
+        if (newRequest == null) {
+          removedIds.add(transactionId);
+          continue;
+        }
+
+        if (!_canEditCalculationRequest(oldRequest, newRequest)) {
+          // Identity or parent changed:
+          // Remove old row and add the new row with its transaction ID.
+          removedIds.add(transactionId);
+          addedRequests.add(newRequest);
+          continue;
+        }
+
+        if (!_sameCalculationRequest(oldRequest, newRequest)) {
+          editedRequests.add(newRequest);
+        }
+      }
+
+      // Find completely new rows.
+      for (final entry in newRequests.entries) {
+        if (!oldRequests.containsKey(entry.key)) {
+          addedRequests.add(entry.value);
+        }
+      }
+
+      // 1. Remove deleted/replaced children before their parents.
+      removedIds.sort((a, b) {
+        final aChild =
+            (oldRequests[a]?.parentTransactionId?.isNotEmpty ?? false) ? 0 : 1;
+
+        final bChild =
+            (oldRequests[b]?.parentTransactionId?.isNotEmpty ?? false) ? 0 : 1;
+
+        return aChild.compareTo(bChild);
+      });
+
+      for (final id in removedIds) {
+        result = await _removeCalculationLine(cartId, id, result);
+      }
+
+      // 2. Edit existing rows.
+      for (final request in editedRequests) {
+        final response = await editCalculationItemUseCase(
+          _toEditRequest(request),
+        );
+
+        result = response.mergeChangedItems(result);
+      }
+
+      // 3. Add new rows.
+      // Parent items must be added before their additives.
+      addedRequests.sort((a, b) {
+        final aChild = (a.parentTransactionId?.isNotEmpty ?? false) ? 1 : 0;
+
+        final bChild = (b.parentTransactionId?.isNotEmpty ?? false) ? 1 : 0;
+
+        return aChild.compareTo(bChild);
+      });
+
+      for (final request in addedRequests) {
+        final response = await addCalculationItemUseCase(request: request);
+
+        result = response?.mergeChangedItems(result) ?? result;
+      }
+
+      // Remove only rows that were actually deleted.
+      // Replaced rows have the same transaction ID and must remain.
+      final deletedIds = removedIds
+          .where((id) => !newRequests.containsKey(id))
+          .toSet();
+
+      if (deletedIds.isNotEmpty && result != null) {
+        result = result.copyWith(
+          items: result.items
+              .where((item) => !deletedIds.contains(item.transactionID))
+              .toList(),
+        );
+      }
+
+      result =
+          await _applyInvoiceLevel(cartId, previousResult: result) ?? result;
+
+      _serverSnapshotValid = true;
 
       emit(
         state.copyWith(
@@ -1263,6 +1916,51 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         ),
       );
     } catch (e) {
+      _resetCalculationSyncState();
+
+      emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+    }
+  }
+
+  /// Initial synchronization for a restored invoice/new server cart only.
+  /// Normal add/edit/remove operations use _syncCalculationItems incrementally.
+  Future<void> _recalculate(Emitter<CartState> emit) async {
+    emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+    try {
+      await _ensureCalculationCart(emit);
+      final cartId = state.calculationCartId!;
+      final posResult = await _syncPosType(cartId);
+      var result = await clearCalculationItemsUseCase(cartId);
+      result = result.mergeChangedItems(posResult);
+
+      final items = state.items;
+      for (var i = 0; i < items.length; i++) {
+        for (final request in state.calculationRequestsFor(
+          items[i],
+          i,
+          cartId,
+        )) {
+          final response = await addCalculationItemUseCase(request: request);
+          result = response?.mergeChangedItems(result) ?? result;
+        }
+      }
+
+      // Clear cached invoice settings before applying restored invoice settings.
+      _serverInvoiceKey = null;
+      _serverVoucherKey = null;
+      result =
+          await _applyInvoiceLevel(cartId, previousResult: result) ?? result;
+      _serverSnapshotValid = true;
+
+      emit(
+        state.copyWith(
+          calculationResult: result,
+          status: CartStatus.itemsUpdated,
+          clearMessage: true,
+        ),
+      );
+    } catch (e) {
+      _resetCalculationSyncState();
       emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
     }
   }
@@ -1270,19 +1968,24 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   /// Only the invoice-level discount/voucher changed. Returns false on failure.
   Future<bool> _syncInvoiceLevel(Emitter<CartState> emit) async {
     if (state.items.isEmpty) return true;
-    if (state.calculationCartId == null) {
+    if (state.calculationCartId == null ||
+        state.calculationCartId!.isEmpty ||
+        !_serverSnapshotValid) {
       await _recalculate(emit);
       return state.status != CartStatus.failure;
     }
+
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
     try {
-      final result = await _applyInvoiceLevel(state.calculationCartId!);
+      final result = await _applyInvoiceLevel(
+        state.calculationCartId!,
+        previousResult: state.calculationResult,
+      );
       emit(
         state.copyWith(
-          calculationResult:
-              result?.mergeChangedItems(state.calculationResult) ??
-              state.calculationResult,
+          calculationResult: result ?? state.calculationResult,
           status: CartStatus.itemsUpdated,
+          clearMessage: true,
         ),
       );
       return true;
@@ -1298,8 +2001,35 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   ) async {
     emit(state.copyWith(selectedTable: event.table, clearMessage: true));
     if (state.selectedOrderType == CartOrderType.DINE_IN &&
-        state.items.isNotEmpty) {
-      await _recalculate(emit); // service ratio changed
+        state.items.isNotEmpty &&
+        !state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdateing));
+      try {
+        final cartId = state.calculationCartId;
+        if (cartId == null || cartId.isEmpty) {
+          await _recalculate(emit);
+          return;
+        }
+        if (!_serverSnapshotValid) {
+          await _recalculate(emit);
+          return;
+        }
+        final posResult = await _syncPosType(cartId);
+        final invoiceResult = await _applyInvoiceLevel(
+          cartId,
+          previousResult: posResult,
+        );
+        emit(
+          state.copyWith(
+            calculationResult:
+                invoiceResult ?? posResult ?? state.calculationResult,
+            status: CartStatus.itemsUpdated,
+            clearMessage: true,
+          ),
+        );
+      } catch (e) {
+        emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+      }
     }
   }
 
@@ -1325,7 +2055,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
     used.add(parentId);
 
-    final perAddon = <String, String>{}; // addon.id -> tx id (one per group)
+    final perAddon = <String, String>{};
     final addons = <AdditiveModel>[];
     for (final a in item.addons) {
       final tx = perAddon.putIfAbsent(a.id, () {

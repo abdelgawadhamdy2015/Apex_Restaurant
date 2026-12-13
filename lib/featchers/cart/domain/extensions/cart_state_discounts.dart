@@ -32,7 +32,7 @@ extension CartStateDiscounts on CartState {
 
   bool get dynamicDiscountIsActive =>
       !isPreviousInvoice &&
-      !isPending &&
+      // !isPending &&
       mode.allowsDynamicDiscount &&
       activeDiscounts.any((d) => d.posTypeId == currentPosTypeId);
 
@@ -99,8 +99,23 @@ extension CartStateDiscounts on CartState {
   // Dynamic size / item discount
   // ---------------------------------------------------------------------------
 
+  /// Returns the dynamic size discount for the given item.
+  ///
+  /// The discount is resolved using:
+  /// - The item's currently selected size.
+  /// - The currently selected POS type.
+  ///
+  /// This is intentionally calculated directly instead of relying on
+  /// item.discount, because automatic size discounts are not manual discounts.
   ItemDiscount? dynamicDiscountForSize(ItemSize? size) {
-    if (!mode.allowsSizeDiscount || isPreviousInvoice || isPending) {
+    // Previous and Return invoices must preserve their saved discount behavior.
+    if (isPreviousInvoice || isReturn) {
+      return null;
+    }
+
+    // Pending invoices are allowed to use current POS size discounts.
+    // Other modes must explicitly allow size discounts.
+    if (!isPending && !mode.allowsSizeDiscount) {
       return null;
     }
 
@@ -113,15 +128,32 @@ extension CartStateDiscounts on CartState {
     return discount;
   }
 
-  bool get hasSizeDiscount =>
-      items.any((item) => dynamicDiscountForSize(item.selectedSize) != null);
+  /// Checks whether a specific item currently has an automatic size discount.
+  bool hasSizeDiscountFor(OrderItem item) {
+    return dynamicDiscountForSize(item.selectedSize) != null;
+  }
+
+  /// True when at least one cart item has an applicable size discount.
+  bool get hasSizeDiscount => items.any((item) => hasSizeDiscountFor(item));
 
   // ---------------------------------------------------------------------------
   // Manual discounts
   // ---------------------------------------------------------------------------
 
-  bool get isManualItemDiscountApplied =>
-      !hasSizeDiscount && items.any((item) => item.discount > 0);
+  /// Detects actual manual item discounts only.
+  ///
+  /// Automatic discounts must not be counted as manual discounts.
+  /// Also, an item with an applicable size discount is not considered
+  /// manually discounted, even if item.discount contains an old value.
+  bool get isManualItemDiscountApplied {
+    return items.any((item) {
+      if (item.isAutoDiscount || item.discount <= 0) {
+        return false;
+      }
+
+      return !hasSizeDiscountFor(item);
+    });
+  }
 
   bool get isManualInvoiceDiscountApplied =>
       (mode.allowsInvoiceDiscount || isReturn) &&
@@ -132,17 +164,24 @@ extension CartStateDiscounts on CartState {
   bool get isInvoiceManualDiscountEnabled =>
       mode.allowsManualDiscountEditing &&
       !dynamicInvoiceDiscountIsActive &&
-      !isCustomerDiscountApplied &&
+      // !isCustomerDiscountApplied &&
       manualDiscountSettingOn &&
       !isManualItemDiscountApplied;
 
+  /// General availability of manual item discounts in the current cart.
+  ///
+  /// If the cart is empty, manual item discount can be enabled.
+  /// If the cart has items, at least one item must be eligible for
+  /// a manual discount.
+  ///
+  /// Use isItemManualDiscountAllowedFor(item) when checking a specific item.
   bool get isItemManualDiscountEnabled =>
       mode.allowsManualDiscountEditing &&
       !dynamicInvoiceDiscountIsActive &&
-      !isCustomerDiscountApplied &&
-      !hasSizeDiscount &&
+      // !isCustomerDiscountApplied &&
       manualDiscountSettingOn &&
-      !isManualInvoiceDiscountApplied;
+      !isManualInvoiceDiscountApplied &&
+      (items.isEmpty || items.any(isItemManualDiscountAllowedFor));
 
   // ---------------------------------------------------------------------------
   // Which invoice discount source wins
@@ -177,7 +216,9 @@ extension CartStateDiscounts on CartState {
   // ---------------------------------------------------------------------------
 
   ResolvedItemDiscount _resolveItemDiscount(OrderItem item) {
-    // Dynamic size discount has its own priority.
+    // 1. Dynamic size discount has the highest item-level priority.
+    //
+    // It is resolved directly from the selected size and current POS type.
     // It is independent of an invoice-level dynamic discount.
     final sizeDiscount = _sizeDiscountFor(item);
 
@@ -185,19 +226,26 @@ extension CartStateDiscounts on CartState {
       return sizeDiscount;
     }
 
-    // Customer discount replaces item-level discounts.
+    // 2. Customer discount replaces item-level discounts.
     if (isCustomerDiscountApplied) {
       return _noItemDiscount;
     }
 
-    // Manual invoice discount is calculated at invoice level.
+    // 3. Manual invoice discount is calculated at invoice level.
     // Do not apply manual item discounts alongside it.
     if (isManualInvoiceDiscountApplied) {
       return _noItemDiscount;
     }
 
-    // Manual item discount.
-    if (item.discount > 0 && isItemManualDiscountAllowedFor(item)) {
+    // 4. Manual item discount.
+    //
+    // Important:
+    // Never resolve an automatic discount stored on the item as a manual one.
+    // This prevents stale automatic size discount values from being applied
+    // after changing the POS type.
+    if (!item.isAutoDiscount &&
+        item.discount > 0 &&
+        isItemManualDiscountAllowedFor(item)) {
       return (
         value: mode.itemDiscountValue(item),
         isPercentage: item.isPercentageDiscount,
@@ -211,6 +259,10 @@ extension CartStateDiscounts on CartState {
 
   /// Allows dynamic size discounts even when a dynamic invoice discount
   /// is active, but keeps manual item discounts disabled in that situation.
+  ///
+  /// Manual discount eligibility is checked per item, not globally.
+  /// Therefore, a size discount on one item does not prevent a manual
+  /// discount on another item that has no applicable size discount.
   bool isItemManualDiscountAllowedFor(OrderItem item) {
     if (dynamicInvoiceDiscountIsActive ||
         isCustomerDiscountApplied ||
@@ -220,7 +272,9 @@ extension CartStateDiscounts on CartState {
       return false;
     }
 
-    return dynamicDiscountForSize(item.selectedSize) == null;
+    // Disable manual discount only for the item whose selected size
+    // currently has an applicable automatic discount.
+    return !hasSizeDiscountFor(item);
   }
 
   // ---------------------------------------------------------------------------

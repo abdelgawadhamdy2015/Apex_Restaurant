@@ -1,14 +1,17 @@
 part of '../../presentation/bloc/cart_state.dart';
 
 extension CartStateRequest on CartState {
-  SaveRestaurantPosInvoiceRequest get toSaveRestaurantPosInvoiceRequest {
+  SaveRestaurantPosInvoiceRequest toSaveRestaurantPosInvoiceRequest(
+    bool isHold,
+  ) {
     final discountInfo = _resolveInvoiceDiscountForRequest();
 
     return SaveRestaurantPosInvoiceRequest(
-      invoice: _buildInvoiceInfo(discountInfo),
-      items: _buildItemRequests(),
+      invoice: _buildInvoiceInfo(discountInfo, isHold),
+      items: _buildItemRequests(isHold),
       payments: const [],
       gediaKey: '',
+      cartID: calculationCartId.toString(),
     );
   }
 
@@ -35,7 +38,9 @@ extension CartStateRequest on CartState {
           invoiceDiscountId = int.tryParse(dynamicDiscount?.id ?? '');
           applied = RestaurantPosDiscountRequest(
             // a capped percentage is sent as a fixed amount
-            type: effective.capped ? 2 : (dynamicDiscount?.discountType ?? 0),
+            type: effective.capped
+                ? 2
+                : (dynamicDiscount?.discountType?.value ?? 0),
             value: effective.value,
           );
         }
@@ -96,6 +101,7 @@ extension CartStateRequest on CartState {
       String? voucherCode,
     })
     discountInfo,
+    bool isHold,
   ) {
     final isDelivery = selectedOrderType == CartOrderType.DELIVERY;
     final isDineIn = selectedOrderType == CartOrderType.DINE_IN;
@@ -132,7 +138,7 @@ extension CartStateRequest on CartState {
       orderReceivedTime: selectedOrderType == CartOrderType.FROMBRANCH
           ? fromBranchDateTime
           : null,
-      discount: _discountToSend(discountInfo.discount),
+      discount: isHold ? null : _discountToSend(discountInfo.discount),
       paidAmount: grandTotal,
       totalInvoicePrice: grandTotal,
       invoiceDiscountId: discountInfo.invoiceDiscountId,
@@ -145,11 +151,16 @@ extension CartStateRequest on CartState {
   // Items
   // ---------------------------------------------------------------------------
 
-  List<RestaurantPosInvoiceItemRequest> _buildItemRequests() => [
-    for (var i = 0; i < items.length; i++) _buildItemRequest(items[i], i),
+  List<RestaurantPosInvoiceItemRequest> _buildItemRequests(bool isHold) => [
+    for (var i = 0; i < items.length; i++)
+      _buildItemRequest(items[i], i, isHold),
   ];
 
-  RestaurantPosInvoiceItemRequest _buildItemRequest(OrderItem item, int index) {
+  RestaurantPosInvoiceItemRequest _buildItemRequest(
+    OrderItem item,
+    int index,
+    bool isHold,
+  ) {
     final parentTxId = _parentTxIdFor(item, index);
     final resolvedDiscount = _resolveItemDiscount(item);
 
@@ -174,12 +185,12 @@ extension CartStateRequest on CartState {
       notes: item.notes,
 
       // Manual/non-dynamic discount only.
-      discount: discountRequest,
+      discount: isHold ? null : discountRequest,
 
       // Dynamic discount only.
-      itemDiscountId: isDynamicItemDiscount
-          ? resolvedDiscount.discountId
-          : null,
+      itemDiscountId: isHold || !isDynamicItemDiscount
+          ? null
+          : resolvedDiscount.discountId,
 
       additives: _buildAdditiveRequests(item, parentTxId),
     );

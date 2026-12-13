@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/core/shared/model/print_kitchen_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
@@ -94,15 +92,12 @@ class _PreviousOrderCardState extends State<PreviousOrderCard> {
             isError: true,
           );
         } else if (state.status == OrdersStatus.printKitchenFailure) {
-          log("printKitchenFailure");
-
           HelperMethods.showSnackBar(
             context: context,
             message: state.errorMessage ?? "'فشل طباعة الفاتورة",
             isError: true,
           );
         } else if (state.status == OrdersStatus.printKitchenSuccess) {
-          log("success");
           HelperMethods.showSnackBar(
             context: context,
             message: state.errorMessage ?? " تم طباعة الفاتورة بنجاح",

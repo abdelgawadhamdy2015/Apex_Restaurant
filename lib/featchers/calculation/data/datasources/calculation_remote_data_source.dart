@@ -15,6 +15,10 @@ abstract class CalculationRemoteDataSource {
   Future<CalculationApiResponse<CalculationResult?>> editItem(
     EditCalculationItemRequest request,
   );
+
+  Future<CalculationApiResponse<CalculationResult?>> removeItem(
+    RemoveItemRequest request,
+  );
   Future<CalculationApiResponse<CalculationResult?>> editListOfItems(
     EditListOfItemsRequest request,
   );
@@ -98,4 +102,9 @@ class CalculationRemoteDataSourceImpl implements CalculationRemoteDataSource {
   ) {
     return apiService.editListOfItem(request.toQuery());
   }
+
+  @override
+  Future<CalculationApiResponse<CalculationResult?>> removeItem(
+    RemoveItemRequest request,
+  ) => apiService.removeItem(request.toQuery());
 }

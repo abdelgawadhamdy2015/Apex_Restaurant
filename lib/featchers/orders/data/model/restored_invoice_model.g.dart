@@ -18,6 +18,12 @@ RestoredInvoiceModel _$RestoredInvoiceModelFromJson(
   payments: (json['payments'] as List<dynamic>?)
       ?.map((e) => RestoredInvoicePayment.fromJson(e as Map<String, dynamic>))
       .toList(),
+  posFullItemsData: (json['posFullItemsData'] as List<dynamic>?)
+      ?.map((e) => RestaurantItem.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  invoiceDiscounts: (json['invoiceDiscount'] as List<dynamic>?)
+      ?.map((e) => DynamicDiscountModel.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$RestoredInvoiceModelToJson(
@@ -26,12 +32,14 @@ Map<String, dynamic> _$RestoredInvoiceModelToJson(
   'invoice': instance.invoice,
   'items': instance.items,
   'payments': instance.payments,
+  'posFullItemsData': instance.posFullItemsData,
+  'invoiceDiscount': instance.invoiceDiscounts,
 };
 
 RestoredInvoiceInfo _$RestoredInvoiceInfoFromJson(Map<String, dynamic> json) =>
     RestoredInvoiceInfo(
       invoiceId: (json['invoiceId'] as num?)?.toInt(),
-      invoiceDiscountId: (json['invoiceDiscountId'] as num?)?.toInt(),
+      invoiceDiscountId: json['invoiceDiscountId'] as String?,
       orderNumber: (json['orderNumber'] as num?)?.toInt(),
       invoiceCode: json['invoiceCode'] as String?,
       invoiceDate: json['invoiceDate'] == null
@@ -114,11 +122,21 @@ RestoredInvoiceInfo _$RestoredInvoiceInfoFromJson(Map<String, dynamic> json) =>
           ? ReturnType.nothing
           : ReturnType.fromValue((json['invoiceSubTypesId'] as num).toInt()),
       priceIncludeVat: json['priceIncludeVat'] as bool?,
+      cartId: json['cart_Id'] as String?,
+      applyVat: json['applyVat'] as bool?,
+      priceWithVat: json['priceWithVat'] as bool?,
+      roundNumber: (json['roundNumber'] as num?)?.toInt(),
+      totalOfItems: (json['totalOfItems'] as num?)?.toDouble(),
+      totalItemDiscount: (json['totalItemDiscount'] as num?)?.toDouble(),
+      totalWithoutVAT: (json['totalWithoutVAT'] as num?)?.toDouble(),
+      totalWithVAT: (json['totalWithVAT'] as num?)?.toDouble(),
+      invoiceTypeId: (json['invoiceTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredInvoiceInfoToJson(
   RestoredInvoiceInfo instance,
 ) => <String, dynamic>{
+  'cart_Id': instance.cartId,
   'invoiceId': instance.invoiceId,
   'invoiceDiscountId': instance.invoiceDiscountId,
   'orderNumber': instance.orderNumber,
@@ -171,6 +189,14 @@ Map<String, dynamic> _$RestoredInvoiceInfoToJson(
   'orderReceivedTime': instance.orderReceivedTime?.toIso8601String(),
   'invoiceSubTypesId': _returnTypeToJson(instance.invoiceSubTypesId),
   'priceIncludeVat': instance.priceIncludeVat,
+  'applyVat': instance.applyVat,
+  'priceWithVat': instance.priceWithVat,
+  'roundNumber': instance.roundNumber,
+  'totalOfItems': instance.totalOfItems,
+  'totalItemDiscount': instance.totalItemDiscount,
+  'totalWithoutVAT': instance.totalWithoutVAT,
+  'totalWithVAT': instance.totalWithVAT,
+  'invoiceTypeId': instance.invoiceTypeId,
 };
 
 RestoredAddress _$RestoredAddressFromJson(Map<String, dynamic> json) =>
@@ -210,10 +236,24 @@ Map<String, dynamic> _$RestoredAddressToJson(RestoredAddress instance) =>
     };
 
 RestoredPhone _$RestoredPhoneFromJson(Map<String, dynamic> json) =>
-    RestoredPhone();
+    RestoredPhone(
+      id: (json['id'] as num?)?.toInt(),
+      phoneNumber: json['phoneNumber'] as String?,
+      isDefault: json['isDefault'] as bool?,
+      personsId: (json['personsId'] as num?)?.toInt(),
+      isDeleted: json['isDeleted'] as bool?,
+      persons: json['persons'],
+    );
 
 Map<String, dynamic> _$RestoredPhoneToJson(RestoredPhone instance) =>
-    <String, dynamic>{};
+    <String, dynamic>{
+      'id': instance.id,
+      'phoneNumber': instance.phoneNumber,
+      'isDefault': instance.isDefault,
+      'personsId': instance.personsId,
+      'isDeleted': instance.isDeleted,
+      'persons': instance.persons,
+    };
 
 RestoredInvoiceDiscount _$RestoredInvoiceDiscountFromJson(
   Map<String, dynamic> json,
@@ -224,7 +264,23 @@ RestoredInvoiceDiscount _$RestoredInvoiceDiscountFromJson(
   discountType: (json['discountType'] as num?)?.toInt(),
   discountNatural: (json['discountNatural'] as num?)?.toInt(),
   discountValue: (json['discountValue'] as num?)?.toDouble(),
-  isAutomatic: json['isAutomatic'] as bool?,
+  typeInvoiceDiscountApplied: TypeDiscountApplied.fromValue(
+    (json['typeInvoiceDiscountApplied'] as num?)?.toInt(),
+  ),
+  appliedDiscountValue: (json['appliedDiscountValue'] as num?)?.toDouble(),
+  isItemDiscountAutomatic: json['isItemDiscountAutomatic'] as bool?,
+  maxDiscountValue: (json['maxDiscountValue'] as num?)?.toDouble(),
+  minInvoiceNET: (json['minInvoiceNET'] as num?)?.toDouble(),
+  endDate: json['endDate'] == null
+      ? null
+      : DateTime.parse(json['endDate'] as String),
+  endTime: json['endTime'] as String?,
+  usingTimeOverAll: (json['usingTimeOverAll'] as num?)?.toInt(),
+  isActive: json['isActive'] as bool?,
+  startDate: json['startDate'] == null
+      ? null
+      : DateTime.parse(json['startDate'] as String),
+  startTime: json['startTime'] as String?,
 );
 
 Map<String, dynamic> _$RestoredInvoiceDiscountToJson(
@@ -236,8 +292,142 @@ Map<String, dynamic> _$RestoredInvoiceDiscountToJson(
   'discountType': instance.discountType,
   'discountNatural': instance.discountNatural,
   'discountValue': instance.discountValue,
-  'isAutomatic': instance.isAutomatic,
+  'typeInvoiceDiscountApplied': typeDiscountAppliedToJson(
+    instance.typeInvoiceDiscountApplied,
+  ),
+  'appliedDiscountValue': instance.appliedDiscountValue,
+  'isItemDiscountAutomatic': instance.isItemDiscountAutomatic,
+  'maxDiscountValue': instance.maxDiscountValue,
+  'minInvoiceNET': instance.minInvoiceNET,
+  'endDate': instance.endDate?.toIso8601String(),
+  'endTime': instance.endTime,
+  'usingTimeOverAll': instance.usingTimeOverAll,
+  'isActive': instance.isActive,
+  'startDate': instance.startDate?.toIso8601String(),
+  'startTime': instance.startTime,
 };
+
+RestoredInvoiceDiscountOption _$RestoredInvoiceDiscountOptionFromJson(
+  Map<String, dynamic> json,
+) => RestoredInvoiceDiscountOption(
+  discount: json['discount'] == null
+      ? null
+      : AvailableInvoiceDiscount.fromJson(
+          json['discount'] as Map<String, dynamic>,
+        ),
+  posTypeId: (json['posTypeID'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$RestoredInvoiceDiscountOptionToJson(
+  RestoredInvoiceDiscountOption instance,
+) => <String, dynamic>{
+  'discount': instance.discount,
+  'posTypeID': instance.posTypeId,
+};
+
+AvailableInvoiceDiscount _$AvailableInvoiceDiscountFromJson(
+  Map<String, dynamic> json,
+) => AvailableInvoiceDiscount(
+  id: json['id'] as String?,
+  code: (json['code'] as num?)?.toInt(),
+  arabicName: json['arabicName'] as String?,
+  latinName: json['latinName'] as String?,
+  startDate: json['startDate'] == null
+      ? null
+      : DateTime.parse(json['startDate'] as String),
+  endDate: json['endDate'] == null
+      ? null
+      : DateTime.parse(json['endDate'] as String),
+  startTime: json['startTime'] as String?,
+  endTime: json['endTime'] as String?,
+  includeFoodAdditions: json['includeFoodAdditions'] as bool?,
+  discountType: (json['discountType'] as num?)?.toInt(),
+  discountNatural: (json['discountNatural'] as num?)?.toInt(),
+  discountValue: (json['discountValue'] as num?)?.toDouble(),
+  maxDiscountValue: (json['maxDiscountValue'] as num?)?.toDouble(),
+  minInvoiceNET: (json['minInvoiceNET'] as num?)?.toDouble(),
+);
+
+Map<String, dynamic> _$AvailableInvoiceDiscountToJson(
+  AvailableInvoiceDiscount instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'code': instance.code,
+  'arabicName': instance.arabicName,
+  'latinName': instance.latinName,
+  'startDate': instance.startDate?.toIso8601String(),
+  'endDate': instance.endDate?.toIso8601String(),
+  'startTime': instance.startTime,
+  'endTime': instance.endTime,
+  'includeFoodAdditions': instance.includeFoodAdditions,
+  'discountType': instance.discountType,
+  'discountNatural': instance.discountNatural,
+  'discountValue': instance.discountValue,
+  'maxDiscountValue': instance.maxDiscountValue,
+  'minInvoiceNET': instance.minInvoiceNET,
+};
+
+PosFullItemData _$PosFullItemDataFromJson(Map<String, dynamic> json) =>
+    PosFullItemData(
+      itemId: (json['itemId'] as num?)?.toInt(),
+      itemCode: json['itemCode'] as String?,
+      itemNameAr: json['itemNameAr'] as String?,
+      itemNameEn: json['itemNameEn'] as String?,
+      imagePath: json['imagePath'] as String?,
+      categoryId: (json['categoryId'] as num?)?.toInt(),
+      defaultPrice: (json['defaultPrice'] as num?)?.toDouble(),
+      isOffer: json['isOffer'] as bool?,
+      orderSerial: (json['orderSerial'] as num?)?.toInt(),
+      count: (json['count'] as num?)?.toDouble(),
+      posTypes: json['posTypes'] as List<dynamic>?,
+      sizes: (json['sizes'] as List<dynamic>?)
+          ?.map((e) => PosFullItemSize.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      offersItems: json['offersItems'] as List<dynamic>?,
+      isTobaccoTax: json['isTobaccoTax'] as bool?,
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$PosFullItemDataToJson(PosFullItemData instance) =>
+    <String, dynamic>{
+      'itemId': instance.itemId,
+      'itemCode': instance.itemCode,
+      'itemNameAr': instance.itemNameAr,
+      'itemNameEn': instance.itemNameEn,
+      'imagePath': instance.imagePath,
+      'categoryId': instance.categoryId,
+      'defaultPrice': instance.defaultPrice,
+      'isOffer': instance.isOffer,
+      'orderSerial': instance.orderSerial,
+      'count': instance.count,
+      'posTypes': instance.posTypes,
+      'sizes': instance.sizes,
+      'offersItems': instance.offersItems,
+      'isTobaccoTax': instance.isTobaccoTax,
+      'itemTypeId': instance.itemTypeId,
+    };
+
+PosFullItemSize _$PosFullItemSizeFromJson(Map<String, dynamic> json) =>
+    PosFullItemSize(
+      variantId: (json['variantId'] as num?)?.toInt(),
+      sizeId: (json['sizeId'] as num?)?.toInt(),
+      sizeNameAr: json['sizeNameAr'] as String?,
+      sizeNameEn: json['sizeNameEn'] as String?,
+      price: (json['price'] as num?)?.toDouble(),
+      isActive: json['isActive'] as bool?,
+      discounts: json['discounts'] as List<dynamic>?,
+    );
+
+Map<String, dynamic> _$PosFullItemSizeToJson(PosFullItemSize instance) =>
+    <String, dynamic>{
+      'variantId': instance.variantId,
+      'sizeId': instance.sizeId,
+      'sizeNameAr': instance.sizeNameAr,
+      'sizeNameEn': instance.sizeNameEn,
+      'price': instance.price,
+      'isActive': instance.isActive,
+      'discounts': instance.discounts,
+    };
 
 RestoredClient _$RestoredClientFromJson(Map<String, dynamic> json) =>
     RestoredClient(
@@ -250,6 +440,8 @@ RestoredClient _$RestoredClientFromJson(Map<String, dynamic> json) =>
       parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
       imagePath: json['imagePath'] as String?,
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredClientToJson(RestoredClient instance) =>
@@ -263,6 +455,8 @@ Map<String, dynamic> _$RestoredClientToJson(RestoredClient instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredCasher _$RestoredCasherFromJson(Map<String, dynamic> json) =>
@@ -276,6 +470,8 @@ RestoredCasher _$RestoredCasherFromJson(Map<String, dynamic> json) =>
       parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
       imagePath: json['imagePath'] as String?,
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredCasherToJson(RestoredCasher instance) =>
@@ -289,6 +485,8 @@ Map<String, dynamic> _$RestoredCasherToJson(RestoredCasher instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredWaiter _$RestoredWaiterFromJson(Map<String, dynamic> json) =>
@@ -302,6 +500,8 @@ RestoredWaiter _$RestoredWaiterFromJson(Map<String, dynamic> json) =>
       parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
       imagePath: json['imagePath'] as String?,
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredWaiterToJson(RestoredWaiter instance) =>
@@ -315,6 +515,8 @@ Map<String, dynamic> _$RestoredWaiterToJson(RestoredWaiter instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredDeliveryCompany _$RestoredDeliveryCompanyFromJson(
@@ -329,6 +531,8 @@ RestoredDeliveryCompany _$RestoredDeliveryCompanyFromJson(
   parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
   imagePath: json['imagePath'] as String?,
   invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+  vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+  itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$RestoredDeliveryCompanyToJson(
@@ -343,6 +547,8 @@ Map<String, dynamic> _$RestoredDeliveryCompanyToJson(
   'parentTransactionId': instance.parentTransactionId,
   'imagePath': instance.imagePath,
   'invoiceDetailsId': instance.invoiceDetailsId,
+  'vatRatio': instance.vatRatio,
+  'itemTypeId': instance.itemTypeId,
 };
 
 RestoredDeliveryMan _$RestoredDeliveryManFromJson(Map<String, dynamic> json) =>
@@ -356,6 +562,8 @@ RestoredDeliveryMan _$RestoredDeliveryManFromJson(Map<String, dynamic> json) =>
       parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
       imagePath: json['imagePath'] as String?,
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredDeliveryManToJson(
@@ -370,6 +578,8 @@ Map<String, dynamic> _$RestoredDeliveryManToJson(
   'parentTransactionId': instance.parentTransactionId,
   'imagePath': instance.imagePath,
   'invoiceDetailsId': instance.invoiceDetailsId,
+  'vatRatio': instance.vatRatio,
+  'itemTypeId': instance.itemTypeId,
 };
 
 RestoredFoodTable _$RestoredFoodTableFromJson(Map<String, dynamic> json) =>
@@ -383,6 +593,8 @@ RestoredFoodTable _$RestoredFoodTableFromJson(Map<String, dynamic> json) =>
       parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
       imagePath: json['imagePath'] as String?,
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredFoodTableToJson(RestoredFoodTable instance) =>
@@ -396,6 +608,8 @@ Map<String, dynamic> _$RestoredFoodTableToJson(RestoredFoodTable instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredInvoiceItem _$RestoredInvoiceItemFromJson(Map<String, dynamic> json) =>
@@ -411,6 +625,7 @@ RestoredInvoiceItem _$RestoredInvoiceItemFromJson(Map<String, dynamic> json) =>
       sizeLatinName: json['sizeLatinName'] as String?,
       quantity: (json['quantity'] as num?)?.toDouble(),
       price: (json['price'] as num?)?.toDouble(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
       notes: json['notes'] as String?,
       itemNote: json['itemNote'] as String?,
       itemDiscount: json['itemDiscount'] == null
@@ -435,6 +650,7 @@ RestoredInvoiceItem _$RestoredInvoiceItemFromJson(Map<String, dynamic> json) =>
       availableQuantity: (json['availableQuantity'] as num?)?.toDouble(),
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
       splitedDiscountValue: (json['splitedDiscountValue'] as num?)?.toDouble(),
+      itemDiscountsId: (json['itemDiscountsId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredInvoiceItemToJson(
@@ -451,6 +667,7 @@ Map<String, dynamic> _$RestoredInvoiceItemToJson(
   'sizeLatinName': instance.sizeLatinName,
   'quantity': instance.quantity,
   'price': instance.price,
+  'vatRatio': instance.vatRatio,
   'notes': instance.notes,
   'itemNote': instance.itemNote,
   'itemDiscount': instance.itemDiscount,
@@ -463,6 +680,7 @@ Map<String, dynamic> _$RestoredInvoiceItemToJson(
   'availableQuantity': instance.availableQuantity,
   'invoiceDetailsId': instance.invoiceDetailsId,
   'splitedDiscountValue': instance.splitedDiscountValue,
+  'itemDiscountsId': instance.itemDiscountsId,
 };
 
 RestoredItemDiscount _$RestoredItemDiscountFromJson(
@@ -534,6 +752,8 @@ RestoredAdditive _$RestoredAdditiveFromJson(Map<String, dynamic> json) =>
       parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
       imagePath: json['imagePath'] as String?,
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+      vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+      itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$RestoredAdditiveToJson(RestoredAdditive instance) =>
@@ -547,6 +767,8 @@ Map<String, dynamic> _$RestoredAdditiveToJson(RestoredAdditive instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredItem _$RestoredItemFromJson(Map<String, dynamic> json) => RestoredItem(
@@ -559,6 +781,8 @@ RestoredItem _$RestoredItemFromJson(Map<String, dynamic> json) => RestoredItem(
   parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
   imagePath: json['imagePath'] as String?,
   invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+  vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+  itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$RestoredItemToJson(RestoredItem instance) =>
@@ -572,6 +796,8 @@ Map<String, dynamic> _$RestoredItemToJson(RestoredItem instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredSize _$RestoredSizeFromJson(Map<String, dynamic> json) => RestoredSize(
@@ -584,6 +810,8 @@ RestoredSize _$RestoredSizeFromJson(Map<String, dynamic> json) => RestoredSize(
   parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
   imagePath: json['imagePath'] as String?,
   invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+  vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+  itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$RestoredSizeToJson(RestoredSize instance) =>
@@ -597,6 +825,8 @@ Map<String, dynamic> _$RestoredSizeToJson(RestoredSize instance) =>
       'parentTransactionId': instance.parentTransactionId,
       'imagePath': instance.imagePath,
       'invoiceDetailsId': instance.invoiceDetailsId,
+      'vatRatio': instance.vatRatio,
+      'itemTypeId': instance.itemTypeId,
     };
 
 RestoredInvoicePayment _$RestoredInvoicePaymentFromJson(
@@ -635,6 +865,8 @@ RestoredPaymentMethod _$RestoredPaymentMethodFromJson(
   parentTransactionId: (json['parentTransactionId'] as num?)?.toInt(),
   imagePath: json['imagePath'] as String?,
   invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+  vatRatio: (json['vatRatio'] as num?)?.toDouble(),
+  itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$RestoredPaymentMethodToJson(
@@ -649,4 +881,6 @@ Map<String, dynamic> _$RestoredPaymentMethodToJson(
   'parentTransactionId': instance.parentTransactionId,
   'imagePath': instance.imagePath,
   'invoiceDetailsId': instance.invoiceDetailsId,
+  'vatRatio': instance.vatRatio,
+  'itemTypeId': instance.itemTypeId,
 };

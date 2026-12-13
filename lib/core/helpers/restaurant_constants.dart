@@ -44,9 +44,9 @@ class RestaurantConstants {
     "dd/MM/yyyy",
     RestaurantConstants.english,
   );
-  static DateFormat dateTimeFormat = DateFormat(
-    " hh:mm a  dd/MM/yyyy ",
-    // RestaurantConstants.english,
+  static final DateFormat dateTimeFormat = DateFormat(
+    'dd/MM/yyyy, hh:mm a',
+    RestaurantConstants.english,
   );
   static DateFormat dateFormatwithDash = DateFormat(
     "d-M-yyyy",

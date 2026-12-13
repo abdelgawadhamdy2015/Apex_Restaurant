@@ -42,13 +42,15 @@ class OrderSummaryCard extends StatelessWidget {
           _SummaryRow(
             title: lang.subtotal,
             value:
-                '${state.subtotal.toStringAsFixed(2)} ${lang.currencySarShort}',
+                '${state.calculationResult?.totalOfItems.toStringAsFixed(2) ?? 0} ${lang.currencySarShort}',
           ),
           SizedBox(height: spacing.xs),
           _SummaryRow(
             title: lang.discountCoupon,
             value: lang.discountApplied(
-              state.invoiceDiscountAmount.toStringAsFixed(2),
+              state.calculationResult != null
+                  ? state.calculationResult!.totalDiscount.toStringAsFixed(2)
+                  : 0,
             ),
             isSuccess: true,
           ),

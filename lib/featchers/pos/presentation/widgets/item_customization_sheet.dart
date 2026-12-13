@@ -5,6 +5,8 @@ import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/helpers/item_discount_handler.dart';
 import '../../../../generated/l10n.dart';
+import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../cart/presentation/bloc/cart_state.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/restaurant_item.dart';
 import '../../domain/entities/order_item.dart';
@@ -35,12 +37,10 @@ class ItemCustomizationSheet extends StatefulWidget {
   final OrderItem? existingItem;
   final int? cartIndex;
 
-  /// True when editing an item of a return invoice. In that case the counter
-  /// edits availableQuantity (1..[returnLimit]) and addons can't exceed the
-  /// counts they had when the sheet opened.
+  /// True when editing an item of a return invoice.
   final bool isReturnInvoice;
 
-  /// Original returnable amount of the item (only used for return invoices).
+  /// Original returnable amount of the item.
   final int returnLimit;
 
   /// Original returnable amount per addon, keyed by addon arabicName.
@@ -116,6 +116,7 @@ class _ItemCustomizationSheetState extends State<ItemCustomizationSheet>
   @override
   void initState() {
     super.initState();
+
     prefillFromExistingItem(widget.existingItem);
 
     // Return invoice: the editable amount is availableQuantity, not quantity.
@@ -124,10 +125,14 @@ class _ItemCustomizationSheetState extends State<ItemCustomizationSheet>
       quantity = available.clamp(1, widget.returnLimit).toInt();
     }
 
-    // مزامنة الخصم التلقائي بعد رسم الشاشة
+    // Apply the initial size discount after the first frame.
+    // Return invoices keep their original discount behavior.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      setState(() => syncDiscountFieldsWithSize(context));
+      if (!mounted || _isReturn) return;
+
+      setState(() {
+        syncDiscountFieldsWithSize(context);
+      });
     });
   }
 
@@ -143,6 +148,7 @@ class _ItemCustomizationSheetState extends State<ItemCustomizationSheet>
   ) {
     if (_isLockedReturn) return false;
     if (!_isReturn) return true;
+
     final limit = widget.addonReturnLimits[additives[index].arabicName] ?? 0;
     return currentQty < limit;
   }
@@ -154,9 +160,6 @@ class _ItemCustomizationSheetState extends State<ItemCustomizationSheet>
     final spacing = context.spacing;
     final lang = S.of(context);
 
-    // التحقق من تفعيل الخصم اليدوي بناءً على الـ Mixin
-    final isDiscountEnabled = calculateIsDiscountEnabled(context);
-
     return SafeArea(
       child: Container(
         decoration: BoxDecoration(
@@ -166,195 +169,226 @@ class _ItemCustomizationSheetState extends State<ItemCustomizationSheet>
           ),
         ),
         height: MediaQuery.of(context).size.height * 0.9,
-        child: BlocBuilder<PosBloc, PosState>(
-          bloc: widget.posBloc,
-          builder: (context, posState) {
-            final isLoadingAddons =
-                posState.categories.isEmpty &&
-                posState.status == PosStatus.loading;
-            final List<AdditiveModel> additives = additivesFor(posState);
-
-            prefillAddonsOnce(
-              additives,
-              widget.existingItem,
-              isReturn: _isReturn,
-            );
-            syncPreview(
-              additives,
-              existing: widget.existingItem,
-              isReturn: _isReturn,
-            );
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // رأس النموذج
-                ItemCustomizationHeader(
-                  itemNameAr: widget.item.itemNameAr,
-                  imagePath: widget.item.imagePath,
-                ),
-                const Divider(height: 1),
-
-                // محتوى خيارات المنتج
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.all(spacing.md),
-                    children: [
-                      // اختيار الحجم
-                      Text(
-                        lang.productSize,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: spacing.sm),
-                      ItemSizeSelector(
-                        sizes: widget.item.sizes,
-                        selectedIndex: selectedSizeIndex,
-                        onSelected: (index) {
-                          setState(() {
-                            selectedSizeIndex = index;
-                            syncDiscountFieldsWithSize(context);
-                          });
-                        },
-                      ),
-                      SizedBox(height: spacing.xl),
-
-                      // قائمة الإضافات
-                      Text(
-                        lang.addons,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: spacing.xs),
-                      if (isLoadingAddons)
-                        Padding(
-                          padding: EdgeInsets.symmetric(vertical: spacing.lg),
-                          child: const Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                        )
-                      else if (additives.isEmpty)
-                        Padding(
-                          padding: EdgeInsets.symmetric(vertical: spacing.sm),
-                          child: Text(
-                            'لا توجد إضافات متاحة',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        )
-                      else
-                        ...List.generate(additives.length, (index) {
-                          final addon = additives[index];
-                          final currentQty = addonQuantities[index] ?? 0;
-
-                          return ItemAddonTile(
-                            addon: addon,
-                            quantity: currentQty,
-                            onDecrement: () {
-                              if (_isLockedReturn) return;
-                              setState(() {
-                                if (currentQty > 1) {
-                                  addonQuantities[index] = currentQty - 1;
-                                } else {
-                                  addonQuantities.remove(index);
-                                }
-                              });
-                            },
-                            onIncrement: () {
-                              // Return invoice: never above original count.
-                              if (!_canIncreaseAddon(
-                                index,
-                                currentQty,
-                                additives,
-                              )) {
-                                return;
-                              }
-                              setState(() {
-                                addonQuantities[index] = currentQty + 1;
-                              });
-                            },
-                          );
-                        }),
-                      SizedBox(height: spacing.sm),
-
-                      // الملاحظات الخاصة
-                      Text(
-                        lang.specialNotes,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: spacing.sm),
-                      TextField(
-                        controller: notesController,
-                        maxLines: 3,
-                        decoration: InputDecoration(
-                          hintText: lang.specialNotesHint,
-                          fillColor: theme.colorScheme.surfaceContainerHighest,
-                        ),
-                      ),
-                      SizedBox(height: spacing.xl),
-                      // الخصم الخاص
-                      Text(
-                        lang.specialDiscount,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: spacing.sm),
-                      DiscountTypeToggle(
-                        enabled: isDiscountEnabled,
-                        isPercentage: isPercentageDiscount,
-                        onChanged: (value) =>
-                            setState(() => isPercentageDiscount = value),
-                      ),
-                      SizedBox(height: spacing.sm),
-                      TextField(
-                        enabled: isDiscountEnabled,
-                        controller: discountController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          hintText: lang.enterDiscountValue,
-                          fillColor: theme.colorScheme.onSurface,
-                          border: OutlineInputBorder(
-                            borderSide: BorderSide(
-                              color: theme.colorScheme.outlineVariant,
-                            ),
-                          ),
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      SizedBox(height: spacing.xl),
-                    ],
-                  ),
-                ),
-
-                // شريط إضافة إلى السلة والسعر الإجمالي
-                AddToCartBar(
-                  quantity: quantity,
-                  onIncrement: () {
-                    if (_canIncreaseQuantity) setState(() => quantity++);
-                  },
-                  onDecrement: () {
-                    if (_canDecreaseQuantity) setState(() => quantity--);
-                  },
-                  totalPrice: previewTotal(additives),
-                  onConfirm: () {
-                    if (_isLockedReturn) return;
-                    _handleConfirm(context, additives, lang);
-                  },
-                ),
-              ],
-            );
+        child: BlocListener<CartBloc, CartState>(
+          listenWhen: (previous, current) {
+            return !_isReturn &&
+                previous.selectedOrderType != current.selectedOrderType;
           },
+          listener: (context, state) {
+            if (!mounted || _isReturn) return;
+
+            setState(() {
+              syncDiscountFieldsWithSize(context);
+            });
+          },
+          child: BlocBuilder<PosBloc, PosState>(
+            bloc: widget.posBloc,
+            builder: (context, posState) {
+              final isLoadingAddons =
+                  posState.categories.isEmpty &&
+                  posState.status == PosStatus.loading;
+
+              final List<AdditiveModel> additives = additivesFor(posState);
+
+              prefillAddonsOnce(
+                additives,
+                widget.existingItem,
+                isReturn: _isReturn,
+              );
+
+              syncPreview(
+                additives,
+                existing: widget.existingItem,
+                isReturn: _isReturn,
+              );
+
+              final isDiscountEnabled = calculateIsDiscountEnabled(context);
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header
+                  ItemCustomizationHeader(
+                    itemNameAr: widget.item.itemNameAr,
+                    imagePath: widget.item.imagePath,
+                  ),
+                  const Divider(height: 1),
+
+                  // Customization content
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.all(spacing.md),
+                      children: [
+                        // Size selector
+                        Text(
+                          lang.productSize,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: spacing.sm),
+                        ItemSizeSelector(
+                          sizes: widget.item.sizes,
+                          selectedIndex: selectedSizeIndex,
+                          onSelected: (index) {
+                            setState(() {
+                              selectedSizeIndex = index;
+
+                              if (!_isReturn) {
+                                syncDiscountFieldsWithSize(context);
+                              }
+                            });
+                          },
+                        ),
+                        SizedBox(height: spacing.xl),
+
+                        // Addons
+                        Text(
+                          lang.addons,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: spacing.xs),
+                        if (isLoadingAddons)
+                          Padding(
+                            padding: EdgeInsets.symmetric(vertical: spacing.lg),
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          )
+                        else if (additives.isEmpty)
+                          Padding(
+                            padding: EdgeInsets.symmetric(vertical: spacing.sm),
+                            child: Text(
+                              'لا توجد إضافات متاحة',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          )
+                        else
+                          ...List.generate(additives.length, (index) {
+                            final addon = additives[index];
+                            final currentQty = addonQuantities[index] ?? 0;
+
+                            return ItemAddonTile(
+                              addon: addon,
+                              quantity: currentQty,
+                              onDecrement: () {
+                                if (_isLockedReturn) return;
+
+                                setState(() {
+                                  if (currentQty > 1) {
+                                    addonQuantities[index] = currentQty - 1;
+                                  } else {
+                                    addonQuantities.remove(index);
+                                  }
+                                });
+                              },
+                              onIncrement: () {
+                                if (!_canIncreaseAddon(
+                                  index,
+                                  currentQty,
+                                  additives,
+                                )) {
+                                  return;
+                                }
+
+                                setState(() {
+                                  addonQuantities[index] = currentQty + 1;
+                                });
+                              },
+                            );
+                          }),
+                        SizedBox(height: spacing.sm),
+
+                        // Special notes
+                        Text(
+                          lang.specialNotes,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: spacing.sm),
+                        TextField(
+                          controller: notesController,
+                          maxLines: 3,
+                          decoration: InputDecoration(
+                            hintText: lang.specialNotesHint,
+                            fillColor:
+                                theme.colorScheme.surfaceContainerHighest,
+                          ),
+                        ),
+                        SizedBox(height: spacing.xl),
+
+                        // Item discount
+                        Text(
+                          lang.specialDiscount,
+                          style: textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: spacing.sm),
+                        DiscountTypeToggle(
+                          enabled: isDiscountEnabled,
+                          isPercentage: isPercentageDiscount,
+                          onChanged: (value) {
+                            setState(() {
+                              isPercentageDiscount = value;
+                            });
+                          },
+                        ),
+                        SizedBox(height: spacing.sm),
+                        TextField(
+                          enabled: isDiscountEnabled,
+                          controller: discountController,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            hintText: lang.enterDiscountValue,
+                            fillColor: theme.colorScheme.onSurface,
+                            border: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                            ),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        SizedBox(height: spacing.xl),
+                      ],
+                    ),
+                  ),
+
+                  // Add to cart bar
+                  AddToCartBar(
+                    quantity: quantity,
+                    onIncrement: () {
+                      if (_canIncreaseQuantity) {
+                        setState(() => quantity++);
+                      }
+                    },
+                    onDecrement: () {
+                      if (_canDecreaseQuantity) {
+                        setState(() => quantity--);
+                      }
+                    },
+                    totalPrice: previewTotal(additives),
+                    onConfirm: () {
+                      if (_isLockedReturn) return;
+                      _handleConfirm(context, additives, lang);
+                    },
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  // تأكيد الإضافة للسلة والتحقق من صحة المدخلات
+  // Confirm item and validate input.
   void _handleConfirm(
     BuildContext context,
     List<AdditiveModel> additives,
@@ -380,20 +414,34 @@ class _ItemCustomizationSheetState extends State<ItemCustomizationSheet>
       return;
     }
 
+    // Automatic size discounts are resolved by the cart using the selected
+    // size and current POS type. Do not save them as manual item discounts.
+    final discountValue = _isReturn
+        ? (double.tryParse(discountController.text) ?? 0.0)
+        : (isAutoDiscount
+              ? 0.0
+              : (double.tryParse(discountController.text) ?? 0.0));
+
+    final discountIsPercentage = _isReturn
+        ? isPercentageDiscount
+        : (isAutoDiscount ? true : isPercentageDiscount);
+
+    final selectedAddons = getSelectedAddonsList(
+      additives,
+      existing: widget.existingItem,
+      isReturn: _isReturn,
+    );
+
     Navigator.pop(context);
+
     widget.onConfirm(
       widget.item,
       additives,
       selectedSize: selectedSize,
-      selectedAddons: getSelectedAddonsList(
-        additives,
-        existing: widget.existingItem,
-        isReturn: _isReturn,
-      ),
-      discount: double.tryParse(discountController.text) ?? 0.0,
-      isPercentageDiscount: isPercentageDiscount,
+      selectedAddons: selectedAddons,
+      discount: discountValue,
+      isPercentageDiscount: discountIsPercentage,
       notes: notesController.text,
-
       quantity: quantity,
     );
   }

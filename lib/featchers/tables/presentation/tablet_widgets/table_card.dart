@@ -1,7 +1,5 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:developer';
-
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
@@ -141,24 +139,26 @@ class _TableCardState extends State<TableCard> {
 
   void _onTableStateChanged(BuildContext context, TablesState state) {
     if (state.status == TablesStatus.success) {
-      final restored = state.restoredInvoiceModel;
-      log("$restored");
-      if (restored == null) return;
-
-      final cartData = restored.toRestoredCartData(context);
-
-      context.read<CartBloc>().add(
-        SyncRestoredInvoiceEvent(
-          cartData,
-          canEdit: state.restoredInvoiceModel?.invoice?.canEdit ?? true,
-          isPending: true,
-        ),
-      );
-      context.read<TablesBloc>().add(const ClearRestoredInvoiceEvent());
-      if (SizeHelper.isTablet) {
-        context.read<PosBloc>().add(
-          SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+      if (state.restoredInvoiceModel == null) {
+        return;
+      } else {
+        final cartData = state.restoredInvoiceModel!.toRestoredCartData(
+          context,
         );
+
+        context.read<CartBloc>().add(
+          SyncRestoredInvoiceEvent(
+            cartData,
+            canEdit: state.restoredInvoiceModel?.invoice?.canEdit ?? true,
+            isPending: true,
+          ),
+        );
+        context.read<TablesBloc>().add(const ClearRestoredInvoiceEvent());
+        if (SizeHelper.isTablet) {
+          context.read<PosBloc>().add(
+            SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+          );
+        }
       }
     }
   }

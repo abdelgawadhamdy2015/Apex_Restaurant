@@ -21,13 +21,6 @@ class DeliveryCompanySelector extends StatelessWidget {
     final spacing = context.spacing;
     final lang = S.of(context);
 
-    // Get the selected object from the CURRENT companies list.
-    final currentSelectedCompany = selectedCompany == null
-        ? null
-        : companies
-              .where((company) => company.id == selectedCompany.id)
-              .firstOrNull;
-
     return Container(
       padding: EdgeInsets.all(spacing.sm),
       decoration: BoxDecoration(
@@ -36,7 +29,7 @@ class DeliveryCompanySelector extends StatelessWidget {
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: DropdownButtonFormField<DeliveryCompanyModel>(
-        initialValue: currentSelectedCompany,
+        initialValue: selectedCompany,
         decoration: InputDecoration(
           hintText: lang.deliveryCompanyDetails,
           prefixIcon: Icon(

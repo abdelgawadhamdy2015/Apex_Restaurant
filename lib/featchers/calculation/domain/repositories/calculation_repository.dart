@@ -7,6 +7,7 @@ abstract class CalculationRepository {
   Future<CalculationResult?> addItem(AddCalculationItemRequest request);
   Future<CalculationResult> editItem(EditCalculationItemRequest request);
   Future<CalculationResult> editListOfItems(EditListOfItemsRequest request);
+  Future<CalculationResult> removeItem(RemoveItemRequest request);
 
   Future<CalculationResult> clearAllItems(String cartId);
 

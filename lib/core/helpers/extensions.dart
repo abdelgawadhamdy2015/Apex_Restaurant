@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:apex_restaurant/core/shared/model/return_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/invoice_request.dart';
 
@@ -74,9 +72,7 @@ extension AppThemeContextX on BuildContext {
 extension ReturnRequestFromSaveRequest on SaveRestaurantPosInvoiceRequest {
   ReturnRequest toReturnRequest() {
     final returnedItems = <ReturnedInvoiceItem>[];
-    log("items: ${items.length}");
     for (final item in items) {
-      log("invoiceDetailsId : ${item.invoiceDetailsId}");
       // Restaurant item
       if (item.invoiceDetailsId != null) {
         returnedItems.add(
@@ -89,8 +85,6 @@ extension ReturnRequestFromSaveRequest on SaveRestaurantPosInvoiceRequest {
       // Item additives
       for (final additive in item.additives) {
         if (additive.invoiceDetailsId != null) {
-          log("to return Request : ${additive.toJson()}");
-
           returnedItems.add(
             ReturnedInvoiceItem(
               invoiceDetailId: additive.invoiceDetailsId!,

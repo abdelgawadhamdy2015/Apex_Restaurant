@@ -11,8 +11,8 @@ class DioFactory {
   static Dio _initDio() {
     final dioInstance = Dio(
       BaseOptions(
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
         headers: {'Accept': 'application/json'},
         validateStatus: (status) =>
             status != null && status >= 200 && status < 500,

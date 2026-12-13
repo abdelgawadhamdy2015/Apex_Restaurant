@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -68,11 +66,6 @@ class _CartScreenState extends State<CartScreen> {
     return BlocConsumer<CartBloc, CartState>(
       listener: _onCartStateChanged,
       builder: (context, state) {
-        log(
-          'CartScreen build: canEdit=${state.canEdit}, '
-          'isPreviousInvoice=${state.isPreviousInvoice}',
-        );
-
         if (state.status == CartStatus.loading) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -240,7 +233,7 @@ class _CartContentState extends State<_CartContent> {
                                   AddressCard(
                                     selectedAddress: state.selectedAddress,
                                     addresses:
-                                        state.selectedPerson?.personAddress ??
+                                        selectedPerson?.personAddress ??
                                         const [],
                                   ),
                                 ],
@@ -306,7 +299,9 @@ class _CartContentState extends State<_CartContent> {
                         onPressed: () {
                           context.read<CartBloc>().add(
                             SaveTableOrderEvent(
-                              request: state.toSaveRestaurantPosInvoiceRequest,
+                              request: state.toSaveRestaurantPosInvoiceRequest(
+                                true,
+                              ),
                             ),
                           );
                         },
