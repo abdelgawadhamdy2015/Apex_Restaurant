@@ -67,12 +67,12 @@ class _DiscountSectionState extends State<DiscountSection> {
   }
 
   void _applyDiscount(CartState state) {
-    if (widget.dynamicIsActive) return;
-
     final textValue = _discountCodeController.text.trim();
     if (textValue.isEmpty) return;
 
     if (state.selectedDiscountType == DiscountTypeEnum.direct) {
+      if (widget.dynamicIsActive) return;
+
       final discountValue = double.tryParse(textValue) ?? 0.0;
       context.read<CartBloc>().add(
         ApplyDiscountEvent(
@@ -201,9 +201,11 @@ class _DiscountSectionState extends State<DiscountSection> {
                 ),
 
                 child: TextButton(
-                  onPressed: widget.dynamicIsActive || !state.canEdit
-                      ? null
-                      : () => _applyDiscount(state),
+                  onPressed:
+                      discountEnabled ||
+                          state.selectedDiscountType != DiscountTypeEnum.direct
+                      ? () => _applyDiscount(state)
+                      : null,
                   child: Text(
                     lang.apply,
                     style: theme.textTheme.bodyMedium?.copyWith(

@@ -299,7 +299,9 @@ class _CartContentState extends State<_CartContent> {
                         onPressed: () {
                           context.read<CartBloc>().add(
                             SaveTableOrderEvent(
-                              request: state.toSaveRestaurantPosInvoiceRequest,
+                              request: state.toSaveRestaurantPosInvoiceRequest(
+                                true,
+                              ),
                             ),
                           );
                         },

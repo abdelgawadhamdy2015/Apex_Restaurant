@@ -18,6 +18,7 @@ import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_cal
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_calculation_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/set_pos_type_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/voucher_usecases.dart';
+import 'package:apex_restaurant/featchers/cart/domain/extensions/item_to_edit_item_request.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/delivery_company.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:apex_restaurant/featchers/pos/domain/entities/get_items_request_model.dart';
@@ -299,7 +300,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       return;
     }
 
+    if (state.isReturn) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated, clearMessage: true));
+      return;
+    }
+
     final oldItems = List<OrderItem>.from(state.items);
+
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
 
     try {
@@ -327,14 +334,21 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       }
 
       final updatedItems = _updatePrices(fetchedItems);
+
+      // Update local items first so the calculation extensions resolve
+      // discounts using the latest item prices and selected sizes.
       emit(state.copyWith(items: updatedItems, clearMessage: true));
-      await _syncCalculationItems(
-        oldItems: oldItems,
-        newItems: updatedItems,
-        emit: emit,
-        syncPosType: true,
-      );
+
+      // Rebuild all calculation rows:
+      // - Updates POS type.
+      // - Applies the new size discount.
+      // - Updates item prices.
+      // - Re-adds addons.
+      // - Re-applies invoice discount or voucher.
+      await _recalculate(emit);
     } catch (e) {
+      _resetCalculationSyncState();
+
       emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
     }
   }
@@ -371,6 +385,129 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     return newItems;
   }
 
+  // Future<void> _onSyncRestoredInvoice(
+  //   SyncRestoredInvoiceEvent event,
+  //   Emitter<CartState> emit,
+  // ) async {
+  //   final data = event.data;
+
+  //   _returnLimits.clear();
+  //   _addonReturnLimits.clear();
+  //   if (data.isReturnInvoice == true) {
+  //     for (final i in data.items) {
+  //       final id = i.invoiceDetailsId;
+  //       if (id != null) _returnLimits[id] = (i.availableQuantity ?? 0).toInt();
+  //       for (final a in i.addons) {
+  //         final aid = a.invoiceDetailsId;
+  //         if (aid != null) {
+  //           _addonReturnLimits[aid] = (a.availableQuantity ?? 0).toInt();
+  //         }
+  //       }
+  //     }
+  //   }
+  //   // await _discardCalculationCart(emit);
+  //   // 1. Determine discount strategy based on restored invoice data
+  //   final hasInvoiceDiscount =
+  //       data.restaurantPosDiscountRequest != null &&
+  //       (data.restaurantPosDiscountRequest!.value) > 0;
+
+  //   // 2. Clear opposing entity selections based on Order Type (Clean State Isolation)
+  //   final isDineIn = data.orderType == CartOrderType.DINE_IN;
+  //   final isDelivery = data.orderType == CartOrderType.DELIVERY;
+
+  //   final matchedPerson = state.persons
+  //       .where((p) => p.id == data.client?.id)
+  //       .firstOrNull;
+
+  //   final selectedPerson = matchedPerson ?? data.client;
+
+  //   final loadedAddresses = selectedPerson?.personAddress ?? [];
+
+  //   final personAddresses = loadedAddresses.isNotEmpty
+  //       ? loadedAddresses
+  //       : (data.client?.personAddress ?? <ClientAddressModel>[]);
+
+  //   final selectedAddress = isDelivery
+  //       ? personAddresses
+  //                 .where((address) => address.id == data.address?.id)
+  //                 .firstOrNull ??
+  //             personAddresses.firstOrNull
+  //       : null;
+  //   final isDeliveryCompany = data.orderType == CartOrderType.DELIVERY_COMPANY;
+  //   final selectedDeliveryCompany =
+  //       isDeliveryCompany && state.companiesList.isNotEmpty
+  //       ? state.companiesList
+  //             .where((c) => c.id == data.deliveryCompany?.id)
+  //             .firstOrNull
+  //       : null;
+
+  //   final selectedDiscount =
+  //       data.invoiceDiscount?.typeInvoiceDiscountApplied ==
+  //           TypeDiscountApplied.autoDiscountApplied
+  //       ? state.activeDiscounts
+  //             .where((d) => d.discount?.id == data.invoiceDiscount?.id)
+  //             .firstOrNull
+  //       : null;
+  //   emit(
+  //     state.copyWith(
+  //       // Primary Restored Data
+  //       activeDiscountModel: selectedDiscount,
+
+  //       calculationCartId: data.cartId,
+  //       items: data.items,
+  //       invoiceId: data.invoiceID,
+  //       selectedOrderType: data.orderType,
+  //       fromBranchDateTime: data.invoiceDate,
+  //       canEdit: event.canEdit,
+  //       isPending: event.isPending,
+  //       isPreviousInvoice:
+  //           !(event.data.isReturnInvoice ?? false) && !event.isPending,
+  //       selectedWaiter: isDineIn ? data.waiter : null,
+  //       clearSelectedWaiter: !isDineIn || data.waiter == null,
+  //       selectedDeliveryMan: isDelivery
+  //           ? state.deliveryAgents
+  //                     .where((d) => d.id == data.deliveryMan?.id)
+  //                     .firstOrNull ??
+  //                 data.deliveryMan
+  //           : null,
+  //       clearSelectedDeliveryMan: !isDelivery || data.deliveryMan == null,
+  //       selectedPerson: selectedPerson,
+  //       selectedAddress: selectedAddress,
+  //       clearSelectedPerson: data.client == null,
+  //       clearAddress: selectedAddress == null,
+  //       selectedDeliveryCompany:
+  //           selectedDeliveryCompany ?? data.deliveryCompany,
+  //       clearSelectedDeliveryCompany:
+  //           !isDeliveryCompany ||
+  //           (selectedDeliveryCompany == null && data.deliveryCompany == null),
+  //       clearSelectedTable: !isDineIn || data.table == null,
+  //       voucherId: data.voucherId,
+  //       voucherData: data.voucherData,
+  //       invoiceCode: data.invoiceCode,
+  //       orderNumber: data.orderNumber,
+  //       selectedTable: isDineIn ? data.table : null,
+  //       // Discount Configuration
+  //       restaurantPosDiscountRequest: data.restaurantPosDiscountRequest,
+  //       selectedDiscountType: hasInvoiceDiscount
+  //           ? DiscountTypeEnum.direct
+  //           : DiscountTypeEnum.coupon,
+  //       discountAmount: hasInvoiceDiscount
+  //           ? (data.restaurantPosDiscountRequest!.value)
+  //           : 0.0,
+  //       returnInvoiceDiscountShares: data.returnInvoiceDiscountShares,
+
+  //       justRestored: true,
+  //       isLoading: false,
+  //       errorMessage: null,
+  //       successMessage: null,
+  //       clearMessage: true,
+  //       isReturnInvoice: data.isReturnInvoice,
+  //       priceIncludeVat: data.priceIncludeVat,
+  //       calculationResult: data.calculationResult,
+  //     ),
+  //   );
+  // }
+
   Future<void> _onSyncRestoredInvoice(
     SyncRestoredInvoiceEvent event,
     Emitter<CartState> emit,
@@ -379,30 +516,48 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     _returnLimits.clear();
     _addonReturnLimits.clear();
-    if (data.isReturnInvoice == true) {
-      for (final i in data.items) {
-        final id = i.invoiceDetailsId;
-        if (id != null) _returnLimits[id] = (i.availableQuantity ?? 0).toInt();
-        for (final a in i.addons) {
-          final aid = a.invoiceDetailsId;
-          if (aid != null) {
-            _addonReturnLimits[aid] = (a.availableQuantity ?? 0).toInt();
+
+    final isReturn = data.isReturnInvoice == true;
+
+    final hasInvoiceDiscount =
+        data.restaurantPosDiscountRequest != null &&
+        data.restaurantPosDiscountRequest!.value > 0;
+
+    // A restored Pending invoice with an invoice-level discount must be
+    // recalculated even when changedItems is empty. This guarantees that the
+    // saved discount is sent to Calculation API with isAutoDiscount = true.
+    // Previous and Return invoices keep their existing calculation behavior.
+    final shouldRecalculatePending =
+        event.isPending &&
+        !isReturn &&
+        ((data.changedItems?.isNotEmpty ?? false) || hasInvoiceDiscount);
+
+    // Keep Return invoice limits and behavior unchanged.
+    if (isReturn) {
+      for (final item in data.items) {
+        final id = item.invoiceDetailsId;
+
+        if (id != null) {
+          _returnLimits[id] = (item.availableQuantity ?? 0).toInt();
+        }
+
+        for (final addon in item.addons) {
+          final addonId = addon.invoiceDetailsId;
+
+          if (addonId != null) {
+            _addonReturnLimits[addonId] = (addon.availableQuantity ?? 0)
+                .toInt();
           }
         }
       }
     }
-    // await _discardCalculationCart(emit);
-    // 1. Determine discount strategy based on restored invoice data
-    final hasInvoiceDiscount =
-        data.restaurantPosDiscountRequest != null &&
-        (data.restaurantPosDiscountRequest!.value) > 0;
 
-    // 2. Clear opposing entity selections based on Order Type (Clean State Isolation)
     final isDineIn = data.orderType == CartOrderType.DINE_IN;
     final isDelivery = data.orderType == CartOrderType.DELIVERY;
+    final isDeliveryCompany = data.orderType == CartOrderType.DELIVERY_COMPANY;
 
     final matchedPerson = state.persons
-        .where((p) => p.id == data.client?.id)
+        .where((person) => person.id == data.client?.id)
         .firstOrNull;
 
     final selectedPerson = matchedPerson ?? data.client;
@@ -419,69 +574,91 @@ class CartBloc extends Bloc<CartEvent, CartState> {
                   .firstOrNull ??
               personAddresses.firstOrNull
         : null;
-    final isDeliveryCompany = data.orderType == CartOrderType.DELIVERY_COMPANY;
+
     final selectedDeliveryCompany =
         isDeliveryCompany && state.companiesList.isNotEmpty
         ? state.companiesList
-              .where((c) => c.id == data.deliveryCompany?.id)
+              .where((company) => company.id == data.deliveryCompany?.id)
               .firstOrNull
         : null;
 
-    final selectedDiscount =
-        data.invoiceDiscount?.typeInvoiceDiscountApplied ==
-            TypeDiscountApplied.autoDiscountApplied
-        ? state.activeDiscounts
-              .where((d) => d.discount?.id == data.invoiceDiscount?.id)
-              .firstOrNull
-        : null;
+    // Do not restore an old dynamic invoice discount model.
+    // Size discounts are resolved from the selected size and current POS type.
+    if (shouldRecalculatePending) {
+      _resetCalculationSyncState();
+    }
+
     emit(
       state.copyWith(
-        // Primary Restored Data
-        activeDiscountModel: selectedDiscount,
-
+        // Restored invoice data.
+        clearActiveDiscountModel: true,
         calculationCartId: data.cartId,
         items: data.items,
         invoiceId: data.invoiceID,
         selectedOrderType: data.orderType,
-        fromBranchDateTime: null,
+        fromBranchDateTime: data.invoiceDate,
         canEdit: event.canEdit,
         isPending: event.isPending,
-        isPreviousInvoice:
-            !(event.data.isReturnInvoice ?? false) && !event.isPending,
+        isPreviousInvoice: !isReturn && !event.isPending,
+
+        // Waiter.
         selectedWaiter: isDineIn ? data.waiter : null,
         clearSelectedWaiter: !isDineIn || data.waiter == null,
+
+        // Delivery man.
         selectedDeliveryMan: isDelivery
             ? state.deliveryAgents
-                      .where((d) => d.id == data.deliveryMan?.id)
+                      .where((agent) => agent.id == data.deliveryMan?.id)
                       .firstOrNull ??
                   data.deliveryMan
             : null,
         clearSelectedDeliveryMan: !isDelivery || data.deliveryMan == null,
+
+        // Customer and address.
         selectedPerson: selectedPerson,
         selectedAddress: selectedAddress,
         clearSelectedPerson: data.client == null,
         clearAddress: selectedAddress == null,
+
+        // Delivery company.
         selectedDeliveryCompany:
             selectedDeliveryCompany ?? data.deliveryCompany,
         clearSelectedDeliveryCompany:
             !isDeliveryCompany ||
             (selectedDeliveryCompany == null && data.deliveryCompany == null),
+
+        // Table.
+        selectedTable: isDineIn ? data.table : null,
         clearSelectedTable: !isDineIn || data.table == null,
+
+        // Voucher.
         voucherId: data.voucherId,
         voucherData: data.voucherData,
+
+        // Invoice information.
         invoiceCode: data.invoiceCode,
         orderNumber: data.orderNumber,
-        selectedTable: isDineIn ? data.table : null,
-        // Discount Configuration
+
+        // Saved invoice discount configuration.
         restaurantPosDiscountRequest: data.restaurantPosDiscountRequest,
         selectedDiscountType: hasInvoiceDiscount
             ? DiscountTypeEnum.direct
             : DiscountTypeEnum.coupon,
         discountAmount: hasInvoiceDiscount
-            ? (data.restaurantPosDiscountRequest!.value)
+            ? data.restaurantPosDiscountRequest!.value
             : 0.0,
+
+        // Preserve return invoice discount shares.
         returnInvoiceDiscountShares: data.returnInvoiceDiscountShares,
 
+        // Pending recalculation starts with a clean result.
+        calculationResult: shouldRecalculatePending
+            ? null
+            : data.calculationResult,
+
+        activeDiscounts: data.invoiceDynamicDiscounts ?? [],
+        clearCalculationResult: shouldRecalculatePending,
+        // State flags.
         justRestored: true,
         isLoading: false,
         errorMessage: null,
@@ -489,9 +666,58 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         clearMessage: true,
         isReturnInvoice: data.isReturnInvoice,
         priceIncludeVat: data.priceIncludeVat,
-        calculationResult: data.calculationResult,
       ),
     );
+
+    // Pending only:
+    // Rebuild the complete cart from data.items.
+    //
+    // This is important because changedItems may contain only a subset
+    // of the invoice items. Replacing state.items with that subset would
+    // accidentally remove the remaining items.
+    if (shouldRecalculatePending) {
+      await _recalculate(emit);
+    }
+  }
+
+  Future<void> _updateListOfItems(
+    List<OrderItem> items,
+    Emitter<CartState> emit,
+  ) async {
+    emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
+    try {
+      final cartId = state.calculationCartId ?? '';
+      CalculationResult? response;
+      for (final item in items) {
+        final request = item.toEditItemRequest();
+
+        response = await editCalculationItemUseCase(
+          EditCalculationItemRequest(
+            cartId: cartId,
+            transactionId: item.transactionId,
+            quantity: request.quantity,
+            unitPrice: request.unitPrice,
+            vatRatio: request.vatRatio,
+            itemDiscount: request.discountOnItem.discountValue,
+            minimumCharge: request.discountOnItem.minimumCharge,
+            maximumDiscount: request.discountOnItem.maximumDiscount,
+            isAutoDiscount: request.discountOnItem.isAutoDiscount,
+            discountNatural: request.discountOnItem.discountNatural,
+          ),
+        );
+      }
+
+      emit(
+        state.copyWith(
+          items: items,
+          calculationResult: response,
+          status: CartStatus.itemsUpdated,
+        ),
+      );
+    } catch (e) {
+      emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+    }
   }
 
   Future<void> _onLoadCartData(
@@ -763,7 +989,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     ChangeOrderTypeEvent event,
     Emitter<CartState> emit,
   ) async {
-    if (state.isReturn || state.selectedOrderType == event.orderType) return;
+    if (state.isReturn || state.selectedOrderType == event.orderType) {
+      return;
+    }
+
     final oldType = state.selectedOrderType;
 
     emit(
@@ -776,33 +1005,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     if (oldType == CartOrderType.DELIVERY_COMPANY ||
         event.orderType == CartOrderType.DELIVERY_COMPANY) {
+      // The company flow updates item prices first.
+      // _updateItemsPriceForCompanies will then rebuild the calculation cart.
       add(UpdateItemsPriceWithCompanyEvent());
       return;
     }
 
-    if (state.items.isEmpty || state.isReturn) return;
-    emit(state.copyWith(status: CartStatus.itemsUpdateing));
-    try {
-      await _ensureCalculationCart(emit);
-      if (!_serverSnapshotValid) {
-        await _recalculate(emit);
-        return;
-      }
-      final posResult = await _syncPosType(state.calculationCartId!);
-      final result = await _applyInvoiceLevel(
-        state.calculationCartId!,
-        previousResult: posResult,
-      );
-      emit(
-        state.copyWith(
-          calculationResult: result ?? state.calculationResult,
-          status: CartStatus.itemsUpdated,
-          clearMessage: true,
-        ),
-      );
-    } catch (e) {
-      emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+    if (state.items.isEmpty) {
+      emit(state.copyWith(status: CartStatus.itemsUpdated, clearMessage: true));
+      return;
     }
+
+    // POS type can change the applicable size discount.
+    // Rebuild all calculation lines using the new POS type.
+    await _recalculate(emit);
   }
 
   Future<void> _onClearCartEvent(
@@ -826,7 +1042,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         selectedDiscountType: null,
         selectedDeliveryMan: null,
         selectedOrderType: null,
-
+        clearActiveDiscountModel: true,
         selectedTable: null,
         selectedWaiter: null,
         restaurantPosDiscountRequest: null,
@@ -1327,6 +1543,14 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         serviceValue: _calculationServiceValue,
       ),
     );
+    if (state.activeDiscounts.isNotEmpty &&
+        state.selectedDiscountType == DiscountTypeEnum.direct) {
+      await _setInvoiceDiscount(
+        cartId,
+        state.invoiceDiscountForCalculation,
+        result,
+      );
+    }
     _serverPosKey = key;
     return result.mergeChangedItems(state.calculationResult);
   }
@@ -1348,8 +1572,37 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     ].join('|');
   }
 
+  /// Pending restored invoice discounts are always automatic in Calculation API.
+  ///
+  /// This override is deliberately limited to Pending invoices:
+  /// - Previous invoices keep their saved behavior.
+  /// - Return invoices keep their per-item return discount behavior.
+  /// - New invoices keep the selected discount source behavior.
+  /// The discount value, natural, minimum and maximum are never modified.
+  ({double value, int natural, bool isAuto, double min, double max})
+  _effectiveInvoiceDiscountForCalculation(
+    ({double value, int natural, bool isAuto, double min, double max}) discount,
+  ) {
+    final isRestoredPendingInvoice =
+        state.isPending && !state.isPreviousInvoice && !state.isReturn;
+
+    if (!isRestoredPendingInvoice || discount.value <= 0) {
+      return discount;
+    }
+
+    return (
+      value: discount.value,
+      natural: discount.natural,
+      isAuto: true,
+      min: discount.min,
+      max: discount.max,
+    );
+  }
+
   String _currentInvoiceDiscountKey() {
-    final d = state.invoiceDiscountForCalculation;
+    final d = _effectiveInvoiceDiscountForCalculation(
+      state.invoiceDiscountForCalculation,
+    );
     return [d.natural, d.value, d.isAuto, d.min, d.max].join('|');
   }
 
@@ -1358,14 +1611,16 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     ({double value, int natural, bool isAuto, double min, double max}) d,
     CalculationResult? previous,
   ) async {
+    final effectiveDiscount = _effectiveInvoiceDiscountForCalculation(d);
+
     final response = await setDiscountOnTotalUseCase(
       SetDiscountOnTotalRequest(
         cartId: cartId,
-        discountNatural: d.natural,
-        discountValue: d.value,
-        isAutoDiscount: d.isAuto,
-        minimumCharge: d.min,
-        maximumDiscount: d.max,
+        discountNatural: effectiveDiscount.natural,
+        discountValue: effectiveDiscount.value,
+        isAutoDiscount: effectiveDiscount.isAuto,
+        minimumCharge: effectiveDiscount.min,
+        maximumDiscount: effectiveDiscount.max,
       ),
     );
     _serverInvoiceKey = _currentInvoiceDiscountKey();
@@ -1380,6 +1635,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }) async {
     var result = previousResult ?? state.calculationResult;
     final voucherKey = _currentVoucherKey();
+    final invoiceDiscount = _effectiveInvoiceDiscountForCalculation(
+      state.invoiceDiscountForCalculation,
+    );
     final invoiceKey = _currentInvoiceDiscountKey();
 
     if (voucherKey != null) {
@@ -1424,17 +1682,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       _serverVoucherKey = null;
     }
 
-    final hasInvoiceDiscount = state.invoiceDiscountForCalculation.value > 0;
+    final hasInvoiceDiscount = invoiceDiscount.value > 0;
     final wasInvoiceDiscount =
         _serverInvoiceKey != null && _serverInvoiceKey != 'none';
 
     if (_serverInvoiceKey != invoiceKey) {
       if (hasInvoiceDiscount || wasInvoiceDiscount) {
-        result = await _setInvoiceDiscount(
-          cartId,
-          state.invoiceDiscountForCalculation,
-          result,
-        );
+        result = await _setInvoiceDiscount(cartId, invoiceDiscount, result);
       } else {
         // A brand-new cart with no invoice discount already has the right default.
         _serverInvoiceKey = invoiceKey;
@@ -1801,7 +2055,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
     used.add(parentId);
 
-    final perAddon = <String, String>{}; // addon.id -> tx id (one per group)
+    final perAddon = <String, String>{};
     final addons = <AdditiveModel>[];
     for (final a in item.addons) {
       final tx = perAddon.putIfAbsent(a.id, () {

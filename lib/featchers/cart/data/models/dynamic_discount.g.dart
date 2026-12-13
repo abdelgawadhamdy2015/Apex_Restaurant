@@ -41,7 +41,9 @@ DiscountModel _$DiscountModelFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['endTime'] as String),
       includeFoodAdditions: json['includeFoodAdditions'] as bool?,
-      discountType: (json['discountType'] as num?)?.toInt(),
+      discountType: TypeDiscountApplied.fromValue(
+        (json['discountType'] as num?)?.toInt(),
+      ),
       discountNatural: (json['discountNatural'] as num?)?.toInt(),
       discountValue: (json['discountValue'] as num?)?.toDouble(),
       maxDiscountValue: (json['maxDiscountValue'] as num?)?.toDouble(),
@@ -59,7 +61,7 @@ Map<String, dynamic> _$DiscountModelToJson(DiscountModel instance) =>
       'startTime': instance.startTime?.toIso8601String(),
       'endTime': instance.endTime?.toIso8601String(),
       'includeFoodAdditions': instance.includeFoodAdditions,
-      'discountType': instance.discountType,
+      'discountType': typeDiscountAppliedToJson(instance.discountType),
       'discountNatural': instance.discountNatural,
       'discountValue': instance.discountValue,
       'maxDiscountValue': instance.maxDiscountValue,

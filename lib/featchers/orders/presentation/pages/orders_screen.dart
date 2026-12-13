@@ -83,10 +83,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     if (restored == null) return;
     // context.read<CartBloc>().add(ClearCartEvent());
 
-    final cartData = restored.toRestoredCartData(context);
+    final restoredCart = restored.toRestoredCartData(context, isReturn: false);
     context.read<CartBloc>().add(
       SyncRestoredInvoiceEvent(
-        cartData,
+        restoredCart,
         canEdit: state.restoredInvoice?.invoice?.canEdit ?? true,
         isPending: state.isPending,
       ),

@@ -1,7 +1,5 @@
 // ignore_for_file: deprecated_member_use
 
-import 'dart:developer';
-
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
@@ -141,7 +139,6 @@ class _TableCardState extends State<TableCard> {
 
   void _onTableStateChanged(BuildContext context, TablesState state) {
     if (state.status == TablesStatus.success) {
-      log("restored: ${state.restoredInvoiceModel == null}");
       if (state.restoredInvoiceModel == null) {
         return;
       } else {

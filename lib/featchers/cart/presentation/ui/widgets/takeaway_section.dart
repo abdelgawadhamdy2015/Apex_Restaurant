@@ -17,12 +17,15 @@ class _TakeawaySectionState extends State<TakeawaySection> {
   @override
   Widget build(BuildContext context) {
     final canEdit = context.select((CartBloc b) => b.state.canEditInvoice);
-    return DateTextField(
-      type: DateTextFieldType.dateTime,
-      controller: widget.controller,
-      onTap: () {
-        if (canEdit) _pickTakeawayDateTime(context);
-      },
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: DateTextField(
+        type: DateTextFieldType.dateTime,
+        controller: widget.controller,
+        onTap: () {
+          if (canEdit) _pickTakeawayDateTime(context);
+        },
+      ),
     );
   }
 

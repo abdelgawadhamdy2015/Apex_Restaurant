@@ -1,6 +1,7 @@
 import 'package:apex_restaurant/core/shared/enums/ui_enum.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/check_voucher_response.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/dynamic_discount.dart';
 import 'package:apex_restaurant/featchers/orders/data/model/restored_invoice_model.dart'
     show RestoredInvoiceDiscount, RestoredInvoicePayment;
 
@@ -41,6 +42,8 @@ class RestoredCartData {
   final ReturnType? invoiceSubTypesId;
   final RestoredInvoiceDiscount? invoiceDiscount;
   final ClientAddressModel? address;
+  final List<DynamicDiscountModel>? invoiceDynamicDiscounts;
+  final List<OrderItem>? changedItems;
 
   /// RETURN ONLY: each item's share of the original invoice discount for the
   /// sold quantity, keyed by transactionId. Empty for non-return invoices.
@@ -76,5 +79,7 @@ class RestoredCartData {
     this.calculationResult,
     this.invoiceDiscount,
     this.address,
+    this.invoiceDynamicDiscounts,
+    this.changedItems,
   });
 }

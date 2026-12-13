@@ -117,7 +117,7 @@ class BottomActionBar extends StatelessWidget {
     final SaveRestaurantPosInvoiceRequest invoiceRequestModel = context
         .read<CartBloc>()
         .state
-        .toSaveRestaurantPosInvoiceRequest;
+        .toSaveRestaurantPosInvoiceRequest(false);
     if (SizeHelper.isMobile == true) {
       context.pushNamed(Routes.paymentScreen, extra: invoiceRequestModel);
     } else {
@@ -253,8 +253,8 @@ class BottomActionBar extends StatelessWidget {
                             } else {
                               context.read<CartBloc>().add(
                                 HoldOrderEvent(
-                                  request:
-                                      state.toSaveRestaurantPosInvoiceRequest,
+                                  request: state
+                                      .toSaveRestaurantPosInvoiceRequest(true),
                                 ),
                               );
                             }
