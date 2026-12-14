@@ -50,8 +50,11 @@ class _CartScreenState extends State<CartScreen> {
 
       cartBloc
         ..add(LoadCartDataEvent())
-        ..add(LoadDynamicDiscountsEvent())
         ..add(LoadPersonsData(request: GetClientsRequest(isSupplier: false)));
+
+      if (widget.args?.isRestored != true) {
+        cartBloc.add(LoadDynamicDiscountsEvent());
+      }
     });
   }
 

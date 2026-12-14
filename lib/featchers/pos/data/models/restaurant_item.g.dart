@@ -18,11 +18,15 @@ RestaurantItem _$RestaurantItemFromJson(Map<String, dynamic> json) =>
       isOffer: json['isOffer'] as bool,
       orderSerial: (json['orderSerial'] as num).toInt(),
       count: (json['count'] as num).toInt(),
-      posTypes: json['posTypes'] as List<dynamic>,
+      posTypes: (json['posTypes'] as List<dynamic>)
+          .map((e) => (e as num).toInt())
+          .toList(),
       sizes: (json['sizes'] as List<dynamic>)
           .map((e) => ItemSize.fromJson(e as Map<String, dynamic>))
           .toList(),
-      offersItems: json['offersItems'] as List<dynamic>,
+      offersItems: (json['offersItems'] as List<dynamic>)
+          .map((e) => OfferItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
       isTobaccoTax: json['isTobaccoTax'] as bool?,
       itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
     );
@@ -45,6 +49,44 @@ Map<String, dynamic> _$RestaurantItemToJson(RestaurantItem instance) =>
       'isTobaccoTax': instance.isTobaccoTax,
       'itemTypeId': instance.itemTypeId,
     };
+
+OfferItem _$OfferItemFromJson(Map<String, dynamic> json) => OfferItem(
+  id: (json['id'] as num).toInt(),
+  ingredientItemId: (json['ingredientItemId'] as num).toInt(),
+  ingrediantNameAr: json['ingrediantNameAr'] as String,
+  ingrediantNameEn: json['ingrediantNameEn'] as String,
+  sizeId: (json['sizeId'] as num?)?.toInt(),
+  sizeNameAr: json['sizeNameAr'] as String?,
+  sizeNameEn: json['sizeNameEn'] as String?,
+  quantity: (json['quantity'] as num).toDouble(),
+  discount: (json['discount'] as num).toDouble(),
+  discountNatural: (json['discountNatural'] as num).toInt(),
+  discountVal: (json['discount_val'] as num).toDouble(),
+  discountRat: (json['discount_rat'] as num).toDouble(),
+  transactionCode: json['transactionCode'] as String,
+  priceBefore: (json['priceBefore'] as num).toDouble(),
+  priceAfter: (json['priceAfter'] as num).toDouble(),
+  total: (json['total'] as num).toDouble(),
+);
+
+Map<String, dynamic> _$OfferItemToJson(OfferItem instance) => <String, dynamic>{
+  'id': instance.id,
+  'ingredientItemId': instance.ingredientItemId,
+  'ingrediantNameAr': instance.ingrediantNameAr,
+  'ingrediantNameEn': instance.ingrediantNameEn,
+  'sizeId': instance.sizeId,
+  'sizeNameAr': instance.sizeNameAr,
+  'sizeNameEn': instance.sizeNameEn,
+  'quantity': instance.quantity,
+  'discount': instance.discount,
+  'discountNatural': instance.discountNatural,
+  'discount_val': instance.discountVal,
+  'discount_rat': instance.discountRat,
+  'transactionCode': instance.transactionCode,
+  'priceBefore': instance.priceBefore,
+  'priceAfter': instance.priceAfter,
+  'total': instance.total,
+};
 
 ItemSize _$ItemSizeFromJson(Map<String, dynamic> json) => ItemSize(
   variantId: (json['variantId'] as num?)?.toInt(),

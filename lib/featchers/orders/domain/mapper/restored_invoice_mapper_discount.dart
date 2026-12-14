@@ -11,11 +11,12 @@ _DynamicInvoiceDiscount? _resolveDynamicInvoiceDiscount(
   BuildContext context, {
   required int posType,
   required List<OrderItem> items,
+  required List<DynamicDiscountModel> availableDiscounts,
 }) {
   final cart = context.read<CartBloc>().state;
 
   // activeDiscounts is already filtered by date/time in CartBloc.
-  final match = cart.activeDiscounts
+  final match = availableDiscounts
       .where((d) => d.posTypeId == posType && d.discount != null)
       .firstOrNull;
   final d = match?.discount;

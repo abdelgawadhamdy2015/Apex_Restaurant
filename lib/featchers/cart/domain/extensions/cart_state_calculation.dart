@@ -103,21 +103,25 @@ extension CartStateCalculation on CartState {
     switch (activeDiscountSource) {
       case DiscountSource.dynamic:
         final dynamicDiscount = matchedDynamicDiscount?.discount;
-        final effective = effectiveDynamicInvoiceDiscount;
 
-        // No invoice discount if the minimum invoice net is not reached.
-        if (dynamicDiscount == null || effective == null) {
+        if (dynamicDiscount == null) {
           return none;
         }
 
         return (
-          value: effective.value,
-          natural: effective.isPercentage
+          // Send the configured discount value, not the currently
+          // calculated/effective discount amount.
+          value: (dynamicDiscount.discountValue ?? 0).toDouble(),
+
+          natural: dynamicDiscount.discountNatural == 1
               ? DiscountNatural.ratio
               : DiscountNatural.value,
+
           isAuto: true,
-          min: dynamicDiscount.minInvoiceNET ?? 0.0,
-          max: dynamicDiscount.maxDiscountValue ?? 0.0,
+
+          min: (dynamicDiscount.minInvoiceNET ?? 0).toDouble(),
+
+          max: (dynamicDiscount.maxDiscountValue ?? 0).toDouble(),
         );
 
       case DiscountSource.customer:

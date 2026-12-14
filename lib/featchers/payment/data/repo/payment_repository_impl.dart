@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:apex_restaurant/featchers/payment/data/model/payment_method_response_model.dart';
 
 import '../../../../core/service/api_error_handler.dart';
@@ -21,6 +23,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
       );
       return ApiResult.success(response);
     } catch (e) {
+      log('PaymentRepositoryImpl', error: e);
       return ApiResult.failure(ErrorHandler.handle(e));
     }
   }

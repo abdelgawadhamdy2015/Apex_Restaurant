@@ -19,6 +19,7 @@ import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_cal
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/set_pos_type_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/voucher_usecases.dart';
 import 'package:apex_restaurant/featchers/cart/domain/extensions/item_to_edit_item_request.dart';
+import 'package:apex_restaurant/featchers/cart/domain/extensions/order_item_calculation_extension.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/delivery_company.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:apex_restaurant/featchers/pos/domain/entities/get_items_request_model.dart';
@@ -527,11 +528,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     // recalculated even when changedItems is empty. This guarantees that the
     // saved discount is sent to Calculation API with isAutoDiscount = true.
     // Previous and Return invoices keep their existing calculation behavior.
-    final shouldRecalculatePending =
-        event.isPending &&
-        !isReturn &&
-        ((data.changedItems?.isNotEmpty ?? false) || hasInvoiceDiscount);
-
+    final shouldRecalculatePending = event.isPending && !isReturn;
     // Keep Return invoice limits and behavior unchanged.
     if (isReturn) {
       for (final item in data.items) {
@@ -1288,6 +1285,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     LoadDynamicDiscountsEvent event,
     Emitter<CartState> emit,
   ) async {
+    if (state.justRestored || state.isPending) return;
     try {
       final response = await getDynamicInvoiceDiscountUseCase();
       response.when(
@@ -1534,7 +1532,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   Future<CalculationResult?> _syncPosType(String cartId) async {
     final key = _posTypeKey();
-    if (_serverPosKey == key) return state.calculationResult;
+
+    if (_serverPosKey == key) {
+      return state.calculationResult;
+    }
 
     final result = await setPosTypeUseCase(
       SetPosTypeRequest(
@@ -1543,15 +1544,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         serviceValue: _calculationServiceValue,
       ),
     );
-    if (state.activeDiscounts.isNotEmpty &&
-        state.selectedDiscountType == DiscountTypeEnum.direct) {
-      await _setInvoiceDiscount(
-        cartId,
-        state.invoiceDiscountForCalculation,
-        result,
-      );
-    }
+
     _serverPosKey = key;
+
     return result.mergeChangedItems(state.calculationResult);
   }
 
@@ -1926,30 +1921,37 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   /// Normal add/edit/remove operations use _syncCalculationItems incrementally.
   Future<void> _recalculate(Emitter<CartState> emit) async {
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
     try {
       await _ensureCalculationCart(emit);
-      final cartId = state.calculationCartId!;
-      final posResult = await _syncPosType(cartId);
-      var result = await clearCalculationItemsUseCase(cartId);
-      result = result.mergeChangedItems(posResult);
 
-      final items = state.items;
-      for (var i = 0; i < items.length; i++) {
-        for (final request in state.calculationRequestsFor(
-          items[i],
-          i,
-          cartId,
-        )) {
-          final response = await addCalculationItemUseCase(request: request);
-          result = response?.mergeChangedItems(result) ?? result;
-        }
+      final cartId = state.calculationCartId!;
+
+      // Sync POS type without clearing calculation items.
+      var result = await _syncPosType(cartId);
+
+      // Convert all current cart items into edit requests.
+      final editRequests = state.items.toEditItemOfListRequests(
+        posTypeId: state.selectedOrderType.apiValue,
+        vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0.0,
+      );
+
+      // Update all existing items in one API request.
+      if (editRequests.isNotEmpty) {
+        final response = await editListOfItemUsecase(
+          EditListOfItemsRequest(cardId: cartId, items: editRequests),
+        );
+
+        result = response.mergeChangedItems(result);
       }
 
-      // Clear cached invoice settings before applying restored invoice settings.
+      // Clear cached invoice settings before applying restored settings.
       _serverInvoiceKey = null;
       _serverVoucherKey = null;
+
       result =
           await _applyInvoiceLevel(cartId, previousResult: result) ?? result;
+
       _serverSnapshotValid = true;
 
       emit(
@@ -1961,6 +1963,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       );
     } catch (e) {
       _resetCalculationSyncState();
+
       emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
     }
   }

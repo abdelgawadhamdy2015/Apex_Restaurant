@@ -1,5 +1,6 @@
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
 import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/dynamic_discount.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/invoice_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/pos_client_model.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/restored_cart_data.dart';
@@ -58,6 +59,7 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
         context,
         posType: posType,
         items: restoredItems.items,
+        availableDiscounts: invoiceDiscounts ?? const [],
       );
       if (dynamicDiscount != null) {
         discountRequest = dynamicDiscount.request;
@@ -108,7 +110,7 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       invoiceSubTypesId: inv?.invoiceSubTypesId,
       priceIncludeVat: inv?.priceIncludeVat,
       invoiceDiscount: invoiceDiscountInfo,
-      invoiceDynamicDiscounts: invoiceDiscounts,
+      invoiceDynamicDiscounts: invoiceDiscounts ?? const [],
       calculationResult: calculationResult,
     );
   }
