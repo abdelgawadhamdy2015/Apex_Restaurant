@@ -61,7 +61,9 @@ class _PosPageState extends State<PosPage> {
             previous.settings != current.settings,
         listener: (context, state) {
           if (state.settings != null) {
-            context.read<CartBloc>().add(UpdateSettingsEvent(state.settings));
+            context.read<CartBloc>().add(
+              UpdateSettingsEvent(state.settings, state.userSettingModel),
+            );
           }
         },
         child: RefreshIndicator(

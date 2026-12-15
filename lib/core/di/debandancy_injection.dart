@@ -283,6 +283,10 @@ Future<void> setupGetIt() async {
 
   getIt.registerLazySingleton(() => GetSettingsUseCase(getIt<PosRepository>()));
   getIt.registerLazySingleton(
+    () => GetUserSettingsUseCase(getIt<PosRepository>()),
+  );
+
+  getIt.registerLazySingleton(
     () => CloseRestaurantPosSessionUseCase(getIt<PosRepository>()),
   );
 
@@ -414,6 +418,7 @@ Future<void> setupGetIt() async {
   getIt.registerLazySingleton<PosBloc>(
     () => PosBloc(
       getSettingsUseCase: getIt<GetSettingsUseCase>(),
+      getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
       getMenuCategories: getIt<GetMenuCategoriesUseCase>(),
       getfoodAdditivesUseCase: getIt<GetFoodAdditivesUseCase>(),
       itemsByCategoryUseCase: getIt<GetPosMenuItemsUseCase>(),

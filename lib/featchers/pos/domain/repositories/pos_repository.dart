@@ -1,3 +1,5 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
+
 import '../../../../core/service/api_result.dart';
 import '../../../../core/shared/model/base_response.dart';
 import '../../../../core/shared/model/settings_model.dart';
@@ -13,6 +15,10 @@ import '../../../tables/data/models/table_model.dart';
 
 abstract class PosRepository {
   Future<ApiResult<BaseResponse<SettingsModel?>>> getSettings();
+  Future<ApiResult<BaseResponse<UserSettingModel?>>> getUserSettings({
+    required int userId,
+  });
+
   Future<ApiResult<BaseResponse<SessionModel?>>> getCurrentSession();
   Future<ApiResult<BaseResponse<List<FloorModel>?>>> getFloors({
     required GetFloorsRequest request,

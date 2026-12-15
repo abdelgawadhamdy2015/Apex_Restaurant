@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_requests.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/enums/calculation_enums.dart';
@@ -48,6 +49,7 @@ enum DiscountSource { none, dynamic, customer, size, manualInvoice, manualItem }
 
 class CartState extends Equatable {
   final SettingsModel? settingsModel;
+  final UserSettingModel? userSettingModel;
   final CartOrderType selectedOrderType;
   final bool justRestored;
   final bool isPreviousInvoice;
@@ -133,6 +135,7 @@ class CartState extends Equatable {
     this.calculationCartId,
     this.calculationResult,
     this.returnInvoiceDiscountShares = const <String, double>{},
+    this.userSettingModel,
   });
 
   // ---------------------------------------------------------------------------
@@ -170,6 +173,7 @@ class CartState extends Equatable {
   CartState copyWith({
     int? invoiceId,
     SettingsModel? settingsModel,
+    UserSettingModel? userSettingModel,
     CartOrderType? selectedOrderType,
     DiscountTypeEnum? selectedDiscountType,
     bool? justRestored,
@@ -232,6 +236,7 @@ class CartState extends Equatable {
   }) {
     return CartState(
       settingsModel: settingsModel ?? this.settingsModel,
+      userSettingModel: userSettingModel ?? this.userSettingModel,
       selectedOrderType: clearCart
           ? CartOrderType.TAKEAWAY
           : selectedOrderType ?? this.selectedOrderType,
@@ -321,6 +326,7 @@ class CartState extends Equatable {
   @override
   List<Object?> get props => [
     settingsModel,
+    userSettingModel,
     selectedOrderType,
     selectedDiscountType,
     justRestored,

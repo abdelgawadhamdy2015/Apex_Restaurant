@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/pages/pos_page.dart';
 
 import '../../../../core/shared/contracts/errorable_state.dart';
@@ -29,6 +30,7 @@ enum PosStatus {
 class PosState extends Equatable implements ErrorableState {
   final PosStatus status;
   final SettingsModel? settings;
+  final UserSettingModel? userSettingModel;
   @override
   final BaseResponse? apiResponse;
   final PosBottomNavEnm selectedNavIndex;
@@ -87,6 +89,7 @@ class PosState extends Equatable implements ErrorableState {
     this.settings,
     this.currentSessionId,
     this.selectedNavIndex = PosBottomNavEnm.menu,
+    this.userSettingModel,
   });
 
   // ── ErrorableState contract ──
@@ -98,6 +101,7 @@ class PosState extends Equatable implements ErrorableState {
   PosState copyWith({
     PosBottomNavEnm? selectedNavIndex,
     SettingsModel? settings,
+    UserSettingModel? userSettingModel,
     BaseResponse? apiResponse,
     PosStatus? status,
     List<FloorModel>? floors,
@@ -126,6 +130,7 @@ class PosState extends Equatable implements ErrorableState {
     return PosState(
       selectedNavIndex: selectedNavIndex ?? this.selectedNavIndex,
       settings: settings ?? this.settings,
+      userSettingModel: userSettingModel ?? this.userSettingModel,
       apiResponse: apiResponse ?? this.apiResponse,
       status: status ?? this.status,
       categories: categories ?? this.categories,
@@ -158,6 +163,7 @@ class PosState extends Equatable implements ErrorableState {
   List<Object?> get props => [
     selectedNavIndex,
     settings,
+    userSettingModel,
     apiResponse,
     status,
     categories,

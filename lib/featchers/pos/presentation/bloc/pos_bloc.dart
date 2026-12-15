@@ -1,3 +1,7 @@
+import 'package:apex_restaurant/core/service/api_constants.dart';
+import 'package:apex_restaurant/core/shared/model/settings_model.dart';
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
+
 import '../../../../core/service/api_error_handler.dart';
 import '../../../../core/service/api_result.dart';
 import '../../data/models/restaurant_item.dart';
@@ -9,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PosBloc extends Bloc<PosEvent, PosState> {
   final GetSettingsUseCase _getSettingsUseCase;
+  final GetUserSettingsUseCase _getUserSettingsUseCase;
   final GetMenuCategoriesUseCase _getMenuCategories;
   final GetPosMenuItemsUseCase _itemsByCategoryUseCase;
   final GetFoodAdditivesUseCase _getfoodAdditivesUseCase;
@@ -26,6 +31,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     required this._getSettingsUseCase,
     required this._closeRestaurantPosSessionUseCase,
     required this._currentRestaurantPosSessionUseCase,
+    required this._getUserSettingsUseCase,
   }) : super(PosState.initial()) {
     on<LoadSettingsEvent>(_onLoadSettings);
     on<LoadCategoriesEvent>(_onLoadCategories);
@@ -168,38 +174,56 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     Emitter<PosState> emit,
   ) async {
     emit(state.copyWith(status: PosStatus.loading));
+
     try {
-      final response = await _getSettingsUseCase();
-      response.when(
+      final (settingsResponse, userSettingsResponse) = await (
+        _getSettingsUseCase(),
+        _getUserSettingsUseCase(userId: ApiConstants.userId ?? 0),
+      ).wait;
+
+      SettingsModel? settings;
+      UserSettingModel? userSettings;
+      String? errorMessage;
+
+      settingsResponse.when(
         success: (data) {
           if (data.result == 1) {
-            emit(
-              state.copyWith(
-                status: PosStatus.loaded,
-                settings: data.data,
-                errorMessage: null,
-              ),
-            );
+            settings = data.data;
           } else {
-            emit(
-              state.copyWith(
-                status: PosStatus.error,
-                apiResponse: data,
-                errorMessage: data.errorMessageAr ?? 'فشل في تحميل المنتجات',
-              ),
-            );
+            errorMessage = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
           }
         },
-        failure: (errorHandler) {
-          emit(
-            state.copyWith(
-              status: PosStatus.error,
-              errorMessage:
-                  errorHandler.apiErrorModel.errorMessageAr ??
-                  'خطأ في الاتصال بالخادم',
-            ),
-          );
+        failure: (error) {
+          errorMessage =
+              error.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم';
         },
+      );
+
+      userSettingsResponse.when(
+        success: (data) {
+          if (data.result == 1) {
+            userSettings = data.data;
+          } else {
+            errorMessage ??=
+                data.errorMessageAr ?? 'فشل في تحميل إعدادات المستخدم';
+          }
+        },
+        failure: (error) {
+          errorMessage ??=
+              error.apiErrorModel.errorMessageAr ??
+              'خطأ في تحميل إعدادات المستخدم';
+        },
+      );
+
+      final isSuccess = settings != null && userSettings != null;
+
+      emit(
+        state.copyWith(
+          status: isSuccess ? PosStatus.loaded : PosStatus.error,
+          settings: settings,
+          userSettingModel: userSettings,
+          errorMessage: errorMessage,
+        ),
       );
     } catch (e) {
       emit(
@@ -207,7 +231,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           status: PosStatus.error,
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
-              'حدث خطأ غير متوقع عند تحميل المنتجات',
+              'حدث خطأ غير متوقع عند تحميل الإعدادات',
         ),
       );
     }

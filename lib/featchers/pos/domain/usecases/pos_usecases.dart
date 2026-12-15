@@ -1,3 +1,5 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
+
 import '../../../../core/service/api_result.dart';
 import '../../../../core/shared/model/base_response.dart';
 import '../../../../core/shared/model/settings_model.dart';
@@ -12,6 +14,14 @@ class GetSettingsUseCase {
   GetSettingsUseCase(this._repository);
   Future<ApiResult<BaseResponse<SettingsModel?>>> call() =>
       _repository.getSettings();
+}
+
+class GetUserSettingsUseCase {
+  final PosRepository _repository;
+  GetUserSettingsUseCase(this._repository);
+  Future<ApiResult<BaseResponse<UserSettingModel?>>> call({
+    required int userId,
+  }) => _repository.getUserSettings(userId: userId);
 }
 
 class GetFoodAdditivesUseCase {

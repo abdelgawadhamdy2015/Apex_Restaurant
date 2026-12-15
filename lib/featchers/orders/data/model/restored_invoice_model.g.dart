@@ -21,6 +21,9 @@ RestoredInvoiceModel _$RestoredInvoiceModelFromJson(
   posFullItemsData: (json['posFullItemsData'] as List<dynamic>?)
       ?.map((e) => RestaurantItem.fromJson(e as Map<String, dynamic>))
       .toList(),
+  generalSettings: json['generalSettings'] == null
+      ? null
+      : SettingsModel.fromJson(json['generalSettings'] as Map<String, dynamic>),
   invoiceDiscounts: (json['invoiceDiscount'] as List<dynamic>?)
       ?.map((e) => DynamicDiscountModel.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -33,6 +36,7 @@ Map<String, dynamic> _$RestoredInvoiceModelToJson(
   'items': instance.items,
   'payments': instance.payments,
   'posFullItemsData': instance.posFullItemsData,
+  'generalSettings': instance.generalSettings,
   'invoiceDiscount': instance.invoiceDiscounts,
 };
 
