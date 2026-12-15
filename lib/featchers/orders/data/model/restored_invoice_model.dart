@@ -1,4 +1,5 @@
 import 'package:apex_restaurant/core/shared/enums/ui_enum.dart';
+import 'package:apex_restaurant/core/shared/model/settings_model.dart';
 import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/dynamic_discount.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
@@ -12,7 +13,7 @@ class RestoredInvoiceModel {
   final List<RestoredInvoiceItem>? items;
   final List<RestoredInvoicePayment>? payments;
   final List<RestaurantItem>? posFullItemsData;
-
+  final SettingsModel? generalSettings;
   @JsonKey(name: 'invoiceDiscount')
   final List<DynamicDiscountModel>? invoiceDiscounts;
 
@@ -21,6 +22,7 @@ class RestoredInvoiceModel {
     this.items,
     this.payments,
     this.posFullItemsData,
+    this.generalSettings,
     this.invoiceDiscounts,
   });
 
@@ -601,6 +603,7 @@ class RestoredFoodTable {
   final int? invoiceDetailsId;
   final double? vatRatio;
   final int? itemTypeId;
+  final double? serviceRatio;
 
   const RestoredFoodTable({
     this.id,
@@ -614,6 +617,7 @@ class RestoredFoodTable {
     this.invoiceDetailsId,
     this.vatRatio,
     this.itemTypeId,
+    this.serviceRatio,
   });
 
   factory RestoredFoodTable.fromJson(Map<String, dynamic> json) =>

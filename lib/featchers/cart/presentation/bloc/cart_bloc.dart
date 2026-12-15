@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:apex_restaurant/core/helpers/restaurant_constants.dart';
 import 'package:apex_restaurant/core/helpers/transactionid_generator.dart';
@@ -524,11 +525,21 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         data.restaurantPosDiscountRequest != null &&
         data.restaurantPosDiscountRequest!.value > 0;
 
-    // A restored Pending invoice with an invoice-level discount must be
-    // recalculated even when changedItems is empty. This guarantees that the
-    // saved discount is sent to Calculation API with isAutoDiscount = true.
-    // Previous and Return invoices keep their existing calculation behavior.
-    final shouldRecalculatePending = event.isPending && !isReturn;
+    final activeDiscounts =
+        data.invoiceDynamicDiscounts ?? <DynamicDiscountModel>[];
+
+    final hasChangedItems = data.changedItems?.isNotEmpty == true;
+
+    final hasDiscountForCurrentPosType = activeDiscounts.any(
+      (discount) =>
+          discount.discount != null &&
+          discount.posTypeId == data.orderType.apiValue,
+    );
+
+    final shouldRecalculatePending =
+        (event.isPending && !isReturn) ||
+        hasChangedItems ||
+        hasDiscountForCurrentPosType;
     // Keep Return invoice limits and behavior unchanged.
     if (isReturn) {
       for (final item in data.items) {
@@ -579,8 +590,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
               .firstOrNull
         : null;
 
-    // Do not restore an old dynamic invoice discount model.
-    // Size discounts are resolved from the selected size and current POS type.
     if (shouldRecalculatePending) {
       _resetCalculationSyncState();
     }
@@ -649,12 +658,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         returnInvoiceDiscountShares: data.returnInvoiceDiscountShares,
 
         // Pending recalculation starts with a clean result.
+        settingsModel: data.generalSettings,
+
+        activeDiscounts: activeDiscounts,
+        clearCalculationResult: shouldRecalculatePending,
         calculationResult: shouldRecalculatePending
             ? null
             : data.calculationResult,
-
-        activeDiscounts: data.invoiceDynamicDiscounts ?? [],
-        clearCalculationResult: shouldRecalculatePending,
         // State flags.
         justRestored: true,
         isLoading: false,
@@ -666,14 +676,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       ),
     );
 
-    // Pending only:
-    // Rebuild the complete cart from data.items.
-    //
-    // This is important because changedItems may contain only a subset
-    // of the invoice items. Replacing state.items with that subset would
-    // accidentally remove the remaining items.
     if (shouldRecalculatePending) {
-      await _recalculate(emit);
+      await _recalculate(emit, changedItems: data.changedItems);
     }
   }
 
@@ -1530,24 +1534,49 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   String _posTypeKey() =>
       '${state.selectedOrderType.apiValue}|${_calculationServiceValue.toStringAsFixed(4)}';
 
-  Future<CalculationResult?> _syncPosType(String cartId) async {
+  Future<CalculationResult?> _syncPosType(
+    String cartId, {
+    List<DynamicDiscountModel>? activeDiscounts,
+  }) async {
     final key = _posTypeKey();
 
     if (_serverPosKey == key) {
       return state.calculationResult;
     }
 
+    final posTypeId = state.selectedOrderType.apiValue;
+
+    log(
+      'Syncing POS type: $posTypeId '
+      'with service value: ${state.selectedTable?.serviceRatio}',
+    );
+
     final result = await setPosTypeUseCase(
       SetPosTypeRequest(
         cartId: cartId,
-        posType: state.selectedOrderType.apiValue,
+        posType: posTypeId,
         serviceValue: _calculationServiceValue,
       ),
     );
 
+    // Check whether the current POS Type has an applicable discount.
+    final hasDiscountForCurrentPosType = activeDiscounts?.isNotEmpty == true
+        ? activeDiscounts!.any(
+            (item) => item.discount != null && item.posTypeId == posTypeId,
+          )
+        : state.activeDiscounts.any(
+            (item) => item.discount != null && item.posTypeId == posTypeId,
+          );
+
+    // Apply the matching discount, or explicitly clear the old discount.
+    final updatedResult = await _applyInvoiceLevel(
+      cartId,
+      previousResult: result,
+      forceZeroDiscount: !hasDiscountForCurrentPosType,
+    );
     _serverPosKey = key;
 
-    return result.mergeChangedItems(state.calculationResult);
+    return updatedResult?.mergeChangedItems(state.calculationResult);
   }
 
   String? _currentVoucherKey() {
@@ -1627,16 +1656,22 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<CalculationResult?> _applyInvoiceLevel(
     String cartId, {
     CalculationResult? previousResult,
+    bool forceZeroDiscount = false,
   }) async {
     var result = previousResult ?? state.calculationResult;
+
     final voucherKey = _currentVoucherKey();
+
     final invoiceDiscount = _effectiveInvoiceDiscountForCalculation(
       state.invoiceDiscountForCalculation,
     );
+
     final invoiceKey = _currentInvoiceDiscountKey();
 
+    // Voucher has priority over invoice discount.
     if (voucherKey != null) {
-      if (_serverInvoiceKey != null && _serverInvoiceKey != 'none') {
+      if (forceZeroDiscount ||
+          (_serverInvoiceKey != null && _serverInvoiceKey != 'none')) {
         result = await _setInvoiceDiscount(cartId, (
           value: 0,
           natural: DiscountNatural.ratio,
@@ -1651,26 +1686,31 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           final removed = await removeVoucherUseCase(cartId);
           result = removed.mergeChangedItems(result);
         }
-        final v = state.voucherData!;
+
+        final voucher = state.voucherData!;
+
         final response = await addVoucherUseCase(
           AddVoucherRequest(
             cartId: cartId,
-            code: v.voucherCode!,
-            discountNatural: v.discountNatural == 1
+            code: voucher.voucherCode!,
+            discountNatural: voucher.discountNatural == 1
                 ? DiscountNatural.ratio
                 : DiscountNatural.value,
-            discountValue: v.discountValue ?? 0,
-            minimumCharge: v.minimumCharge ?? 0,
-            maximumDiscount: v.maximumDiscountValue ?? 0,
+            discountValue: voucher.discountValue ?? 0,
+            minimumCharge: voucher.minimumCharge ?? 0,
+            maximumDiscount: voucher.maximumDiscountValue ?? 0,
           ),
         );
+
         result = response.mergeChangedItems(result);
         _serverVoucherKey = voucherKey;
       }
+
       _serverInvoiceKey = 'none';
       return result;
     }
 
+    // Remove the previous voucher when no voucher is selected.
     if (_serverVoucherKey != null) {
       final removed = await removeVoucherUseCase(cartId);
       result = removed.mergeChangedItems(result);
@@ -1678,14 +1718,29 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
 
     final hasInvoiceDiscount = invoiceDiscount.value > 0;
+
     final wasInvoiceDiscount =
         _serverInvoiceKey != null && _serverInvoiceKey != 'none';
+
+    if (forceZeroDiscount) {
+      // Explicitly clear the previous invoice discount for the new POS type.
+      result = await _setInvoiceDiscount(cartId, (
+        value: 0,
+        natural: DiscountNatural.ratio,
+        isAuto: false,
+        min: 0,
+        max: 0,
+      ), result);
+
+      _serverInvoiceKey = invoiceKey;
+      return result;
+    }
 
     if (_serverInvoiceKey != invoiceKey) {
       if (hasInvoiceDiscount || wasInvoiceDiscount) {
         result = await _setInvoiceDiscount(cartId, invoiceDiscount, result);
       } else {
-        // A brand-new cart with no invoice discount already has the right default.
+        // No invoice discount: update the local server snapshot.
         _serverInvoiceKey = invoiceKey;
       }
     }
@@ -1919,38 +1974,53 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   /// Initial synchronization for a restored invoice/new server cart only.
   /// Normal add/edit/remove operations use _syncCalculationItems incrementally.
-  Future<void> _recalculate(Emitter<CartState> emit) async {
+  Future<void> _recalculate(
+    Emitter<CartState> emit, {
+    List<OrderItem>? changedItems,
+  }) async {
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
 
     try {
       await _ensureCalculationCart(emit);
 
       final cartId = state.calculationCartId!;
+      final posTypeId = state.selectedOrderType.apiValue;
 
-      // Sync POS type without clearing calculation items.
+      // Sync POS type first.
       var result = await _syncPosType(cartId);
 
-      // Convert all current cart items into edit requests.
-      final editRequests = state.items.toEditItemOfListRequests(
-        posTypeId: state.selectedOrderType.apiValue,
-        vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0.0,
+      // Check whether a dynamic discount exists for the selected POS type.
+      final hasDiscountForCurrentPosType = state.activeDiscounts.any(
+        (item) => item.discount != null && item.posTypeId == posTypeId,
       );
 
-      // Update all existing items in one API request.
-      if (editRequests.isNotEmpty) {
-        final response = await editListOfItemUsecase(
-          EditListOfItemsRequest(cardId: cartId, items: editRequests),
+      if (changedItems?.isNotEmpty == true) {
+        final editRequests = changedItems!.toEditItemOfListRequests(
+          posTypeId: posTypeId,
+          vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0.0,
         );
 
-        result = response.mergeChangedItems(result);
+        if (editRequests.isNotEmpty) {
+          final response = await editListOfItemUsecase(
+            EditListOfItemsRequest(cardId: cartId, items: editRequests),
+          );
+
+          result = response.mergeChangedItems(result);
+        }
       }
 
-      // Clear cached invoice settings before applying restored settings.
+      // Reset cached settings before applying the final configuration.
       _serverInvoiceKey = null;
       _serverVoucherKey = null;
 
+      // IMPORTANT: Apply the POS-type discount condition here too.
       result =
-          await _applyInvoiceLevel(cartId, previousResult: result) ?? result;
+          await _applyInvoiceLevel(
+            cartId,
+            previousResult: result,
+            forceZeroDiscount: !hasDiscountForCurrentPosType,
+          ) ??
+          result;
 
       _serverSnapshotValid = true;
 

@@ -112,6 +112,7 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       invoiceDiscount: invoiceDiscountInfo,
       invoiceDynamicDiscounts: invoiceDiscounts ?? const [],
       calculationResult: calculationResult,
+      generalSettings: generalSettings,
     );
   }
 }
