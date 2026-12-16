@@ -73,7 +73,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
     final lang = S.of(context);
     final csv = _exportRows(lang)
         .map((row) => row.map(_csvCell).join(','))
-        .join('\\r\\n');
+        .join('\r\n');
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
