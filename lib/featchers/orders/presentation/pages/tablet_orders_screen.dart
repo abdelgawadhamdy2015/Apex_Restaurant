@@ -120,9 +120,8 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                               return PreviousOrdersTabletView();
                             },
                           ),
-                          if (state.errorMessage != null &&
-                              state.previousOrders.isNotEmpty &&
-                              !state.hasFetchError)
+                          if (state.hasPaginationError &&
+                              state.previousOrders.isNotEmpty)
                             RetryStateView(
                               message: state.errorMessage,
                               onRetry: () => context.read<OrdersBloc>().add(
@@ -188,9 +187,8 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                                 );
                               },
                             ),
-                          if (state.errorMessage != null &&
-                              state.pindingInvoices.isNotEmpty &&
-                              !state.hasFetchError)
+                          if (state.hasPaginationError &&
+                              state.pindingInvoices.isNotEmpty)
                             RetryStateView(
                               message: state.errorMessage,
                               onRetry: () => context.read<OrdersBloc>().add(
