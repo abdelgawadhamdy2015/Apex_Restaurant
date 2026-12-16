@@ -231,11 +231,39 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
 
     if (invoices.isEmpty) {
       return RetryStateView(
-        isEmpty: state.status != MoreActionsStatus.failure,
-        message: state.status == MoreActionsStatus.failure
+        isEmpty: state.fetchError != MoreActionsFetchError.invoices,
+        message: state.fetchError == MoreActionsFetchError.invoices
             ? state.message
             : null,
         onRetry: _fetchInvoices,
+      );
+    }
+
+    if (state.fetchError == MoreActionsFetchError.invoiceById &&
+        state.failedInvoiceId != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RetryStateView(
+            message: state.message,
+            onRetry: () => context.read<MoreActionsBloc>().add(
+              FetchInvoiceByIdEvent(invoiceId: state.failedInvoiceId!),
+            ),
+          ),
+          for (var i = 0; i < invoices.length; i++) ...[
+            if (i > 0) SizedBox(height: spacing.sm),
+            _InvoiceCard(
+              invoiceId: invoices[i].invoiceId,
+              invoiceNumber: invoices[i].invoiceType,
+              time: RestaurantConstants.hoursFormat.format(invoices[i].invoiceDate),
+              totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
+              isExpanded: _expandedIndex == i,
+              onTap: () => setState(() {
+                _expandedIndex = _expandedIndex == i ? null : i;
+              }),
+            ),
+          ],
+        ],
       );
     }
 
