@@ -95,7 +95,7 @@ class TabletItemCustomizationDialog extends StatefulWidget {
           ),
           child: SizedBox(
             width: 850,
-            height: 600,
+            height: MediaQuery.sizeOf(context).height * 0.85,
             child: TabletItemCustomizationDialog(
               item: item,
               posBloc: posBloc,
