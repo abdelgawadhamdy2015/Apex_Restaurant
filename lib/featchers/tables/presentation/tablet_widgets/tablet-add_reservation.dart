@@ -288,6 +288,10 @@ class _TabletAddReservationDialogState
           fieldViewBuilder: (context, textController, focusNode, _) {
             textController.addListener(() {
               _customerNameController.text = textController.text;
+              if (_selectedPerson != null &&
+                  _selectedPerson!.arabicName != textController.text) {
+                _selectedPerson = null;
+              }
             });
             return TextField(
               controller: textController,

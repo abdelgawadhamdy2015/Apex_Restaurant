@@ -199,7 +199,13 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
             isError: false,
           );
           context.read<CartBloc>().add(
-            LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+            LoadPersonsData(
+              request: GetClientsRequest(
+                pageNumber: 1,
+                pageSize: 1000,
+                isSupplier: false,
+              ),
+            ),
           );
           Navigator.of(context).pop(true);
         } else if (state.status == CartStatus.failure) {
@@ -678,15 +684,6 @@ class _AddressSection extends StatelessWidget {
 // City dropdown — replace `_kCities` with a real API-backed list when
 // available; kept static here to match the design shown.
 // -----------------------------------------------------------------------------
-const List<String> _kCities = [
-  'الرياض',
-  'جدة',
-  'مكة المكرمة',
-  'المدينة المنورة',
-  'الدمام',
-  'الخبر',
-];
-
 class _CityDropdown extends StatelessWidget {
   const _CityDropdown({required this.controller});
 
@@ -841,6 +838,7 @@ class _AddressData {
       floor: address.floor,
       apartment: address.apartmentNo,
       isDefault: address.isDefault ?? false,
+      notes: address.landmark,
     );
   }
 
