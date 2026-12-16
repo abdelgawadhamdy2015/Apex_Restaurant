@@ -368,7 +368,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
     final totalAmount = order.totalAmount ?? 0.0;
 
     final formattedDate = invoiceDate != null
-        ? '${invoiceDate.hour}:${invoiceDate.minute.toString().padLeft(2, '0')} ${invoiceDate.year}-${invoiceDate.month.toString().padLeft(2, '0')}-${invoiceDate.day.toString().padLeft(2, '0')}'
+        ? '${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(invoiceDate))} ${invoiceDate.year}-${invoiceDate.month.toString().padLeft(2, '0')}-${invoiceDate.day.toString().padLeft(2, '0')}'
         : '';
 
     return Padding(
