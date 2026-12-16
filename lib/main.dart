@@ -20,12 +20,10 @@ void main() async {
       DeviceOrientation.landscapeRight,
     ]);
   } else {
-    // Allow Mobile to rotate freely
+    // Lock Mobile strictly to portrait
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
     ]);
   }
 

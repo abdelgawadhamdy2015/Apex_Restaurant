@@ -37,163 +37,159 @@ class TabletSettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: BlocBuilder<SettingsCubit, SettingsState>(
-          builder: (context, state) {
-            final spacing = context.spacing;
-            final iconSizes = context.iconSizes;
+        builder: (context, state) {
+          final spacing = context.spacing;
+          final iconSizes = context.iconSizes;
 
-            // ---- Cards ----------------------------------------------------
-            final languageCard = _SettingsCard(
-              icon: Icons.language_rounded,
-              title: S.current.language,
-              child: _LanguageTile(changeLanguage: changeLanguage),
-            );
+          // ---- Cards ----------------------------------------------------
+          final languageCard = _SettingsCard(
+            icon: Icons.language_rounded,
+            title: S.current.language,
+            child: _LanguageTile(changeLanguage: changeLanguage),
+          );
 
-            final themeCard = _SettingsCard(
-              icon: Icons.palette_outlined,
-              title: S.current.appearance,
-              child: _ThemeModeSelector(state: state),
-            );
+          final themeCard = _SettingsCard(
+            icon: Icons.palette_outlined,
+            title: S.current.appearance,
+            child: _ThemeModeSelector(state: state),
+          );
 
-            final accentCard = _SettingsCard(
-              icon: Icons.color_lens_outlined,
-              title: S.current.accentColor,
-              child: _AccentColorSelector(state: state),
-            );
+          final accentCard = _SettingsCard(
+            icon: Icons.color_lens_outlined,
+            title: S.current.accentColor,
+            child: _AccentColorSelector(state: state),
+          );
 
-            final fontCard = _SettingsCard(
-              icon: Icons.text_fields_rounded,
-              title: S.current.fontSize,
-              child: _OptionGroup<AppFontScale>(
-                values: AppFontScale.values,
-                current: state.fontScale,
-                labelOf: (v) => v.label,
-                onSelected: (v) =>
-                    context.read<SettingsCubit>().setFontScale(v),
-              ),
-            );
+          final fontCard = _SettingsCard(
+            icon: Icons.text_fields_rounded,
+            title: S.current.fontSize,
+            child: _OptionGroup<AppFontScale>(
+              values: AppFontScale.values,
+              current: state.fontScale,
+              labelOf: (v) => v.label,
+              onSelected: (v) => context.read<SettingsCubit>().setFontScale(v),
+            ),
+          );
 
-            final iconCard = _SettingsCard(
-              icon: Icons.interests_outlined,
-              title: S.current.iconSize,
-              child: _OptionGroup<AppIconScale>(
-                values: AppIconScale.values,
-                current: state.iconScale,
-                labelOf: (v) => v.label,
-                onSelected: (v) =>
-                    context.read<SettingsCubit>().setIconScale(v),
-              ),
-            );
+          final iconCard = _SettingsCard(
+            icon: Icons.interests_outlined,
+            title: S.current.iconSize,
+            child: _OptionGroup<AppIconScale>(
+              values: AppIconScale.values,
+              current: state.iconScale,
+              labelOf: (v) => v.label,
+              onSelected: (v) => context.read<SettingsCubit>().setIconScale(v),
+            ),
+          );
 
-            final spacingCard = _SettingsCard(
-              icon: Icons.space_dashboard_outlined,
-              title: S.current.elementSpacing,
-              child: _OptionGroup<AppUiScale>(
-                values: AppUiScale.values,
-                current: state.uiScale,
-                labelOf: (v) => v.label,
-                onSelected: (v) => context.read<SettingsCubit>().setUiScale(v),
-              ),
-            );
+          final spacingCard = _SettingsCard(
+            icon: Icons.space_dashboard_outlined,
+            title: S.current.elementSpacing,
+            child: _OptionGroup<AppUiScale>(
+              values: AppUiScale.values,
+              current: state.uiScale,
+              labelOf: (v) => v.label,
+              onSelected: (v) => context.read<SettingsCubit>().setUiScale(v),
+            ),
+          );
 
-            return SafeArea(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(spacing.xxl),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: _kMaxContentWidth,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Header(title: S.current.settings),
-                        SizedBox(height: spacing.xl),
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(spacing.xxl),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: _kMaxContentWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(title: S.current.settings),
+                      SizedBox(height: spacing.xl),
 
-                        // Two columns on wide tablets, one column otherwise.
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final twoColumns =
-                                constraints.maxWidth >= _kTwoColumnBreakpoint;
+                      // Two columns on wide tablets, one column otherwise.
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final twoColumns =
+                              constraints.maxWidth >= _kTwoColumnBreakpoint;
 
-                            if (!twoColumns) {
-                              return Column(
-                                children: _withGaps(spacing.xl, [
-                                  languageCard,
-                                  themeCard,
-                                  accentCard,
-                                  fontCard,
-                                  iconCard,
-                                  spacingCard,
-                                ]),
-                              );
-                            }
-
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    children: _withGaps(spacing.xl, [
-                                      languageCard,
-                                      themeCard,
-                                      accentCard,
-                                    ]),
-                                  ),
-                                ),
-                                SizedBox(width: spacing.xl),
-                                Expanded(
-                                  child: Column(
-                                    children: _withGaps(spacing.xl, [
-                                      fontCard,
-                                      iconCard,
-                                      spacingCard,
-                                    ]),
-                                  ),
-                                ),
-                              ],
+                          if (!twoColumns) {
+                            return Column(
+                              children: _withGaps(spacing.xl, [
+                                languageCard,
+                                themeCard,
+                                accentCard,
+                                fontCard,
+                                iconCard,
+                                spacingCard,
+                              ]),
                             );
-                          },
-                        ),
+                          }
 
-                        SizedBox(height: spacing.xxl),
-
-                        // ---- Reset button ----
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: Size.fromHeight(spacing.xxl * 2),
-                            side: BorderSide(
-                              color: theme.colorScheme.error,
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                spacing.radiusLg,
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  children: _withGaps(spacing.xl, [
+                                    languageCard,
+                                    themeCard,
+                                    accentCard,
+                                  ]),
+                                ),
                               ),
-                            ),
-                          ),
-                          onPressed: () =>
-                              context.read<SettingsCubit>().reset(),
-                          icon: Icon(
-                            Icons.restore_rounded,
+                              SizedBox(width: spacing.xl),
+                              Expanded(
+                                child: Column(
+                                  children: _withGaps(spacing.xl, [
+                                    fontCard,
+                                    iconCard,
+                                    spacingCard,
+                                  ]),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+
+                      SizedBox(height: spacing.xxl),
+
+                      // ---- Reset button ----
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: Size.fromHeight(spacing.xxl * 2),
+                          side: BorderSide(
                             color: theme.colorScheme.error,
-                            size: iconSizes.lg,
+                            width: 1.5,
                           ),
-                          label: Text(
-                            S.current.restoreDefaultSettings,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: theme.colorScheme.error,
-                              fontWeight: FontWeight.bold,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              spacing.radiusLg,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                        onPressed: () => context.read<SettingsCubit>().reset(),
+                        icon: Icon(
+                          Icons.restore_rounded,
+                          color: theme.colorScheme.error,
+                          size: iconSizes.lg,
+                        ),
+                        label: Text(
+                          S.current.restoreDefaultSettings,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }

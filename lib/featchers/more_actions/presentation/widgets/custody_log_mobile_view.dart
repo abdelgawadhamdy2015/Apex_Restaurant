@@ -163,7 +163,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
                 .fold(0.0, (sum, e) => sum! + (e.amount ?? 0.0));
 
         final currentBalance =
-            res?.fund ?? ((totalAdditions ?? 0.0) - (totalWithdrawals ?? 0.0));
+            res?.fund ?? ((totalAdditions) - (totalWithdrawals ?? 0.0));
 
         return SingleChildScrollView(
           child: Padding(
@@ -173,7 +173,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
               children: [
                 _BalanceSummaryCard(
                   balance: currentBalance,
-                  totalAdditions: totalAdditions ?? 0.0,
+                  totalAdditions: totalAdditions,
                   totalWithdrawals: totalWithdrawals ?? 0.0,
                 ),
                 SizedBox(height: spacing.xxs),

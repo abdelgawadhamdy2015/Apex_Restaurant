@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/featchers/more_actions/presentation/bloc/more_actions_bloc.dart';
 import 'package:apex_restaurant/featchers/orders/presentation/bloc/orders_bloc.dart';
 import 'package:apex_restaurant/featchers/tables/presentation/bloc/tables_bloc.dart';
