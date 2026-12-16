@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/get_floor_request.dart';
@@ -144,29 +145,107 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
 
                   // TAB 1: Tables Arrangement View
                   if (state.activeTab == 0) ...[
-                    // Horizontal Floor Chips
-                    SizedBox(
-                      height: 44,
-                      child: FloorSelector(
-                        floors: state.floors,
-                        selectedIndex: _selectedFloorIndex,
-                        onFloorSelected: (index) =>
-                            _onFloorSelected(index, state.floors),
-                      ),
-                    ),
-                    SizedBox(height: spacing.lg),
-
-                    // Grid Content Area
-                    Expanded(
-                      child: isLoading && state.tables.isEmpty
-                          ? const Center(child: CircularProgressIndicator())
-                          : SingleChildScrollView(
-                              child: TablesGrid(
-                                tables: state.tables,
-                                inCartScreen: widget.inCartScreen,
-                              ),
+                    if (isLoading && state.floors.isEmpty)
+                      const Expanded(
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (state.status == TablesStatus.failure &&
+                        state.floors.isEmpty)
+                      Expanded(
+                        child: RetryStateView(
+                          message: state.errorMessage,
+                          onRetry: () => context.read<TablesBloc>().add(
+                            FetchFloorsEvent(
+                              GetFloorsRequest(pageNumber: 1, pageSize: 100),
                             ),
-                    ),
+                          ),
+                        ),
+                      )
+                    else ...[
+                      // Horizontal Floor Chips
+                      SizedBox(
+                        height: 44,
+                        child: FloorSelector(
+                          floors: state.floors,
+                          selectedIndex: _selectedFloorIndex,
+                          onFloorSelected: (index) =>
+                              _onFloorSelected(index, state.floors),
+                        ),
+                      ),
+                      SizedBox(height: spacing.lg),
+
+                      // Grid Content Area
+                      Expanded(
+                        child: isLoading && state.tables.isEmpty
+                            ? const Center(child: CircularProgressIndicator())
+                            : state.status == TablesStatus.failure
+                            ? RetryStateView(
+                                message: state.errorMessage,
+                                onRetry: () {
+                                  if (state.floors.isEmpty ||
+                                      _selectedFloorIndex >=
+                                          state.floors.length) {
+                                    context.read<TablesBloc>().add(
+                                      FetchFloorsEvent(
+                                        GetFloorsRequest(
+                                          pageNumber: 1,
+                                          pageSize: 100,
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  final floor = state.floors[_selectedFloorIndex];
+                                  context.read<TablesBloc>().add(
+                                    FetchTablesEvent(
+                                      GetTablesRequest(
+                                        pageNumber: 1,
+                                        pageSize: 100,
+                                        floorID: floor.id,
+                                        forPOS: false,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              )
+                            : state.tables.isEmpty
+                            ? RetryStateView(
+                                isEmpty: true,
+                                onRetry: () {
+                                  if (state.floors.isEmpty ||
+                                      _selectedFloorIndex >=
+                                          state.floors.length) {
+                                    context.read<TablesBloc>().add(
+                                      FetchFloorsEvent(
+                                        GetFloorsRequest(
+                                          pageNumber: 1,
+                                          pageSize: 100,
+                                        ),
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  final floor = state.floors[_selectedFloorIndex];
+                                  context.read<TablesBloc>().add(
+                                    FetchTablesEvent(
+                                      GetTablesRequest(
+                                        pageNumber: 1,
+                                        pageSize: 100,
+                                        floorID: floor.id,
+                                        forPOS: false,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              )
+                            : SingleChildScrollView(
+                                child: TablesGrid(
+                                  tables: state.tables,
+                                  inCartScreen: widget.inCartScreen,
+                                ),
+                              ),
+                      ),
+                    ],
                   ]
                   // TAB 2: Reservations View
                   else ...[
