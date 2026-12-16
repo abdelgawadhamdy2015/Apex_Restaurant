@@ -271,7 +271,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     final colorScheme = theme.colorScheme;
     final spacing = context.spacing;
     final iconSizes = context.iconSizes;
-    final moreActionState = context.read<MoreActionsBloc>().state;
     final hintStyle = theme.textTheme.bodyMedium?.copyWith(
       color: colorScheme.onSecondary,
     );
