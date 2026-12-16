@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/get_reservations_request.dart';
 import '../../domain/entities/reservation_entity.dart';
@@ -27,6 +28,10 @@ class ReservationsTabView extends StatefulWidget {
 class _ReservationsTabViewState extends State<ReservationsTabView> {
   int _selectedFilterIndex = 0;
   bool _searchFilterOpen = true;
+  GetReservationRequest _lastRequest = const GetReservationRequest(
+    pageNumber: 1,
+    pageSize: 20,
+  );
 
   List<ReservationEntity> _filterReservations(
     List<ReservationEntity> reservations,
@@ -48,9 +53,8 @@ class _ReservationsTabViewState extends State<ReservationsTabView> {
 
     final floors = context.select((TablesBloc b) => b.state.floors);
     final reservations = context.select((TablesBloc b) => b.state.reservations);
-    final isLoading = context.select(
-      (TablesBloc b) => b.state.status == TablesStatus.loading,
-    );
+    final tablesState = context.select((TablesBloc b) => b.state);
+    final isLoading = tablesState.status == TablesStatus.loading;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,6 +106,7 @@ class _ReservationsTabViewState extends State<ReservationsTabView> {
             floors: floors,
             clients: widget.personList,
             onSearch: (GetReservationRequest request) {
+              _lastRequest = request;
               context.read<TablesBloc>().add(FetchReservationsEvent(request));
             },
           ),
@@ -119,9 +124,21 @@ class _ReservationsTabViewState extends State<ReservationsTabView> {
             padding: EdgeInsets.symmetric(vertical: 48.0),
             child: Center(child: CircularProgressIndicator()),
           )
+        else if (tablesState.status == TablesStatus.failure)
+          RetryStateView(
+            message: tablesState.errorMessage,
+            onRetry: () => context.read<TablesBloc>().add(
+              FetchReservationsEvent(_lastRequest),
+            ),
+          )
+        else if (_filterReservations(reservations).isEmpty)
+          RetryStateView(
+            isEmpty: true,
+            onRetry: () => context.read<TablesBloc>().add(
+              FetchReservationsEvent(_lastRequest),
+            ),
+          )
         else
-          // ReservationCardsList no longer needs personList or tables
-          // (ReservationItemCard doesn't take them anymore).
           ReservationCardsList(reservations: _filterReservations(reservations)),
       ],
     );
