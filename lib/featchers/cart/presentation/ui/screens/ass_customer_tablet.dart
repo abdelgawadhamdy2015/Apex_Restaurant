@@ -195,7 +195,7 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
         if (state.status == CartStatus.success) {
           HelperMethods.showSnackBar(
             context: context,
-            message: state.successMessage ?? 'Saved successfully',
+            message: state.successMessage ?? lang.savedSuccessfully,
             isError: false,
           );
           context.read<CartBloc>().add(
@@ -211,7 +211,7 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
         } else if (state.status == CartStatus.failure) {
           HelperMethods.showSnackBar(
             context: context,
-            message: state.errorMessage ?? 'An error occurred',
+            message: state.errorMessage ?? lang.somethingWentWrong,
             isError: true,
           );
         }
