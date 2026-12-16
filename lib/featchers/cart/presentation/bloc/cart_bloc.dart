@@ -800,31 +800,68 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     LoadPersonsData event,
     Emitter<CartState> emit,
   ) async {
-    final personsRes = await getAllPersonsUseCase(request: event.request);
-
-    List<PosClientModel> personsList = [];
-
-    personsRes.when(
-      success: (data) => personsList = data.data ?? [],
-      failure: (_) {},
-    );
-
-    final currentPerson = state.selectedPerson;
-
-    final selectedPerson = personsList
-        .where((e) => e.id == currentPerson?.id)
-        .firstOrNull;
-
     emit(
       state.copyWith(
-        persons: personsList,
-        selectedPerson:
-            selectedPerson ??
-            currentPerson ??
-            (personsList.isNotEmpty ? personsList.first : null),
-        clearMessage: true,
+        isLoadingPersons: true,
+        clearPersonsError: true,
       ),
     );
+
+    try {
+      final personsRes = await getAllPersonsUseCase(request: event.request);
+
+      List<PosClientModel>? personsList;
+      String? errorMessage;
+
+      personsRes.when(
+        success: (data) {
+          if (data.result == 1) {
+            personsList = data.data ?? [];
+          } else {
+            errorMessage = data.errorMessageAr ?? 'فشل في تحميل العملاء';
+          }
+        },
+        failure: (error) {
+          errorMessage =
+              error.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم';
+        },
+      );
+
+      if (personsList == null) {
+        emit(
+          state.copyWith(
+            isLoadingPersons: false,
+            personsErrorMessage: errorMessage ?? 'حدث خطأ أثناء تحميل العملاء',
+          ),
+        );
+        return;
+      }
+
+      final currentPerson = state.selectedPerson;
+      final selectedPerson = personsList
+          .where((person) => person.id == currentPerson?.id)
+          .firstOrNull;
+
+      emit(
+        state.copyWith(
+          persons: personsList,
+          selectedPerson:
+              selectedPerson ??
+              currentPerson ??
+              (personsList.isNotEmpty ? personsList.first : null),
+          isLoadingPersons: false,
+          clearPersonsError: true,
+          clearMessage: true,
+        ),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          isLoadingPersons: false,
+          personsErrorMessage: error.toString(),
+        ),
+      );
+    }
   }
 
   void _onSyncCartItems(SyncCartItemsEvent event, Emitter<CartState> emit) {
