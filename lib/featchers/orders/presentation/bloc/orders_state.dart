@@ -35,6 +35,7 @@ class OrdersState {
   final InvoiceReportResponse? invoiceReport;
   final PrintKitchenResponse? printKitchenResponse;
   final String? errorMessage;
+  final bool hasFetchError;
   final bool canEdite;
   final bool isPending;
 
@@ -69,6 +70,7 @@ class OrdersState {
     this.pindingInvoices = const [],
     this.status,
     this.errorMessage,
+    this.hasFetchError = false,
     this.restoringInvoiceId,
     this.restoredInvoice,
     this.canEdite = false,
@@ -99,6 +101,7 @@ class OrdersState {
     List<PindingInvoiceModel>? pindingInvoices,
     String? errorMessage,
     bool clearErrorMessage = false,
+    bool? hasFetchError,
     int? restoringInvoiceId,
     RestoredInvoiceModel? restoredInvoice,
     bool clearRestoringId = false,
@@ -127,6 +130,7 @@ class OrdersState {
       previousOrders: previousOrders ?? this.previousOrders,
       pindingInvoices: pindingInvoices ?? this.pindingInvoices,
       errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
+      hasFetchError: hasFetchError ?? this.hasFetchError,
       canEdite: canEdite ?? this.canEdite,
       restoringInvoiceId: clearRestoringId
           ? null
