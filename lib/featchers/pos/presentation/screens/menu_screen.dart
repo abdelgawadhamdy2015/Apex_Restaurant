@@ -162,9 +162,11 @@ class _MenuScreenState extends State<MenuScreen> {
                             state.currentMenuItems.isEmpty
                       ? RetryStateView(
                           message: state.errorMessage,
-                          onRetry: () => context.read<PosBloc>().add(
-                            LoadItemsEvent(state.currentItemsRequest),
-                          ),
+                          onRetry: () {
+                            final bloc = context.read<PosBloc>();
+                            bloc.add(const LoadCategoriesEvent());
+                            bloc.add(LoadItemsEvent(state.currentItemsRequest));
+                          },
                         )
                       : _buildItemsGrid(
                           context,
