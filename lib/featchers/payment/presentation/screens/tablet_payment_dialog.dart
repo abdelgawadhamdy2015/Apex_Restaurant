@@ -28,19 +28,17 @@ class TabletPaymentDialog extends StatelessWidget {
     BuildContext context, {
     required SaveRestaurantPosInvoiceRequest invoiceRequestModel,
   }) {
+    context.read<PaymentBloc>().add(
+      InitializePaymentEvent(
+        totalAmount: invoiceRequestModel.invoice.totalInvoicePrice,
+      ),
+    );
+    context.read<PaymentBloc>().add(FetchPaymentMethodsEvent());
+
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        context.read<PaymentBloc>().add(
-          InitializePaymentEvent(
-            totalAmount: invoiceRequestModel.invoice.totalInvoicePrice,
-          ),
-        );
-        context.read<PaymentBloc>().add(FetchPaymentMethodsEvent());
-
-        return TabletPaymentDialog(invoiceRequestModel: invoiceRequestModel);
-      },
+      builder: (_) => TabletPaymentDialog(invoiceRequestModel: invoiceRequestModel),
     );
   }
 
@@ -58,6 +56,21 @@ class TabletPaymentDialog extends StatelessWidget {
       ),
       child: BlocConsumer<PaymentBloc, PaymentState>(
         listener: (context, state) {
+          if (state.status == PaymentStatus.success &&
+              state.successModel != null) {
+            context.read<CartBloc>().add(ClearCartEvent());
+          } else if (state.status == PaymentStatus.success &&
+              state.partialReturnResponseData != null) {
+            HelperMethods.showSnackBar(
+              context: context,
+              message: lang.invoiceReturnedSuccessfully,
+              isError: false,
+            );
+            context.read<CartBloc>().add(ClearCartEvent());
+            context.read<PaymentBloc>().add(ClearPaymentEvent());
+            context.pop();
+            context.pop();
+          }
           if (state.status == PaymentStatus.error) {
             HelperMethods.showSnackBar(
               context: context,
@@ -69,7 +82,6 @@ class TabletPaymentDialog extends StatelessWidget {
         builder: (context, state) {
           if (state.status == PaymentStatus.success &&
               state.successModel != null) {
-            context.read<CartBloc>().add(ClearCartEvent());
             return Container(
               width: 540,
               constraints: const BoxConstraints(maxHeight: 680),
