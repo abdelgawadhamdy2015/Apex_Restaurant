@@ -19,6 +19,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +37,23 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   int? _expandedIndex = -1;
   PersistentBottomSheetController? _returnBottomSheetController;
   DateTime? selectedInvoiceDate;
+  GetAllPosInvoiceRequest? _lastInvoiceRequest;
+
+  void _fetchInvoices() {
+    final request = GetAllPosInvoiceRequest(
+      pageNumber: 1,
+      pageSize: 20,
+      invoiceTypeId: 11,
+      financialYearId: 1,
+      isReturn: true,
+      invoiceDate: selectedInvoiceDate,
+      invoiceType: context.read<MoreActionsBloc>().state.invoiceType,
+    );
+    _lastInvoiceRequest = request;
+    context.read<MoreActionsBloc>().add(
+      FetchAllInvoicesEvent(request: request),
+    );
+  }
 
   @override
   void dispose() {
@@ -214,6 +232,16 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     final spacing = context.spacing;
     final invoices = state.invoices;
 
+    if (invoices.isEmpty) {
+      return RetryStateView(
+        isEmpty: state.status != MoreActionsStatus.failure,
+        message: state.status == MoreActionsStatus.failure
+            ? state.message
+            : null,
+        onRetry: _fetchInvoices,
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -303,21 +331,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           SizedBox(height: spacing.md),
 
           ElevatedButton(
-            onPressed: () {
-              context.read<MoreActionsBloc>().add(
-                FetchAllInvoicesEvent(
-                  request: GetAllPosInvoiceRequest(
-                    pageNumber: 1,
-                    pageSize: 20,
-                    invoiceTypeId: 11,
-                    financialYearId: 1,
-                    isReturn: true,
-                    invoiceDate: selectedInvoiceDate,
-                    invoiceType: moreActionState.invoiceType,
-                  ),
-                ),
-              );
-            },
+            onPressed: _fetchInvoices,
             style: ElevatedButton.styleFrom(
               backgroundColor: colorScheme.primary,
               foregroundColor: colorScheme.onPrimary,
