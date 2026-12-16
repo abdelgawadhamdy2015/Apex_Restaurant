@@ -109,7 +109,6 @@ class _ApexRestaurantAppState extends State<ApexRestaurantApp> {
                 locale: _locale,
                 localizationsDelegates: [
                   S.delegate,
-                  S.delegate,
                   ...GlobalMaterialLocalizations.delegates,
                 ],
                 supportedLocales: S.delegate.supportedLocales,
