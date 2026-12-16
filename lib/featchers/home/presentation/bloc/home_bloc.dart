@@ -44,14 +44,20 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       response.when(
         success: (data) {
           if (data.result == 1) {
+            final safes = data.data ?? [];
             emit(
               state.copyWith(
                 status: HomeStatus.treasuryLoaded,
-                safes: data.data ?? [],
+                safes: safes,
                 clearError: true,
               ),
             );
-            add(SelectTreasuryEvent(state.safes!.first));
+
+            // An empty treasury response is a valid empty state, not a
+            // loading failure. Only select a default safe when one exists.
+            if (safes.isNotEmpty) {
+              add(SelectTreasuryEvent(safes.first));
+            }
           } else {
             emit(
               state.copyWith(
