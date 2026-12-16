@@ -1383,33 +1383,41 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     if (state.justRestored || state.isPending) return;
+
+    emit(state.copyWith(clearDynamicDiscountsError: true));
     try {
       final response = await getDynamicInvoiceDiscountUseCase();
       response.when(
         success: (data) {
           if (data.result == 1) {
-            final activeDiscounts = checkAvailability(data.data);
-
             emit(
               state.copyWith(
-                activeDiscounts: activeDiscounts,
+                activeDiscounts: checkAvailability(data.data),
+                clearDynamicDiscountsError: true,
                 clearMessage: true,
               ),
             );
           } else {
-            emit(state.copyWith(errorMessage: data.errorMessageAr));
+            emit(
+              state.copyWith(
+                dynamicDiscountsErrorMessage:
+                    data.errorMessageAr ?? 'فشل في تحميل الخصومات',
+              ),
+            );
           }
         },
         failure: (errorHandler) {
           emit(
             state.copyWith(
-              errorMessage: errorHandler.apiErrorModel.errorMessageAr,
+              dynamicDiscountsErrorMessage:
+                  errorHandler.apiErrorModel.errorMessageAr ??
+                  'خطأ في تحميل الخصومات',
             ),
           );
         },
       );
     } catch (e) {
-      emit(state.copyWith(errorMessage: e.toString()));
+      emit(state.copyWith(dynamicDiscountsErrorMessage: e.toString()));
     }
   }
 
