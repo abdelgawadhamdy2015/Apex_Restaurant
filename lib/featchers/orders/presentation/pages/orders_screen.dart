@@ -138,7 +138,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                     SizedBox(height: spacing.md),
                     // Previous Orders List
-                    if (state.status == OrdersStatus.failure)
+                    if (state.status == OrdersStatus.loading &&
+                        state.previousOrders.isEmpty)
+                      const Center(child: CircularProgressIndicator())
+                    else if (state.hasFetchError)
                       RetryStateView(
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
@@ -171,7 +174,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ),
                     if (state.errorMessage != null &&
                         state.previousOrders.isNotEmpty &&
-                        state.status != OrdersStatus.failure)
+                        !state.hasFetchError)
                       RetryStateView(
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
@@ -191,7 +194,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                     SizedBox(height: spacing.md),
                     // Held Orders List
-                    if (state.status == OrdersStatus.failure)
+                    if (state.status == OrdersStatus.loading &&
+                        state.pindingInvoices.isEmpty)
+                      const Center(child: CircularProgressIndicator())
+                    else if (state.hasFetchError)
                       RetryStateView(
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
@@ -217,7 +223,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ),
                     if (state.errorMessage != null &&
                         state.pindingInvoices.isNotEmpty &&
-                        state.status != OrdersStatus.failure)
+                        !state.hasFetchError)
                       RetryStateView(
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
