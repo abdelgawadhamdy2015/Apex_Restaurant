@@ -50,9 +50,11 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
     if (position.pixels < position.maxScrollExtent - 200) return;
 
     final state = context.read<OrdersBloc>().state;
-    if (state.activeTab == OrderTab.pinding &&
-        !state.isLoadingMorePinding &&
-        state.pindingInvoicesHasMore) {
+    if (state.activeTab == OrderTab.previous) {
+      if (!state.isLoadingMorePrevious && state.previousOrdersHasMore) {
+        context.read<OrdersBloc>().add(LoadMorePreviousInvoicesEvent());
+      }
+    } else if (!state.isLoadingMorePinding && state.pindingInvoicesHasMore) {
       context.read<OrdersBloc>().add(LoadMorePindingInvoicesEvent());
     }
   }
@@ -117,6 +119,11 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                               return PreviousOrdersTabletView();
                             },
                           ),
+                          if (state.isLoadingMorePrevious)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: spacing.md),
+                              child: const Center(child: CircularProgressIndicator()),
+                            ),
                         ] else ...[
                           _HeldOrdersSummaryCard(
                             count: state.pindingInvoices.length,
