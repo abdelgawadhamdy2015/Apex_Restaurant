@@ -32,8 +32,26 @@ class TabletAddReservationBottomSheet extends StatefulWidget {
     List<TableEntity> tables,
     List<PosClientModel> personList,
     TableEntity selectedTable,
-  ) {
-    return showDialog(
+  ) async {
+    final selectedFloor = context.read<TablesBloc>().state.selectedFloor;
+    context.read<TablesBloc>().add(
+      const FetchTablesEvent(
+        GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false),
+      ),
+    );
+    if (context.read<CartBloc>().state.persons.isEmpty) {
+      context.read<CartBloc>().add(
+        LoadPersonsData(
+          request: GetClientsRequest(
+            pageNumber: 1,
+            pageSize: 1000,
+            isSupplier: false,
+          ),
+        ),
+      );
+    }
+
+    await showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) => BlocProvider.value(
@@ -49,10 +67,16 @@ class TabletAddReservationBottomSheet extends StatefulWidget {
         ),
       ),
     );
+
     if (context.mounted && selectedFloor != null) {
       context.read<TablesBloc>().add(
         FetchTablesEvent(
-          GetTablesRequest(pageNumber: 1, pageSize: 100, floorID: selectedFloor.id, forPOS: false),
+          GetTablesRequest(
+            pageNumber: 1,
+            pageSize: 100,
+            floorID: selectedFloor.id,
+            forPOS: false,
+          ),
         ),
       );
     }
@@ -481,6 +505,9 @@ class _TabletAddReservationBottomSheetState
   Widget _buildCustomerAutocomplete(ThemeData theme, dynamic spacing, S lang) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final persons = context.watch<CartBloc>().state.persons.isNotEmpty
+            ? context.watch<CartBloc>().state.persons
+            : widget.personList;
         return Autocomplete<PosClientModel>(
           displayStringForOption: (person) => person.arabicName ?? "",
           optionsBuilder: (textEditingValue) {
@@ -515,11 +542,20 @@ class _TabletAddReservationBottomSheetState
   }
 
   Widget _buildTableDropdown(ThemeData theme, S lang) {
+    final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
+        ? context.watch<TablesBloc>().state.tables
+        : widget.tables;
     return SizedBox(
       height: 48,
       child: DropdownButtonFormField<TableEntity>(
         initialValue: _selectedTable,
         decoration: _inputDecoration(theme, lang.selectTableHint),
+        items: tables
+            .map((table) => DropdownMenuItem(
+                  value: table,
+                  child: Text(table.arabicName ?? ''),
+                ))
+            .toList(),
         onChanged: (val) => setState(() => _selectedTable = val),
       ),
     );
