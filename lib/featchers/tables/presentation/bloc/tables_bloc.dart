@@ -167,7 +167,10 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
     RestoreOrderEvent event,
     Emitter<TablesState> emit,
   ) async {
-    emit(state.copyWith(restoringInvoiceId: event.invoiceId));
+    emit(state.copyWith(
+      restoringInvoiceId: event.invoiceId,
+      clearRestoreError: true,
+    ));
 
     try {
       final response = await restoreHeldOrderUseCase(event.invoiceId, false);
@@ -179,6 +182,7 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
                 status: TablesStatus.success,
                 restoredInvoiceModel: data.data,
                 clearRestoringId: false,
+                clearRestoreError: true,
                 canEdit: event.canEdite,
               ),
             );
@@ -187,6 +191,8 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
               state.copyWith(
                 status: TablesStatus.failure,
                 errorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
+                restoreErrorInvoiceId: event.invoiceId,
+                restoreErrorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
                 clearRestoringId: true,
               ),
             );
@@ -198,6 +204,9 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
               status: TablesStatus.failure,
               errorMessage:
                   err.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم',
+              restoreErrorInvoiceId: event.invoiceId,
+              restoreErrorMessage:
+                  err.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم',
               clearRestoringId: true,
             ),
           );
@@ -208,6 +217,8 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
         state.copyWith(
           status: TablesStatus.failure,
           errorMessage: 'حدث خطأ غير متوقع أثناء استرجاع الفاتورة',
+          restoreErrorInvoiceId: event.invoiceId,
+          restoreErrorMessage: 'حدث خطأ غير متوقع أثناء استرجاع الفاتورة',
           clearRestoringId: true,
         ),
       );
