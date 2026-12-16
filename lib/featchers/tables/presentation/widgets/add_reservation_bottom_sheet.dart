@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/shared/widgets/date_text_field.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/reservation_requests.dart';
@@ -669,6 +670,43 @@ class _AddReservationBottomSheetState extends State<AddReservationBottomSheet> {
                 ),
 
                 SizedBox(height: spacing.md),
+
+                BlocBuilder<TablesBloc, TablesState>(
+                  builder: (context, state) {
+                    if (state.tables.isNotEmpty ||
+                        state.status != TablesStatus.failure) {
+                      return const SizedBox.shrink();
+                    }
+                    return RetryStateView(
+                      message: state.errorMessage,
+                      onRetry: () => context.read<TablesBloc>().add(
+                        FetchTablesEvent(
+                          GetTablesRequest(pageNumber: 1, pageSize: 1000),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                BlocBuilder<CartBloc, CartState>(
+                  builder: (context, state) {
+                    if (state.persons.isNotEmpty ||
+                        state.personsErrorMessage == null) {
+                      return const SizedBox.shrink();
+                    }
+                    return RetryStateView(
+                      message: state.personsErrorMessage,
+                      onRetry: () => context.read<CartBloc>().add(
+                        LoadPersonsData(
+                          request: GetClientsRequest(
+                            pageNumber: 1,
+                            pageSize: 1000,
+                            isSupplier: false,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
 
                 _labeledField(
                   theme: theme,
