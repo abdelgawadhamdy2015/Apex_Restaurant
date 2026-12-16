@@ -169,6 +169,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ...state.previousOrders.map(
                         (order) => PreviousOrderCard(order: order, lang: lang),
                       ),
+                    if (state.errorMessage != null &&
+                        state.previousOrders.isNotEmpty &&
+                        state.status != OrdersStatus.failure)
+                      RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: () => context.read<OrdersBloc>().add(
+                          const LoadMorePreviousInvoicesEvent(),
+                        ),
+                      ),
                     if (state.isLoadingMorePrevious)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: spacing.md),
@@ -205,6 +214,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ...state.pindingInvoices.map(
                         (order) =>
                             HeldOrderExpandableCard(order: order, l10n: lang),
+                      ),
+                    if (state.errorMessage != null &&
+                        state.pindingInvoices.isNotEmpty &&
+                        state.status != OrdersStatus.failure)
+                      RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: () => context.read<OrdersBloc>().add(
+                          const LoadMorePindingInvoicesEvent(),
+                        ),
                       ),
                     if (state.isLoadingMorePinding)
                       Padding(
