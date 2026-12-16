@@ -91,7 +91,6 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
             emit(
               state.copyWith(
                 status: TablesStatus.failure,
-                reservations: isCancel == false ? [] : state.reservations,
                 errorMessage: errorMessage(data),
               ),
             );
