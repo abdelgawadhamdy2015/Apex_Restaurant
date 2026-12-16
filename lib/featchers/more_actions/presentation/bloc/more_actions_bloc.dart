@@ -119,7 +119,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     SaveRestaurantPosReturnInvoiceEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loadingFullReturn));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loadingFullReturn));
 
     try {
       final response = await saveRestaurantPosReturnInvoiceUseCase(
@@ -301,7 +301,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     AddCashTransactionForSessionEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
     try {
       final response = await addCashTransactionForSessionUseCase(
         request: event.cashTransaction,
@@ -407,7 +407,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     AccreditePOSInvoicesEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
     try {
       final response = await accreditePOSInvoicesUseCase(
         request: event.request,
