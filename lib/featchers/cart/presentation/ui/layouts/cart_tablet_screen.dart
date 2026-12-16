@@ -47,6 +47,7 @@ class TabletCartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final canEditInvoice = context.select((CartBloc bloc) => bloc.state.canEditInvoice);
 
     return Container(
       decoration: BoxDecoration(
@@ -57,11 +58,17 @@ class TabletCartPanel extends StatelessWidget {
       ),
       child: Column(
         children: [
-          CartTopBar(
-            onClearAll: () => context.read<CartBloc>().add(ClearCartEvent()),
+          IgnorePointer(
+            ignoring: !canEditInvoice,
+            child: CartTopBar(
+              onClearAll: () => context.read<CartBloc>().add(ClearCartEvent()),
+            ),
           ),
           Expanded(
             child: BlocConsumer<CartBloc, CartState>(
+              listenWhen: (previous, current) =>
+                  previous.errorMessage != current.errorMessage ||
+                  previous.successMessage != current.successMessage,
               listener: _onCartStateChanged,
               builder: (context, state) {
                 final lang = S.of(context);

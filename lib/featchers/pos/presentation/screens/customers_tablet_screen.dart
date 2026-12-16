@@ -53,14 +53,18 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
         final filteredPersons = state.persons.where((person) {
           if (_searchQuery.isEmpty) return true;
           final query = _searchQuery.toLowerCase();
-          final name = (person.arabicName ?? '').toLowerCase();
+          final arabicName = (person.arabicName ?? '').toLowerCase();
+          final latinName = (person.latinName ?? '').toLowerCase();
           final phone =
               (person.personPhones?.isNotEmpty == true
                       ? person.personPhones!.first.phoneNumber ?? ''
                       : '')
                   .toLowerCase();
 
-          return name.contains(query) || phone.contains(query);
+          return arabicName.contains(query) ||
+              latinName.contains(query) ||
+              phone.contains(query) ||
+              (person.phone ?? '').toLowerCase().contains(query);
         }).toList();
 
         return Scaffold(
@@ -297,7 +301,10 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
     int index,
   ) {
     final String serialNumber = index.toString().padLeft(3, '0');
-    final String clientName = person.arabicName ?? '';
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final String clientName = isArabic
+        ? (person.arabicName ?? person.latinName ?? '')
+        : (person.latinName ?? person.arabicName ?? '');
     final String phone = (person.personPhones?.isNotEmpty == true)
         ? person.personPhones?.first.phoneNumber ?? ''
         : '---';
