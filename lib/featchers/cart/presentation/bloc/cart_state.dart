@@ -359,6 +359,8 @@ class CartState extends Equatable {
     fromBranchDateTime,
     discountAmount,
     isLoading,
+    isLoadingPersons,
+    personsErrorMessage,
     isSubmitting,
     errorMessage,
     successMessage,
