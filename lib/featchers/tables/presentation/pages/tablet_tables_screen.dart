@@ -33,7 +33,6 @@ class TablesTabletScreen extends StatefulWidget {
 
 class _TablesTabletScreenState extends State<TablesTabletScreen> {
   int _selectedFloorIndex = 0;
-  final int _selectedFilterIndex = 0;
 
   @override
   void initState() {
@@ -44,19 +43,6 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
         FetchFloorsEvent(GetFloorsRequest(pageNumber: 1, pageSize: 100)),
       );
     });
-  }
-
-  List<ReservationEntity> _filterReservations(
-    List<ReservationEntity> reservations,
-  ) {
-    const statusByFilterIndex = {
-      1: ReservationStatus.pending,
-      2: ReservationStatus.confirmed,
-      3: ReservationStatus.cancelled,
-    };
-    final status = statusByFilterIndex[_selectedFilterIndex];
-    if (status == null) return reservations;
-    return reservations.where((r) => r.status == status).toList();
   }
 
   void _onFloorSelected(int index, List<FloorEntity> floors) {

@@ -62,13 +62,31 @@ class TabletCartPanel extends StatelessWidget {
             child: BlocConsumer<CartBloc, CartState>(
               listener: _onCartStateChanged,
               builder: (context, state) {
-                if (state.status == CartStatus.loading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return IgnorePointer(
-          ignoring: !state.canEditInvoice && !state.isReturn,
-          child: _PosTabletCartContent(state: state),
-        );
+                final lang = S.of(context);
+                return Column(
+                  children: [
+                    Expanded(
+                      child: state.status == CartStatus.loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : IgnorePointer(
+                              ignoring: !state.canEditInvoice,
+                              child: _PosTabletCartContent(state: state),
+                            ),
+                    ),
+                    if (!state.canEditInvoice || state.isReturn)
+                      Padding(
+                        padding: EdgeInsets.all(context.spacing.sm),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.read<CartBloc>().add(ClearCartEvent()),
+                            icon: const Icon(Icons.add_shopping_cart),
+                            label: Text(lang.btnNewOrder),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
               },
             ),
           ),
