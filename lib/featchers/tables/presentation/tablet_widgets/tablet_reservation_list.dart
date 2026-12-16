@@ -210,6 +210,7 @@ class TabletReservationCardsList extends StatelessWidget {
   }
 
   Widget _buildStatusBadge(BuildContext context, ReservationStatus status) {
+    final l10n = S.of(context);
     Color textColor;
     Color bgColor;
     String label;
@@ -218,17 +219,17 @@ class TabletReservationCardsList extends StatelessWidget {
       case ReservationStatus.pending:
         textColor = const Color(0xFFD97706);
         bgColor = const Color(0xFFFEF3C7);
-        label = 'في الانتظار';
+        label = l10n.pending;
         break;
       case ReservationStatus.confirmed:
         textColor = const Color(0xFF16A34A);
         bgColor = const Color(0xFFDCFCE7);
-        label = 'مؤكد';
+        label = l10n.confirmed;
         break;
       case ReservationStatus.cancelled:
         textColor = const Color(0xFFE11D48);
         bgColor = const Color(0xFFFFE4E6);
-        label = 'ملغي';
+        label = l10n.cancelled;
         break;
     }
 
