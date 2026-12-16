@@ -159,8 +159,8 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
 
     if (items.isEmpty) {
       return RetryStateView(
-        isEmpty: posState.status != PosStatus.error,
-        message: posState.status == PosStatus.error
+        isEmpty: posState.fetchError != PosFetchError.menuItems,
+        message: posState.fetchError == PosFetchError.menuItems
             ? posState.errorMessage
             : null,
         onRetry: () {
@@ -194,7 +194,7 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
             }, childCount: items.length),
           ),
         ),
-        if (posState.status == PosStatus.error)
+        if (posState.fetchError == PosFetchError.menuItems)
           SliverToBoxAdapter(
             child: RetryStateView(
               message: posState.errorMessage,
