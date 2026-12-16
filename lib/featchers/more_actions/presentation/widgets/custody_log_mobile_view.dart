@@ -128,7 +128,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  state.message ?? 'حدث خطأ أثناء جلب البيانات',
+                  state.message ?? lang.somethingWentWrong,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.error,
                   ),
@@ -136,7 +136,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
                 SizedBox(height: spacing.md),
                 ElevatedButton(
                   onPressed: _fetchTransactions,
-                  child: const Text('إعادة المحاولة'),
+                  child: Text(lang.retry),
                 ),
               ],
             ),
@@ -157,7 +157,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
             res?.totalRemoves ??
             allItems
                 .where((e) => (e.signal ?? 0) != -1)
-                .fold(0.0, (sum, e) => sum ?? 0 + (e.amount ?? 0.0));
+                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
 
         final currentBalance =
             res?.fund ?? ((totalAdditions ?? 0.0) - (totalWithdrawals ?? 0.0));
@@ -261,7 +261,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
                     padding: EdgeInsets.symmetric(vertical: spacing.xl),
                     child: Center(
                       child: Text(
-                        'لا توجد معاملات مسجلة',
+                        lang.noDataFound,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSecondary,
                         ),
