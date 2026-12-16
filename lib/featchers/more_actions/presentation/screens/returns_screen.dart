@@ -34,6 +34,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   final TextEditingController _dateController = TextEditingController();
 
   int? _expandedIndex = -1;
+  PersistentBottomSheetController<void>? _returnBottomSheetController;
   DateTime? selectedInvoiceDate;
 
   @override
@@ -73,15 +74,18 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             if (state.isFullReturn == false) {
               context.read<CartBloc>().add(SyncRestoredInvoiceEvent(restoresd));
               SizeHelper.isTablet
-                  ? showBottomSheet(
+                  ? (_returnBottomSheetController = showBottomSheet(
                       context: context,
                       enableDrag: true,
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       showDragHandle: true,
                       builder: (context) {
-                        return TabletCartPanel();
+                        return TabletCartPanel(
+                          onPartialReturnSuccess: () =>
+                              _returnBottomSheetController?.close(),
+                        );
                       },
-                    ).closed.whenComplete(() {
+                    )).closed.whenComplete(() {
                       if (context.mounted) {
                         context.read<CartBloc>().add(ClearCartEvent());
                       }

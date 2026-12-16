@@ -20,13 +20,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class TabletPaymentDialog extends StatelessWidget {
-  const TabletPaymentDialog({super.key, required this.invoiceRequestModel});
+  const TabletPaymentDialog({
+    super.key,
+    required this.invoiceRequestModel,
+    this.onPartialReturnSuccess,
+  });
 
   final SaveRestaurantPosInvoiceRequest invoiceRequestModel;
+  final VoidCallback? onPartialReturnSuccess;
 
   static Future<void> show(
     BuildContext context, {
     required SaveRestaurantPosInvoiceRequest invoiceRequestModel,
+    VoidCallback? onPartialReturnSuccess,
   }) {
     context.read<PaymentBloc>().add(
       InitializePaymentEvent(
@@ -38,7 +44,10 @@ class TabletPaymentDialog extends StatelessWidget {
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => TabletPaymentDialog(invoiceRequestModel: invoiceRequestModel),
+      builder: (_) => TabletPaymentDialog(
+        invoiceRequestModel: invoiceRequestModel,
+        onPartialReturnSuccess: onPartialReturnSuccess,
+      ),
     );
   }
 
@@ -69,7 +78,7 @@ class TabletPaymentDialog extends StatelessWidget {
             context.read<CartBloc>().add(ClearCartEvent());
             context.read<PaymentBloc>().add(ClearPaymentEvent());
             context.pop();
-            context.pop();
+            onPartialReturnSuccess?.call();
           }
           if (state.status == PaymentStatus.error) {
             HelperMethods.showSnackBar(

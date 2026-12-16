@@ -17,7 +17,9 @@ import 'package:go_router/go_router.dart';
 
 /// Fixed bottom bar with the checkout and hold-order actions.
 class BottomActionBar extends StatelessWidget {
-  const BottomActionBar({super.key});
+  const BottomActionBar({super.key, this.onPartialReturnSuccess});
+
+  final VoidCallback? onPartialReturnSuccess;
 
   void _showPrintDialog(BuildContext parentContext) {
     final cartState = parentContext.read<CartBloc>().state;
@@ -124,6 +126,7 @@ class BottomActionBar extends StatelessWidget {
       TabletPaymentDialog.show(
         context,
         invoiceRequestModel: invoiceRequestModel,
+        onPartialReturnSuccess: onPartialReturnSuccess,
       );
     }
   }

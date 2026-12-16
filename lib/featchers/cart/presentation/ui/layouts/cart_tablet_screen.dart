@@ -23,7 +23,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../generated/l10n.dart';
 
 class TabletCartPanel extends StatelessWidget {
-  const TabletCartPanel({super.key});
+  const TabletCartPanel({super.key, this.onPartialReturnSuccess});
+
+  final VoidCallback? onPartialReturnSuccess;
 
   void _onCartStateChanged(BuildContext context, CartState state) {
     if (state.errorMessage != null) {
@@ -198,7 +200,8 @@ class _PosTabletCartContent extends StatelessWidget {
               ),
             ),
           ),
-        if (state.canEditInvoice || state.isReturn) BottomActionBar(),
+        if (state.canEditInvoice || state.isReturn)
+          BottomActionBar(onPartialReturnSuccess: onPartialReturnSuccess),
       ],
     );
   }
