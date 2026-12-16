@@ -157,8 +157,9 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   Widget _buildTabletLayout(BuildContext context, MoreActionsState state) {
     final spacing = context.spacing;
 
-    return IntrinsicHeight(
-      child: Row(
+    return SingleChildScrollView(
+      child: IntrinsicHeight(
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(width: 340, child: _buildSearchCard(context)),
@@ -166,6 +167,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
 
           Expanded(child: _buildInvoicesPanel(context, state)),
         ],
+        ),
       ),
     );
   }

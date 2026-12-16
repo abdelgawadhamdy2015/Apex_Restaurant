@@ -104,13 +104,6 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
               if (state.status == MoreActionsStatus.loading) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (state.status == MoreActionsStatus.successAcredit) {
-                context.read<PosBloc>().add(
-                  SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
-                );
-                context.pop();
-                context.pushReplacementNamed(Routes.posScreen);
-              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -240,8 +233,10 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
 
             SizedBox(height: spacing.md),
 
-            IntrinsicHeight(
-              child: Row(
+            Expanded(
+              child: SingleChildScrollView(
+                child: IntrinsicHeight(
+                  child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
@@ -329,6 +324,8 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
 
                   SizedBox(width: spacing.md),
                 ],
+                  ),
+                ),
               ),
             ),
           ],
