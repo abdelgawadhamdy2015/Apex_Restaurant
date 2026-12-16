@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
@@ -91,13 +92,33 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
                         _buildTableHeader(theme, spacing, lang),
                         const Divider(height: 1),
                         Expanded(
-                          child: state.isLoading
+                          child: state.isLoadingPersons
                               ? const Center(child: CircularProgressIndicator())
+                              : state.personsErrorMessage != null &&
+                                    state.persons.isEmpty
+                              ? RetryStateView(
+                                  message: state.personsErrorMessage,
+                                  onRetry: () => context.read<CartBloc>().add(
+                                    LoadPersonsData(
+                                      request: GetClientsRequest(
+                                        pageNumber: 1,
+                                        pageSize: 1000,
+                                        isSupplier: false,
+                                      ),
+                                    ),
+                                  ),
+                                )
                               : filteredPersons.isEmpty
-                              ? Center(
-                                  child: Text(
-                                    lang.noResultsFound,
-                                    style: theme.textTheme.bodyMedium,
+                              ? RetryStateView(
+                                  isEmpty: true,
+                                  onRetry: () => context.read<CartBloc>().add(
+                                    LoadPersonsData(
+                                      request: GetClientsRequest(
+                                        pageNumber: 1,
+                                        pageSize: 1000,
+                                        isSupplier: false,
+                                      ),
+                                    ),
                                   ),
                                 )
                               : ListView.separated(
