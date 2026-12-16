@@ -90,6 +90,11 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
                   message: state.message ?? lang.savedSuccessfully,
                   isError: false,
                 );
+                context.read<PosBloc>().add(
+                  SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+                );
+                context.pop();
+                context.pushReplacementNamed(Routes.posScreen);
               }
 
               if (state.status == MoreActionsStatus.failure) {
