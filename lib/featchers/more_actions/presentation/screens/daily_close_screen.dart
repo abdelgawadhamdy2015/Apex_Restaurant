@@ -204,6 +204,9 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
             message: state.message ?? lang.savedSuccessfully,
             isError: false,
           );
+          context.read<PosBloc>().add(
+            SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+          );
         }
 
         if (state.status == MoreActionsStatus.failure) {
@@ -218,12 +221,6 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
         if (state.status == MoreActionsStatus.loading) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (state.status == MoreActionsStatus.successAcredit) {
-          context.read<PosBloc>().add(
-            SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
-          );
-        }
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -381,8 +378,8 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
               drawerCash: drowerCashController.text.isNotEmpty
                   ? double.tryParse(drowerCashController.text)
                   : 0,
-              printRecsWithSaving: true,
-              createCashDeficitReceipt: true,
+              printRecsWithSaving: _printWithApproval,
+              createCashDeficitReceipt: _approveDeficitVoucher,
             ),
           ),
         );
@@ -533,7 +530,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.deliveryCompanyReceivables,
-                amount: data?.totalOfReturns.toString() ?? "0",
+                amount: data?.deliveryCompanies.toString() ?? "0",
                 icon: Icons.assignment_return_outlined,
                 color: AppColors.green,
               ),

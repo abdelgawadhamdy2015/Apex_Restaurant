@@ -6,6 +6,8 @@ import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/helpers/item_discount_handler.dart';
 import '../../../../generated/l10n.dart';
+import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../cart/presentation/bloc/cart_state.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/restaurant_item.dart';
 import '../../domain/entities/order_item.dart';
@@ -139,7 +141,7 @@ class _TabletItemCustomizationDialogState
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || _isReturn) return;
       setState(() => syncDiscountFieldsWithSize(context));
     });
   }
@@ -170,9 +172,18 @@ class _TabletItemCustomizationDialogState
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      body: BlocBuilder<PosBloc, PosState>(
+      body: BlocListener<CartBloc, CartState>(
+        listenWhen: (previous, current) =>
+            !_isReturn && previous.selectedOrderType != current.selectedOrderType,
+        listener: (context, state) {
+          if (!mounted || _isReturn) return;
+          setState(() => syncDiscountFieldsWithSize(context));
+        },
+        child: BlocBuilder<PosBloc, PosState>(
         bloc: widget.posBloc,
         builder: (context, posState) {
+          final isLoadingAddons =
+              posState.categories.isEmpty && posState.status == PosStatus.loading;
           final additives = additivesFor(posState);
           prefillAddonsOnce(
             additives,
@@ -212,7 +223,12 @@ class _TabletItemCustomizationDialogState
                           SizedBox(height: spacing.lg),
                           Text(lang.addons, style: textTheme.titleMedium),
                           SizedBox(height: spacing.sm),
-                          if (additives.isEmpty)
+                          if (isLoadingAddons)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: spacing.lg),
+                              child: const Center(child: CircularProgressIndicator()),
+                            )
+                          else if (additives.isEmpty)
                             Text(
                               'لا توجد إضافات متاحة',
                               style: textTheme.bodyMedium,
@@ -270,7 +286,11 @@ class _TabletItemCustomizationDialogState
                               lang.specialNotes,
                               style: textTheme.titleMedium,
                             ),
-                            TextField(controller: notesController, maxLines: 3),
+                            TextField(
+                              controller: notesController,
+                              maxLines: 3,
+                              decoration: InputDecoration(hintText: lang.specialNotes),
+                            ),
                             SizedBox(height: spacing.lg),
                             Text(
                               lang.specialDiscount,
@@ -287,6 +307,7 @@ class _TabletItemCustomizationDialogState
                               controller: discountController,
                               keyboardType: TextInputType.number,
                               onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(hintText: lang.specialDiscount),
                             ),
                             const Spacer(),
 
@@ -357,6 +378,7 @@ class _TabletItemCustomizationDialogState
           );
         },
       ),
+      ),
     );
   }
 
@@ -394,8 +416,14 @@ class _TabletItemCustomizationDialogState
         existing: widget.existingItem,
         isReturn: _isReturn,
       ),
-      discount: double.tryParse(discountController.text) ?? 0.0,
-      isPercentageDiscount: isPercentageDiscount,
+      discount: _isReturn
+          ? (double.tryParse(discountController.text) ?? 0.0)
+          : (isAutoDiscount
+                ? 0.0
+                : (double.tryParse(discountController.text) ?? 0.0)),
+      isPercentageDiscount: _isReturn
+          ? isPercentageDiscount
+          : (isAutoDiscount ? true : isPercentageDiscount),
       notes: notesController.text,
       quantity: quantity,
     );

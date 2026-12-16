@@ -32,6 +32,17 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
   final TextEditingController _notesController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<MoreActionsBloc>().add(
+        FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+      );
+    });
+  }
+
+  @override
   void dispose() {
     _amountController.dispose();
     _notesController.dispose();
