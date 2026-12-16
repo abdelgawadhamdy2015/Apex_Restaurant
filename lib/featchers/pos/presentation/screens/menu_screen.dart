@@ -134,6 +134,19 @@ class _MenuScreenState extends State<MenuScreen> {
             return Column(
               children: [
                 Divider(),
+                if (state.fetchError == PosFetchError.settings ||
+                    state.fetchError == PosFetchError.foodAdditives)
+                  RetryStateView(
+                    message: state.errorMessage,
+                    onRetry: () {
+                      final bloc = context.read<PosBloc>();
+                      if (state.fetchError == PosFetchError.settings) {
+                        bloc.add(LoadSettingsEvent());
+                      } else {
+                        bloc.add(const LoadFoodAdditivesEvent());
+                      }
+                    },
+                  ),
                 PosCategoriesBar(
                   categories: state.categories,
                   selectedCategoryId: state.selectedCategory?.id,
