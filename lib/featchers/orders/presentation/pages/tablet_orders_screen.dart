@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../cart/presentation/bloc/cart_event.dart';
@@ -129,32 +130,52 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                           ),
                           SizedBox(height: spacing.md),
                           // Responsive Grid View for Pending/Held Orders
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final crossAxisCount = constraints.maxWidth > 900
-                                  ? 3
-                                  : 2;
-                              return GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: crossAxisCount,
-                                      crossAxisSpacing: spacing.md,
-                                      mainAxisSpacing: spacing.md,
-                                      mainAxisExtent: 310,
-                                    ),
-                                itemCount: state.pindingInvoices.length,
-                                itemBuilder: (context, index) {
-                                  final order = state.pindingInvoices[index];
-                                  return HeldOrderExpandableCard(
-                                    order: order,
-                                    l10n: lang,
-                                  );
-                                },
-                              );
-                            },
-                          ),
+                          if (state.status == OrdersStatus.failure)
+                            RetryStateView(
+                              message: state.errorMessage,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                FetchPindingInvoicesEvent(
+                                  request: state.pindingInvoicesFilter,
+                                ),
+                              ),
+                            )
+                          else if (state.pindingInvoices.isEmpty &&
+                              state.status != OrdersStatus.loading)
+                            RetryStateView(
+                              isEmpty: true,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                FetchPindingInvoicesEvent(
+                                  request: state.pindingInvoicesFilter,
+                                ),
+                              ),
+                            )
+                          else
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final crossAxisCount = constraints.maxWidth > 900
+                                    ? 3
+                                    : 2;
+                                return GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: crossAxisCount,
+                                        crossAxisSpacing: spacing.md,
+                                        mainAxisSpacing: spacing.md,
+                                        mainAxisExtent: 310,
+                                      ),
+                                  itemCount: state.pindingInvoices.length,
+                                  itemBuilder: (context, index) {
+                                    final order = state.pindingInvoices[index];
+                                    return HeldOrderExpandableCard(
+                                      order: order,
+                                      l10n: lang,
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                           if (state.isLoadingMorePinding)
                             Padding(
                               padding: EdgeInsets.symmetric(
