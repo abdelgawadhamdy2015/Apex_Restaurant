@@ -207,6 +207,18 @@ class _CartContentState extends State<_CartContent> {
 
         return Column(
           children: [
+            if (state.cartDataErrorMessage != null)
+              RetryStateView(
+                message: state.cartDataErrorMessage,
+                onRetry: () => context.read<CartBloc>().add(LoadCartDataEvent()),
+              ),
+            if (state.personsErrorMessage != null && state.persons.isEmpty)
+              RetryStateView(
+                message: state.personsErrorMessage,
+                onRetry: () => context.read<CartBloc>().add(
+                  LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+                ),
+              ),
             if (state.isCalculating)
               const LinearProgressIndicator(minHeight: 2),
 
@@ -224,13 +236,6 @@ class _CartContentState extends State<_CartContent> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (state.cartDataErrorMessage != null)
-                                  RetryStateView(
-                                    message: state.cartDataErrorMessage,
-                                    onRetry: () => context.read<CartBloc>().add(
-                                      LoadCartDataEvent(),
-                                    ),
-                                  ),
                                 const HeaderInfoCard(),
                                 SizedBox(height: spacing.sm),
                                 const OrderTypeSelector(),
