@@ -233,7 +233,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                             _buildDataCell(
                               context,
                               (entry.amount ?? 0.0).toStringAsFixed(2),
-                              color: (entry.signal ?? 0) >= 0
+                              color: (entry.signal ?? 0) == -1
                                   ? (extraTheme?.greenBackground ??
                                         AppColors.success)
                                   : colorScheme.error,

@@ -28,6 +28,7 @@ class CashierCustodyScreen extends StatefulWidget {
 
 class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
   int _selectedTypeIndex = 0; // 0: Add Custody, 1: Withdraw Custody
+  bool _isSubmittingTransaction = false;
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
@@ -65,6 +66,7 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
     final amount = double.parse(amountText);
     final isAdd = _selectedTypeIndex == 0;
 
+    _isSubmittingTransaction = true;
     context.read<MoreActionsBloc>().add(
       AddCashTransactionForSessionEvent(
         cashTransaction: AddCashTransactionRequest(
@@ -131,7 +133,8 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
           SizedBox(height: spacing.lg),
           BlocConsumer<MoreActionsBloc, MoreActionsState>(
             listener: (context, state) {
-              if (state.status == MoreActionsStatus.failure) {
+              if (_isSubmittingTransaction && state.status == MoreActionsStatus.failure) {
+                _isSubmittingTransaction = false;
                 HelperMethods.showSnackBar(
                   context: context,
                   message: state.message ?? 'Unknown error',
@@ -139,10 +142,14 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
                 );
               }
 
-              if (state.status == MoreActionsStatus.success) {
+              if (_isSubmittingTransaction && state.status == MoreActionsStatus.success) {
+                _isSubmittingTransaction = false;
                 _amountController.clear();
                 _notesController.clear();
 
+                context.read<MoreActionsBloc>().add(
+                  FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+                );
                 HelperMethods.showSnackBar(
                   context: context,
                   message: lang.transactionAddedSuccessfully,
@@ -213,7 +220,8 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
     return BlocConsumer<MoreActionsBloc, MoreActionsState>(
       listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
-        if (state.status == MoreActionsStatus.success) {
+        if (_isSubmittingTransaction && state.status == MoreActionsStatus.success) {
+          _isSubmittingTransaction = false;
           _amountController.clear();
           _notesController.clear();
           context.read<MoreActionsBloc>().add(
@@ -224,7 +232,8 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
             message: lang.transactionAddedSuccessfully,
             isError: false,
           );
-        } else if (state.status == MoreActionsStatus.failure) {
+        } else if (_isSubmittingTransaction && state.status == MoreActionsStatus.failure) {
+          _isSubmittingTransaction = false;
           HelperMethods.showSnackBar(
             context: context,
             message: state.message ?? lang.somethingWentWrong,

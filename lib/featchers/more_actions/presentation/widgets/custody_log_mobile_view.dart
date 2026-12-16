@@ -39,9 +39,9 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
   List<TransactionItem> _getFilteredItems(List<TransactionItem> items) {
     switch (_filter) {
       case CustodyFilter.additions:
-        return items.where((e) => (e.signal ?? 0) >= 0).toList();
+        return items.where((e) => (e.signal ?? 0) == -1).toList();
       case CustodyFilter.withdrawals:
-        return items.where((e) => (e.signal ?? 0) < 0).toList();
+        return items.where((e) => (e.signal ?? 0) != -1).toList();
       case CustodyFilter.all:
         return items;
     }
@@ -96,17 +96,17 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
         final totalAdditions =
             res?.totalAdds ??
             allItems
-                .where((e) => (e.signal ?? 0) >= 0)
-                .fold(0.0, (sum, e) => sum ?? 0 + (e.amount ?? 0.0));
+                .where((e) => (e.signal ?? 0) == -1)
+                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
 
         final totalWithdrawals =
             res?.totalRemoves ??
             allItems
-                .where((e) => (e.signal ?? 0) < 0)
+                .where((e) => (e.signal ?? 0) != -1)
                 .fold(0.0, (sum, e) => sum ?? 0 + (e.amount ?? 0.0));
 
         final currentBalance =
-            res?.fund ?? (totalAdditions ?? 0 - (totalWithdrawals ?? 0.0));
+            res?.fund ?? ((totalAdditions ?? 0.0) - (totalWithdrawals ?? 0.0));
 
         return SingleChildScrollView(
           child: Padding(
