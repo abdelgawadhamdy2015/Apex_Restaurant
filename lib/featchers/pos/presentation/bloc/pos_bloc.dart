@@ -358,23 +358,11 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     Emitter<PosState> emit,
   ) async {
     final isFirstPage = !event.loadMore;
-
-    if (isFirstPage) {
-      emit(
-        state.copyWith(
-          status: PosStatus.loading,
-          currentMenuItems: const [],
-          itemsPageNumber: 1,
-          hasMoreItems: true,
-          isLoadingMoreItems: false,
-        ),
-      );
-    } else {
-      if (!state.hasMoreItems || state.isLoadingMoreItems) return;
-      emit(state.copyWith(isLoadingMoreItems: true));
+    if (!isFirstPage &&
+        (!state.hasMoreItems || state.isLoadingMoreItems)) {
+      return;
     }
 
-    final requestId = isFirstPage ? ++_itemsRequestId : _itemsRequestId;
     final nextPage = isFirstPage ? 1 : state.itemsPageNumber + 1;
     final baseRequest = event.requestModel ?? state.currentItemsRequest;
     final requestWithPaging = GetItemsRequest(
@@ -385,7 +373,37 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       categoryId: baseRequest?.categoryId,
       companyId: baseRequest?.companyId,
       searchKey: baseRequest?.searchKey,
+      itemIds: baseRequest?.itemIds,
     );
+
+    // Keep the currently displayed items when retrying the same filters.
+    // A genuinely different search/category still starts with a clean list.
+    final previousRequest = state.currentItemsRequest;
+    final isSameFilter = previousRequest != null &&
+        previousRequest.statues == requestWithPaging.statues &&
+        previousRequest.name == requestWithPaging.name &&
+        previousRequest.categoryId == requestWithPaging.categoryId &&
+        previousRequest.companyId == requestWithPaging.companyId &&
+        previousRequest.searchKey == requestWithPaging.searchKey &&
+        _sameItemIds(previousRequest.itemIds, requestWithPaging.itemIds);
+
+    if (isFirstPage) {
+      emit(
+        state.copyWith(
+          status: PosStatus.loading,
+          currentMenuItems: isSameFilter
+              ? state.currentMenuItems
+              : const [],
+          itemsPageNumber: 1,
+          hasMoreItems: true,
+          isLoadingMoreItems: false,
+        ),
+      );
+    } else {
+      emit(state.copyWith(isLoadingMoreItems: true));
+    }
+
+    final requestId = isFirstPage ? ++_itemsRequestId : _itemsRequestId;
 
     try {
       final response = await _itemsByCategoryUseCase(requestWithPaging);
@@ -446,6 +464,16 @@ class PosBloc extends Bloc<PosEvent, PosState> {
         ),
       );
     }
+  }
+
+  bool _sameItemIds(List<int>? first, List<int>? second) {
+    if (identical(first, second)) return true;
+    if (first == null || second == null) return first == second;
+    if (first.length != second.length) return false;
+    for (var index = 0; index < first.length; index++) {
+      if (first[index] != second[index]) return false;
+    }
+    return true;
   }
 
   void _onLoadMoreItems(LoadMoreItemsEvent event, Emitter<PosState> emit) {
