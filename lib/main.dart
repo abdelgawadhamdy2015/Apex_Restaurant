@@ -2,6 +2,7 @@ import 'package:apex_restaurant/apex_restaurant_app.dart';
 import 'package:apex_restaurant/core/di/debandancy_injection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'core/helpers/size_helper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -9,7 +10,8 @@ void main() async {
   // Determine physical screen size before UI builds
   final window = WidgetsBinding.instance.platformDispatcher.views.first;
   final size = window.physicalSize / window.devicePixelRatio;
-  final isTablet = size.shortestSide >= 600;
+  SizeHelper.init(size);
+  final isTablet = SizeHelper.isTablet;
 
   if (isTablet) {
     // Lock iPad strictly to landscape
