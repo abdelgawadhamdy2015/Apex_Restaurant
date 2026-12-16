@@ -141,9 +141,11 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                     if (state.previousOrders.isEmpty)
                       Padding(
                         padding: EdgeInsets.all(spacing.lg),
-                        child: RetryStateView(
-                          isEmpty: state.status != OrdersStatus.failure,
-                          message: state.status == OrdersStatus.failure
+                        child: state.status == OrdersStatus.loading
+                            ? const Center(child: CircularProgressIndicator())
+                            : RetryStateView(
+                          isEmpty: !state.hasFetchError,
+                          message: state.hasFetchError
                               ? state.errorMessage
                               : null,
                           onRetry: () => context.read<OrdersBloc>().add(
