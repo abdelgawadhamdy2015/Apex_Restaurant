@@ -124,7 +124,7 @@ class _TabletReservationSearchFilterCardState
     if (fromDate != null && toDate != null && toDate.isBefore(fromDate)) {
       HelperMethods.showSnackBar(
         context: context,
-        message: lang.dateWarning,
+        message: S.of(context).dateWarning,
         isError: true,
       );
       return;

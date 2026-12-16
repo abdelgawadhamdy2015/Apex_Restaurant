@@ -359,11 +359,16 @@ class _TabletItemCustomizationDialogState
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    _isEditMode ? lang.edit : lang.addToCartWithPrice(previewTotal(additives).toStringAsFixed(2)),
+                                    _isEditMode
+                                        ? lang.edit
+                                        : lang.addToCartWithPrice(
+                                            previewTotal(additives).toStringAsFixed(2),
+                                          ),
                                   ),
-                                  Text(
-                                    '${previewTotal(additives).toStringAsFixed(2)} ${lang.currencySarShort}',
-                                  ),
+                                  if (_isEditMode)
+                                    Text(
+                                      '${previewTotal(additives).toStringAsFixed(2)} ${lang.currencySarShort}',
+                                    ),
                                 ],
                               ),
                             ),
@@ -458,12 +463,7 @@ class _TabletItemCustomizationDialogState
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              Text(
-                'اختر الحجم المناسب والإضافات المرغوبة',
-                style: textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+
             ],
           ),
           const SizedBox(width: 12),

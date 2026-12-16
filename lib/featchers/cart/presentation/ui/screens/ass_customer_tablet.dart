@@ -658,7 +658,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.apartmentController,
-                    hintText: lang.floor,
+                    hintText: lang.apartmentNumber,
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -693,6 +693,7 @@ class _CityDropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final spacing = context.spacing;
+    final lang = S.of(context);
 
     return TextFormField(
       controller: controller,

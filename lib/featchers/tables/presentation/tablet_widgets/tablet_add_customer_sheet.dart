@@ -334,7 +334,7 @@ class _TabletAddReservationBottomSheetState
                           label: lang.time,
                           field: _buildDateField(
                             controller: _timeController,
-                            hint: '-- : --',
+                            hint: lang.time,
                             icon: Icons.access_time_rounded,
                             onTap: _pickTime,
                           ),
