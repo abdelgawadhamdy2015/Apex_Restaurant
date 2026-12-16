@@ -6,6 +6,10 @@ import '../../../../core/helpers/helper_methods.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/reservation_requests.dart';
+import '../../data/models/get_table_request.dart';
+import '../../../cart/data/models/get_client_request.dart';
+import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../cart/presentation/bloc/cart_event.dart';
 import '../../data/models/get_reservations_request.dart';
 import '../../domain/entities/table_entity.dart';
 import '../bloc/tables_bloc.dart';
@@ -45,6 +49,13 @@ class TabletAddReservationBottomSheet extends StatefulWidget {
         ),
       ),
     );
+    if (context.mounted && selectedFloor != null) {
+      context.read<TablesBloc>().add(
+        FetchTablesEvent(
+          GetTablesRequest(pageNumber: 1, pageSize: 100, floorID: selectedFloor.id, forPOS: false),
+        ),
+      );
+    }
   }
 
   @override
@@ -474,8 +485,8 @@ class _TabletAddReservationBottomSheetState
           displayStringForOption: (person) => person.arabicName ?? "",
           optionsBuilder: (textEditingValue) {
             final query = textEditingValue.text.toLowerCase();
-            if (query.isEmpty) return widget.personList;
-            return widget.personList.where(
+            if (query.isEmpty) return persons;
+            return persons.where(
               (person) =>
                   (person.arabicName ?? "").toLowerCase().contains(query),
             );
@@ -509,12 +520,6 @@ class _TabletAddReservationBottomSheetState
       child: DropdownButtonFormField<TableEntity>(
         initialValue: _selectedTable,
         decoration: _inputDecoration(theme, lang.selectTableHint),
-        items: widget.tables
-            .map(
-              (t) =>
-                  DropdownMenuItem(value: t, child: Text(t.arabicName ?? "")),
-            )
-            .toList(),
         onChanged: (val) => setState(() => _selectedTable = val),
       ),
     );

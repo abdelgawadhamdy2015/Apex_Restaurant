@@ -1,4 +1,6 @@
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/reservation_tablet_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -42,6 +44,13 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
       bloc.add(
         FetchFloorsEvent(GetFloorsRequest(pageNumber: 1, pageSize: 100)),
       );
+      if (context.read<CartBloc>().state.persons.isEmpty) {
+        context.read<CartBloc>().add(
+          LoadPersonsData(
+            request: GetClientsRequest(pageNumber: 1, pageSize: 1000, isSupplier: false),
+          ),
+        );
+      }
     });
   }
 
