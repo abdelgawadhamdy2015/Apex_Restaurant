@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/pos_add_item_handler.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 
 class MenuScreen extends StatefulWidget {
   const MenuScreen({super.key});
@@ -157,6 +158,14 @@ class _MenuScreenState extends State<MenuScreen> {
                       state.status == PosStatus.loading &&
                           state.currentMenuItems.isEmpty
                       ? const Center(child: CircularProgressIndicator())
+                      : state.status == PosStatus.error &&
+                            state.currentMenuItems.isEmpty
+                      ? RetryStateView(
+                          message: state.errorMessage,
+                          onRetry: () => context.read<PosBloc>().add(
+                            LoadItemsEvent(state.currentItemsRequest),
+                          ),
+                        )
                       : _buildItemsGrid(
                           context,
                           state.selectedCategory?.id,
@@ -164,6 +173,15 @@ class _MenuScreenState extends State<MenuScreen> {
                           state.selectedCategory?.additives ?? [],
                           cartState,
                           state.isLoadingMoreItems,
+                          errorMessage: state.status == PosStatus.error
+                              ? state.errorMessage
+                              : null,
+                          onRetry: () => context.read<PosBloc>().add(
+                            LoadItemsEvent(
+                              state.currentItemsRequest,
+                              loadMore: state.currentMenuItems.isNotEmpty,
+                            ),
+                          ),
                         ),
                 ),
               ],
@@ -180,12 +198,18 @@ class _MenuScreenState extends State<MenuScreen> {
     List<RestaurantItem> items,
     List<AdditiveModel> additives,
     CartState cartState,
-    bool isLoadingMore,
-  ) {
+    bool isLoadingMore, {
+    String? errorMessage,
+    required VoidCallback onRetry,
+  }) {
     final spacing = context.spacing;
 
     if (items.isEmpty) {
-      return const Center(child: Text("No items found"));
+      return RetryStateView(
+        isEmpty: errorMessage == null,
+        message: errorMessage,
+        onRetry: onRetry,
+      );
     }
 
     return CustomScrollView(
@@ -225,7 +249,14 @@ class _MenuScreenState extends State<MenuScreen> {
             }, childCount: items.length),
           ),
         ),
-        if (isLoadingMore)
+        if (errorMessage != null)
+          SliverToBoxAdapter(
+            child: RetryStateView(
+              message: errorMessage,
+              onRetry: onRetry,
+            ),
+          )
+        else if (isLoadingMore)
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: spacing.md),
