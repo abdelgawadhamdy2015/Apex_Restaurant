@@ -1,5 +1,6 @@
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/core/shared/model/print_kitchen_request.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
 import 'package:apex_restaurant/featchers/orders/data/model/invoice_report_request.dart';
 import 'package:apex_restaurant/featchers/orders/presentation/bloc/orders_state.dart';
@@ -202,7 +203,43 @@ class _PreviousOrderCardState extends State<PreviousOrderCard> {
             ),
 
             SizedBox(height: spacing.md),
-
+            BlocBuilder<OrdersBloc, OrdersState>(
+              buildWhen: (previous, current) =>
+                  previous.restoreErrorInvoiceId != current.restoreErrorInvoiceId ||
+                  previous.restoreErrorMessage != current.restoreErrorMessage ||
+                  previous.restoringInvoiceId != current.restoringInvoiceId ||
+                  previous.invoiceReportErrorId != current.invoiceReportErrorId ||
+                  previous.invoiceReportErrorMessage != current.invoiceReportErrorMessage,
+              builder: (context, state) {
+                if (state.restoreErrorInvoiceId == order.invoiceId ||
+                    state.invoiceReportErrorId == order.invoiceId) {
+                  final isReportError = state.invoiceReportErrorId == order.invoiceId;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: spacing.sm),
+                    child: RetryStateView(
+                      message: isReportError
+                          ? state.invoiceReportErrorMessage
+                          : state.restoreErrorMessage,
+                      onRetry: () {
+                        if (isReportError) {
+                          setState(() => _waitingForReport = true);
+                          context.read<OrdersBloc>().add(GetInvoiceReportEvent(
+                            request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),
+                          ));
+                        } else {
+                          context.read<OrdersBloc>().add(RestoreOrderEvent(
+                            invoiceId: order.invoiceId ?? 0,
+                            canEdite: false,
+                            isPending: false,
+                          ));
+                        }
+                      },
+                    ),
+                  );
+                }
+                return const SizedBox.shrink();
+              },
+            ),
             Row(
               children: [
                 Expanded(
