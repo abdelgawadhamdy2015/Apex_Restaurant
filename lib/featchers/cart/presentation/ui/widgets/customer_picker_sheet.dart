@@ -143,8 +143,12 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                           ),
                         ),
                         onPressed: () {
-                          Navigator.pop(context);
-                          context.pushNamed(Routes.addCustomerScreen);
+                          if (SizeHelper.isTablet) {
+                            AddCustomerDialog.show(context);
+                          } else {
+                            Navigator.pop(context);
+                            context.pushNamed(Routes.addCustomerScreen);
+                          }
                         },
                         icon: Icon(Icons.person_add_alt_1, size: icons.sm),
                         label: Text(

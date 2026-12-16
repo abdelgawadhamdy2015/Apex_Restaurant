@@ -110,11 +110,15 @@ class _AddNewAddressButton extends StatelessWidget {
                   .read<CartBloc>()
                   .state
                   .selectedPerson;
-              Navigator.pop(context);
-              context.pushNamed(
-                Routes.addCustomerScreen,
-                extra: selectedPerson,
-              );
+              if (SizeHelper.isTablet) {
+                AddCustomerDialog.show(context, selectedPerson: selectedPerson);
+              } else {
+                Navigator.pop(context);
+                context.pushNamed(
+                  Routes.addCustomerScreen,
+                  extra: selectedPerson,
+                );
+              }
             }
           : null,
       borderRadius: BorderRadius.circular(spacing.radiusMd),

@@ -221,7 +221,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             time: RestaurantConstants.hoursFormat.format(
               invoices[i].invoiceDate,
             ),
-            itemsCountText: lang.itemsCount(5),
+            itemsCountText: lang.itemsCount(invoices[i].invoiceDetails?.length ?? 0),
             totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
             isExpanded: _expandedIndex == i,
 
