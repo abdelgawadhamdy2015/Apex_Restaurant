@@ -120,9 +120,13 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                                 posState.currentMenuItems.isEmpty
                           ? RetryStateView(
                               message: posState.errorMessage,
-                              onRetry: () => context.read<PosBloc>().add(
-                                LoadItemsEvent(posState.currentItemsRequest),
-                              ),
+                              onRetry: () {
+                                final bloc = context.read<PosBloc>();
+                                bloc.add(const LoadCategoriesEvent());
+                                bloc.add(
+                                  LoadItemsEvent(posState.currentItemsRequest),
+                                );
+                              },
                             )
                           : _buildProductGrid(posState, cartState, theme),
                     ),
@@ -158,9 +162,11 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
         message: posState.status == PosStatus.error
             ? posState.errorMessage
             : null,
-        onRetry: () => context.read<PosBloc>().add(
-          LoadItemsEvent(posState.currentItemsRequest),
-        ),
+        onRetry: () {
+          final bloc = context.read<PosBloc>();
+          bloc.add(const LoadCategoriesEvent());
+          bloc.add(LoadItemsEvent(posState.currentItemsRequest));
+        },
       );
     }
 
