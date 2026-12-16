@@ -226,7 +226,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        state.message ?? 'حدث خطأ أثناء جلب البيانات',
+                        state.message ?? S.of(context).somethingWentWrong,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.error,
                         ),
@@ -234,7 +234,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                       SizedBox(height: spacing.md),
                       ElevatedButton(
                         onPressed: _fetchTransactions,
-                        child: const Text('إعادة المحاولة'),
+                        child: const Text(S.of(context).search),
                       ),
                     ],
                   ),
@@ -247,7 +247,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
               if (filteredList.isEmpty) {
                 return Center(
                   child: Text(
-                    'لا توجد معاملات مسجلة',
+                    S.of(context).noDataFound,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSecondary,
                     ),
