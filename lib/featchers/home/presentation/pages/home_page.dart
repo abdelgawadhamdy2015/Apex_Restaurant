@@ -6,6 +6,7 @@ import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/service/api_constants.dart';
 import '../../../../core/shared/widgets/auth_listener.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../data/models/employee_branch.dart';
 import '../../data/models/user_data_model.dart';
 import '../bloc/home_bloc.dart';
@@ -77,6 +78,12 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: BlocBuilder<HomeBloc, HomeState>(
                   builder: (context, state) {
+                    if (state.status == HomeStatus.error) {
+                      return RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: _loadInitialData,
+                      );
+                    }
                     return _SessionStartContent(
                       userDataModel: state.userDataModel,
                       selectedEmployeeBranch: state.selectedEmployeeBranch,
@@ -114,6 +121,15 @@ class _SessionStartContent extends StatelessWidget {
       ],
       child: BlocBuilder<PosBloc, PosState>(
         builder: (context, posState) {
+          if (posState.status == PosStatus.error &&
+              posState.currentSessionId == null) {
+            return RetryStateView(
+              message: posState.errorMessage,
+              onRetry: () => context.read<PosBloc>().add(
+                const CurrentRestaurantPosSessionEvent(openCloseDialog: true),
+              ),
+            );
+          }
           return _SessionCard(
             userDataModel: userDataModel,
             selectedEmployeeBranch: selectedEmployeeBranch,
