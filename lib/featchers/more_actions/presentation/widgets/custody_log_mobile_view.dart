@@ -249,13 +249,9 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
                 if (filteredList.isEmpty)
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: spacing.xl),
-                    child: Center(
-                      child: Text(
-                        lang.noDataFound,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSecondary,
-                        ),
-                      ),
+                    child: RetryStateView(
+                      isEmpty: true,
+                      onRetry: _fetchTransactions,
                     ),
                   )
                 else
