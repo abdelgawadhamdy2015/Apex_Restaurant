@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../bloc/tables_bloc.dart';
@@ -34,6 +35,10 @@ class ReservationsTabletView extends StatefulWidget {
 class _ReservationsTabletViewState extends State<ReservationsTabletView> {
   int _selectedStatusIndex = 0;
   bool _searchFilterOpen = true;
+  GetReservationRequest _lastRequest = const GetReservationRequest(
+    pageNumber: 1,
+    pageSize: 20,
+  );
 
   @override
   void initState() {
@@ -144,6 +149,7 @@ class _ReservationsTabletViewState extends State<ReservationsTabletView> {
                       floors: widget.floors,
                       clients: widget.personList,
                       onSearch: (request) {
+                        _lastRequest = request;
                         context.read<TablesBloc>().add(
                           FetchReservationsEvent(request),
                         );
@@ -174,6 +180,20 @@ class _ReservationsTabletViewState extends State<ReservationsTabletView> {
                 ),
                 child: state.status == TablesStatus.loading
                     ? const Center(child: CircularProgressIndicator())
+                    : state.status == TablesStatus.failure
+                    ? RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: () => context.read<TablesBloc>().add(
+                          FetchReservationsEvent(_lastRequest),
+                        ),
+                      )
+                    : filteredReservations.isEmpty
+                    ? RetryStateView(
+                        isEmpty: true,
+                        onRetry: () => context.read<TablesBloc>().add(
+                          FetchReservationsEvent(_lastRequest),
+                        ),
+                      )
                     : TabletReservationCardsList(
                         reservations: filteredReservations,
                       ),
