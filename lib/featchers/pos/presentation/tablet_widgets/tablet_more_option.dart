@@ -62,98 +62,6 @@ class _TabletMoreOptionsState extends State<TabletMoreOptions> {
     );
   }
 
-  void _showPauseSessionDialog(BuildContext context) {
-    final lang = S.of(context);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final spacing = context.spacing;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(spacing.radiusLg),
-          ),
-          child: Container(
-            width: 400,
-            padding: EdgeInsets.all(spacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(spacing.md),
-                  decoration: BoxDecoration(
-                    color: colorScheme.secondaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.pause,
-                    color: colorScheme.onSecondaryContainer,
-                    size: context.iconSizes.lg,
-                  ),
-                ),
-                SizedBox(height: spacing.md),
-                Text(
-                  lang.suspendSession,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  lang.suspendSession,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: spacing.lg),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colorScheme.primary,
-                      foregroundColor: colorScheme.onPrimary,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(spacing.radiusMd),
-                      ),
-                    ),
-                    icon: const Icon(Icons.arrow_back),
-                    label: Text(lang.resumeSession),
-                  ),
-                ),
-                SizedBox(height: spacing.sm),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      _requestCloseSession(context);
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.error,
-                      side: BorderSide(color: colorScheme.errorContainer),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(spacing.radiusMd),
-                      ),
-                    ),
-                    icon: const Icon(Icons.power_settings_new),
-                    label: Text(lang.closeSession),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildHeader(
     ThemeData theme,
     ColorScheme colorScheme,
@@ -250,7 +158,7 @@ class _TabletMoreOptionsState extends State<TabletMoreOptions> {
         icon: Icons.pause_circle_outline,
         iconBgColor: colorScheme.primary.withValues(alpha: .2),
         iconColor: colorScheme.secondaryContainer,
-        onTap: () => context.pushNamed(Routes.homeScreen), // ← changed
+        onTap: () => context.pushReplacementNamed(Routes.homeScreen), // ← changed
       ),
       _MoreCardData(
         title: lang.closeSession,
