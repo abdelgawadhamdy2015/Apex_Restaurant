@@ -2,6 +2,9 @@ import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/shared/widgets/date_text_field.dart';
 import '../../../cart/data/models/pos_client_model.dart';
+import '../../../cart/data/models/get_client_request.dart';
+import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../cart/presentation/bloc/cart_event.dart';
 import '../../data/models/reservation_requests.dart';
 import '../../domain/entities/table_entity.dart';
 import '../../domain/entities/reservation_entity.dart';
@@ -37,6 +40,13 @@ class TabletAddReservationDialog extends StatefulWidget {
     context.read<TablesBloc>().add(
       const FetchTablesEvent(GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false)),
     );
+    if (context.read<CartBloc>().state.persons.isEmpty) {
+      context.read<CartBloc>().add(
+        LoadPersonsData(
+          request: GetClientsRequest(pageNumber: 1, pageSize: 1000, isSupplier: false),
+        ),
+      );
+    }
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -287,8 +297,8 @@ class _TabletAddReservationDialogState
           displayStringForOption: (person) => person.arabicName ?? "",
           optionsBuilder: (textEditingValue) {
             final query = textEditingValue.text.toLowerCase();
-            if (query.isEmpty) return widget.personList;
-            return widget.personList.where(
+            if (query.isEmpty) return persons;
+            return persons.where(
               (person) =>
                   (person.arabicName ?? "").toLowerCase().contains(query),
             );
