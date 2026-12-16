@@ -36,6 +36,7 @@ class OrdersState {
   final PrintKitchenResponse? printKitchenResponse;
   final String? errorMessage;
   final bool hasFetchError;
+  final bool hasPaginationError;
   final bool canEdite;
   final bool isPending;
 
@@ -71,6 +72,7 @@ class OrdersState {
     this.status,
     this.errorMessage,
     this.hasFetchError = false,
+    this.hasPaginationError = false,
     this.restoringInvoiceId,
     this.restoredInvoice,
     this.canEdite = false,
@@ -102,6 +104,7 @@ class OrdersState {
     String? errorMessage,
     bool clearErrorMessage = false,
     bool? hasFetchError,
+    bool? hasPaginationError,
     int? restoringInvoiceId,
     RestoredInvoiceModel? restoredInvoice,
     bool clearRestoringId = false,
@@ -131,6 +134,7 @@ class OrdersState {
       pindingInvoices: pindingInvoices ?? this.pindingInvoices,
       errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
       hasFetchError: hasFetchError ?? this.hasFetchError,
+      hasPaginationError: hasPaginationError ?? this.hasPaginationError,
       canEdite: canEdite ?? this.canEdite,
       restoringInvoiceId: clearRestoringId
           ? null
