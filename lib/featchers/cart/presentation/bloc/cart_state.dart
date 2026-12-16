@@ -62,6 +62,7 @@ class CartState extends Equatable {
   final DateTime? fromBranchDateTime;
   final List<OrderItem> items;
   final List<DynamicDiscountModel> activeDiscounts;
+  final String? dynamicDiscountsErrorMessage;
   final RestaurantPosDiscountRequest? restaurantPosDiscountRequest;
   final DynamicDiscountModel? activeDiscountModel;
   final RestaurantPosDiscountRequest? customerDiscount;
@@ -120,6 +121,7 @@ class CartState extends Equatable {
     this.selectedAddress,
     this.selectedPerson,
     this.activeDiscounts = const [],
+    this.dynamicDiscountsErrorMessage,
     this.activeDiscountModel,
     this.restaurantPosDiscountRequest,
     this.customerDiscount,
@@ -191,6 +193,8 @@ class CartState extends Equatable {
     CartStatus? status,
     List<OrderItem>? items,
     List<DynamicDiscountModel>? activeDiscounts,
+    String? dynamicDiscountsErrorMessage,
+    bool clearDynamicDiscountsError = false,
     DynamicDiscountModel? activeDiscountModel,
     List<WaiterModel>? waiters,
     List<WaiterModel>? deliveryAgents,
@@ -260,6 +264,9 @@ class CartState extends Equatable {
       status: status ?? this.status,
       items: items ?? this.items,
       activeDiscounts: activeDiscounts ?? this.activeDiscounts,
+      dynamicDiscountsErrorMessage: clearDynamicDiscountsError
+          ? null
+          : dynamicDiscountsErrorMessage ?? this.dynamicDiscountsErrorMessage,
       justRestored: clearCart ? false : justRestored ?? this.justRestored,
       canEdit: canEdit ?? this.canEdit,
       activeDiscountModel: clearActiveDiscountModel
@@ -352,6 +359,7 @@ class CartState extends Equatable {
     status,
     items,
     activeDiscounts,
+    dynamicDiscountsErrorMessage,
     restaurantPosDiscountRequest,
     customerDiscount,
     activeDiscountModel,
