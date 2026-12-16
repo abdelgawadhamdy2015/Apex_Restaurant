@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/reservation_requests.dart';
@@ -286,6 +287,63 @@ class _TabletAddReservationBottomSheetState
               ),
             ),
             const Divider(height: 1),
+
+            BlocBuilder<TablesBloc, TablesState>(
+              builder: (context, state) {
+                if (state.tables.isNotEmpty || widget.tables.isNotEmpty) {
+                  return const SizedBox.shrink();
+                }
+                if (state.status == TablesStatus.loading) {
+                  return const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (state.status != TablesStatus.failure) {
+                  return const SizedBox.shrink();
+                }
+                return RetryStateView(
+                  message: state.errorMessage,
+                  onRetry: () => context.read<TablesBloc>().add(
+                    const FetchTablesEvent(
+                      GetTablesRequest(
+                        pageNumber: 1,
+                        pageSize: 1000,
+                        forPOS: false,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            BlocBuilder<CartBloc, CartState>(
+              builder: (context, state) {
+                if (state.persons.isNotEmpty || widget.personList.isNotEmpty) {
+                  return const SizedBox.shrink();
+                }
+                if (state.isLoadingPersons) {
+                  return const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (state.personsErrorMessage == null) {
+                  return const SizedBox.shrink();
+                }
+                return RetryStateView(
+                  message: state.personsErrorMessage,
+                  onRetry: () => context.read<CartBloc>().add(
+                    LoadPersonsData(
+                      request: GetClientsRequest(
+                        pageNumber: 1,
+                        pageSize: 1000,
+                        isSupplier: false,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
 
             // Dialog Form Body
             Padding(
