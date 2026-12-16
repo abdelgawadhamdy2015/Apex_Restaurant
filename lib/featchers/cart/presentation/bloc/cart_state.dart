@@ -79,6 +79,8 @@ class CartState extends Equatable {
   final double discountAmount;
   final bool canEdit;
   final bool isLoading;
+  final bool isLoadingPersons;
+  final String? personsErrorMessage;
   final bool isSubmitting;
   final String? errorMessage;
   final String? successMessage;
@@ -108,6 +110,8 @@ class CartState extends Equatable {
     this.selectedDeliveryMan,
     this.discountAmount = 0.0,
     this.isLoading = false,
+    this.isLoadingPersons = false,
+    this.personsErrorMessage,
     this.isSubmitting = false,
     this.errorMessage,
     this.successMessage,
@@ -197,6 +201,9 @@ class CartState extends Equatable {
     WaiterModel? selectedDeliveryMan,
     double? discountAmount,
     bool? isLoading,
+    bool? isLoadingPersons,
+    String? personsErrorMessage,
+    bool clearPersonsError = false,
     bool? isSubmitting,
     String? errorMessage,
     String? successMessage,
@@ -275,6 +282,10 @@ class CartState extends Equatable {
           ? null
           : voucherData ?? this.voucherData,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingPersons: isLoadingPersons ?? this.isLoadingPersons,
+      personsErrorMessage: clearPersonsError
+          ? null
+          : personsErrorMessage ?? this.personsErrorMessage,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearMessage ? null : errorMessage ?? this.errorMessage,
       successMessage: clearMessage
