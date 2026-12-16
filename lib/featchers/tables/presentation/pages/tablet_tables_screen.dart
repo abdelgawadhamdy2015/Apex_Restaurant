@@ -79,8 +79,18 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
     return BlocConsumer<TablesBloc, TablesState>(
       listenWhen: (previous, current) =>
           previous.status != current.status ||
-          previous.errorMessage != current.errorMessage,
+          previous.errorMessage != current.errorMessage ||
+          previous.activeTab != current.activeTab,
       listener: (context, state) {
+        if (state.activeTab == 0 && state.floors.isNotEmpty) {
+          final floorIndex = _selectedFloorIndex.clamp(0, state.floors.length - 1);
+          final floor = state.floors[floorIndex];
+          context.read<TablesBloc>().add(
+            FetchTablesEvent(
+              GetTablesRequest(pageNumber: 1, pageSize: 100, floorID: floor.id, forPOS: false),
+            ),
+          );
+        }
         if (state.status == TablesStatus.failure &&
             state.errorMessage != null &&
             state.errorMessage!.isNotEmpty) {
