@@ -1,6 +1,7 @@
 import 'package:apex_restaurant/core/themes/app_spacing_theme.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/core/shared/model/print_kitchen_request.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
 import '../../data/model/invoice_report_request.dart';
 import 'package:material_ui/material_ui.dart';
@@ -140,10 +141,19 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                     if (state.previousOrders.isEmpty)
                       Padding(
                         padding: EdgeInsets.all(spacing.lg),
-                        child: Center(
-                          child: Text(
-                            l10n.noDataFound,
-                            style: theme.textTheme.bodyMedium,
+                        child: RetryStateView(
+                          isEmpty: state.status != OrdersStatus.failure,
+                          message: state.status == OrdersStatus.failure
+                              ? state.errorMessage
+                              : null,
+                          onRetry: () => context.read<OrdersBloc>().add(
+                            FetchPreviousInvoicesEvent(
+                              request: state.previousOrdersFilter ??
+                                  GetPreviousInvoiceRequest(
+                                    pageNumber: 1,
+                                    pageSize: kOrdersPageSize,
+                                  ),
+                            ),
                           ),
                         ),
                       )
