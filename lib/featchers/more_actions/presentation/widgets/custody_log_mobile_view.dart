@@ -154,7 +154,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
             res?.totalAdds ??
             allItems
                 .where((e) => (e.signal ?? 0) == -1)
-                .fold(0.0, (sum, e) => sum! + (e.amount ?? 0.0));
+                .fold<double>(0.0, (sum, e) => sum + (e.amount ?? 0.0));
 
         final totalWithdrawals =
             res?.totalRemoves ??
