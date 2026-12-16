@@ -1,4 +1,8 @@
 import 'package:apex_restaurant/core/themes/app_spacing_theme.dart';
+import 'package:apex_restaurant/core/helpers/helper_methods.dart';
+import 'package:apex_restaurant/core/shared/model/print_kitchen_request.dart';
+import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
+import '../../data/model/invoice_report_request.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/helpers/extensions.dart';
@@ -20,6 +24,35 @@ class PreviousOrdersTabletView extends StatefulWidget {
 }
 
 class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
+  int? _waitingForReportInvoiceId;
+
+  void _showPrintDialog(BuildContext context, PreviousInvoiceModel order) {
+    final orderState = context.read<OrdersBloc>().state;
+    HelperMethods.showPrintDialog(
+      context: context,
+      title: S.of(context).print,
+      kitchenTitle: S.of(context).btnPrintKitchen,
+      receiptTitle: S.of(context).btnPrintReceipt,
+      receiptFileName: 'Receipt_${order.invoiceCode}.pdf',
+      onPrintKitchen: order.posType == CartOrderType.DINE_IN.apiValue
+          ? () {
+              setState(() => _waitingForReportInvoiceId = order.invoiceId);
+              context.read<OrdersBloc>().add(
+                PrintKitchenReportEvent(
+                  request: PrintKitchenRequest(invoiceId: order.invoiceId ?? 0),
+                ),
+              );
+            }
+          : null,
+      onPrintReceipt: () {
+        HelperMethods.printDirectPdf(
+          context,
+          orderState.invoiceReport?.fileUrl,
+          'Receipt_${order.invoiceCode}.pdf',
+        );
+      },
+    );
+  }
   late final TextEditingController _invoiceController;
   late final TextEditingController _customerController;
   late final TextEditingController _fromDateController;
@@ -49,7 +82,39 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
     final spacing = context.spacing;
     final l10n = S.of(context);
 
-    return BlocBuilder<OrdersBloc, OrdersState>(
+    return BlocListener<OrdersBloc, OrdersState>(
+      listenWhen: (previous, current) =>
+          _waitingForReportInvoiceId != null &&
+          previous.status != current.status &&
+          (current.status == OrdersStatus.invoiceReportSuccess ||
+              current.status == OrdersStatus.invoiceReportFailure ||
+              current.status == OrdersStatus.printKitchenSuccess ||
+              current.status == OrdersStatus.printKitchenFailure),
+      listener: (context, state) {
+        final invoiceId = _waitingForReportInvoiceId;
+        _waitingForReportInvoiceId = null;
+        if (state.status == OrdersStatus.invoiceReportSuccess && invoiceId != null) {
+          final order = state.previousOrders.firstWhere(
+            (item) => item.invoiceId == invoiceId,
+            orElse: () => PreviousInvoiceModel(invoiceId: invoiceId),
+          );
+          _showPrintDialog(context, order);
+        } else if (state.status == OrdersStatus.invoiceReportFailure ||
+            state.status == OrdersStatus.printKitchenFailure) {
+          HelperMethods.showSnackBar(
+            context: context,
+            message: state.errorMessage ?? S.of(context).somethingWentWrong,
+            isError: true,
+          );
+        } else if (state.status == OrdersStatus.printKitchenSuccess) {
+          HelperMethods.showSnackBar(
+            context: context,
+            message: state.errorMessage ?? S.of(context).savedSuccessfully,
+            isError: false,
+          );
+        }
+      },
+      child: BlocBuilder<OrdersBloc, OrdersState>(
       builder: (context, state) {
         return Column(
           children: [
@@ -102,6 +167,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
           ],
         );
       },
+      ),
     );
   }
 
@@ -361,7 +427,16 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                   icon: Icons.print_outlined,
                   color: const Color(0xFFD97706),
                   backgroundColor: const Color(0xFFFEF3C7),
-                  onPressed: () {},
+                  onPressed: _waitingForReportInvoiceId == order.invoiceId
+                      ? null
+                      : () {
+                          setState(() => _waitingForReportInvoiceId = order.invoiceId);
+                          context.read<OrdersBloc>().add(
+                            GetInvoiceReportEvent(
+                              request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),
+                            ),
+                          );
+                        },
                 ),
               ],
             ),
