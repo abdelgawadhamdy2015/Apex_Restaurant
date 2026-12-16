@@ -1,6 +1,7 @@
 import '../../../../../core/helpers/extensions.dart';
 import '../../../../../core/helpers/helper_methods.dart';
 import '../../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../../core/themes/app_colors.dart';
 import '../../../data/models/client_request_model.dart';
 import '../../../data/models/get_client_request.dart';
@@ -10,6 +11,7 @@ import '../../bloc/cart_state.dart';
 import '../widgets/dashed_add_address_button.dart';
 import '../../../../home/data/models/employee_branch.dart';
 import '../../../../home/presentation/bloc/home_bloc.dart';
+import '../../../../home/presentation/bloc/home_event.dart';
 import '../../../../home/presentation/bloc/home_state.dart';
 import '../../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
@@ -213,6 +215,15 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 // Branch Multi-Select Field
                 BlocBuilder<HomeBloc, HomeState>(
                   builder: (context, state) {
+                    if (state.status == HomeStatus.error &&
+                        state.branches.isEmpty) {
+                      return RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: () => context.read<HomeBloc>().add(
+                          const LoadBranchesEvent(),
+                        ),
+                      );
+                    }
                     return BranchMultiSelectDropdown(
                       branches: state.branches,
                       selectedBranchIds: _selectedBranchIds,
