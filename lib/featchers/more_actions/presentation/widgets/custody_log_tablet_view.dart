@@ -80,6 +80,24 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
           },
         ),
         SizedBox(height: spacing.lg),
+        BlocBuilder<MoreActionsBloc, MoreActionsState>(
+          builder: (context, state) {
+            final response = state.transactionsResponse;
+            final items = response?.items ?? const <TransactionItem>[];
+            final additions = response?.totalAdds ?? items
+                .where((e) => (e.signal ?? 0) == -1)
+                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+            final withdrawals = response?.totalRemoves ?? items
+                .where((e) => (e.signal ?? 0) != -1)
+                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+            return _BalanceSummaryCard(
+              balance: response?.fund ?? (additions - withdrawals),
+              totalAdditions: additions,
+              totalWithdrawals: withdrawals,
+            );
+          },
+        ),
+        SizedBox(height: spacing.md),
         Row(
             children: [
               ElevatedButton.icon(
@@ -294,6 +312,71 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
           color: color ?? theme.colorScheme.onSecondary,
           fontWeight: bold ? FontWeight.bold : FontWeight.normal,
         ),
+      ),
+    );
+  }
+}
+
+
+class _BalanceSummaryCard extends StatelessWidget {
+  const _BalanceSummaryCard({
+    required this.balance,
+    required this.totalAdditions,
+    required this.totalWithdrawals,
+  });
+
+  final double balance;
+  final double totalAdditions;
+  final double totalWithdrawals;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = S.of(context);
+    final theme = Theme.of(context);
+    final spacing = context.spacing;
+    final colorScheme = theme.colorScheme;
+    return Container(
+      padding: EdgeInsets.all(spacing.md),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(spacing.radiusMd),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(lang.currentBalance, style: theme.textTheme.bodyMedium),
+          Text(
+            lang.priceWithCurrency(balance.toStringAsFixed(2)),
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: spacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${lang.totalAdditions}: ${totalAdditions.toStringAsFixed(2)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.extension<AppExtraTheme>()?.greenBackground ??
+                        AppColors.success,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  '${lang.totalWithdrawals}: ${totalWithdrawals.toStringAsFixed(2)}',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.error,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
