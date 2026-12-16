@@ -82,9 +82,7 @@ class TabletItemCustomizationDialog extends StatefulWidget {
     showDialog(
       context: context,
       barrierDismissible: true,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Dialog(
+      builder: (context) => Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -108,7 +106,6 @@ class TabletItemCustomizationDialog extends StatefulWidget {
             ),
           ),
         ),
-      ),
     );
   }
 
