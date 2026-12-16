@@ -10,6 +10,7 @@ import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/size_helper.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/themes/app_colors.dart';
 import '../../../../generated/l10n.dart';
 import '../bloc/more_actions_bloc.dart';
@@ -122,7 +123,10 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _RecentTransactionsCard(onViewFullLog: _openFullLog),
+          _RecentTransactionsCard(
+            onViewFullLog: _openFullLog,
+            onRetry: _fetchTransactions,
+          ),
           SizedBox(height: spacing.lg),
           _CustodyTypeToggle(
             selectedIndex: _selectedTypeIndex,
@@ -272,7 +276,10 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
         SizedBox(width: spacing.lg),
         Expanded(
           flex: 2,
-          child: _RecentTransactionsCard(onViewFullLog: _openFullLog),
+          child: _RecentTransactionsCard(
+            onViewFullLog: _openFullLog,
+            onRetry: _fetchTransactions,
+          ),
         ),
       ],
     ),
@@ -541,8 +548,12 @@ class _ActionButtons extends StatelessWidget {
 
 class _RecentTransactionsCard extends StatelessWidget {
   final VoidCallback onViewFullLog;
+  final VoidCallback onRetry;
 
-  const _RecentTransactionsCard({required this.onViewFullLog});
+  const _RecentTransactionsCard({
+    required this.onViewFullLog,
+    required this.onRetry,
+  });
 
   String _getTimeAgo(DateTime? date, S lang) {
     if (date == null) {
@@ -598,6 +609,14 @@ class _RecentTransactionsCard extends StatelessWidget {
 
     final lastAddTime = _getLastTransactionTime(state, -1);
     final lastRemoveTime = _getLastTransactionTime(state, 1);
+
+    if (state.transactionsResponse == null &&
+        state.status == MoreActionsStatus.failure) {
+      return RetryStateView(
+        message: state.message,
+        onRetry: onRetry,
+      );
+    }
 
     return Container(
       padding: EdgeInsets.all(spacing.md),
