@@ -234,7 +234,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                       SizedBox(height: spacing.md),
                       ElevatedButton(
                         onPressed: _fetchTransactions,
-                        child: const Text(S.of(context).search),
+                        child: const Text(S.of(context).retry),
                       ),
                     ],
                   ),
