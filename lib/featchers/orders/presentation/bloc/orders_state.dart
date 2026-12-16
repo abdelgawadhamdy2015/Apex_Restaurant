@@ -98,6 +98,7 @@ class OrdersState {
     List<PreviousInvoiceModel>? previousOrders,
     List<PindingInvoiceModel>? pindingInvoices,
     String? errorMessage,
+    bool clearErrorMessage = false,
     int? restoringInvoiceId,
     RestoredInvoiceModel? restoredInvoice,
     bool clearRestoringId = false,
@@ -125,7 +126,7 @@ class OrdersState {
       isLoading: isLoading ?? this.isLoading,
       previousOrders: previousOrders ?? this.previousOrders,
       pindingInvoices: pindingInvoices ?? this.pindingInvoices,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
       canEdite: canEdite ?? this.canEdite,
       restoringInvoiceId: clearRestoringId
           ? null
