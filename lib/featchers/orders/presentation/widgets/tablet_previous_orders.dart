@@ -417,6 +417,44 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
               ),
             ),
           ),
+          // Inline GET retry stays on the same previous-order row.
+          BlocBuilder<OrdersBloc, OrdersState>(
+            buildWhen: (previous, current) =>
+                previous.restoreErrorInvoiceId != current.restoreErrorInvoiceId ||
+                previous.restoreErrorMessage != current.restoreErrorMessage ||
+                previous.invoiceReportErrorId != current.invoiceReportErrorId ||
+                previous.invoiceReportErrorMessage != current.invoiceReportErrorMessage,
+            builder: (context, state) {
+              final restoreFailed = state.restoreErrorInvoiceId == order.invoiceId;
+              final reportFailed = state.invoiceReportErrorId == order.invoiceId;
+              if (!restoreFailed && !reportFailed) return const SizedBox.shrink();
+              return SizedBox(
+                width: 190,
+                child: RetryStateView(
+                  message: reportFailed
+                      ? state.invoiceReportErrorMessage
+                      : state.restoreErrorMessage,
+                  onRetry: () {
+                    if (reportFailed) {
+                      setState(() {
+                        _waitingForReportInvoiceId = order.invoiceId;
+                        _waitingForReportOrder = order;
+                      });
+                      context.read<OrdersBloc>().add(GetInvoiceReportEvent(
+                        request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),
+                      ));
+                    } else {
+                      context.read<OrdersBloc>().add(RestoreOrderEvent(
+                        invoiceId: order.invoiceId ?? 0,
+                        canEdite: false,
+                        isPending: false,
+                      ));
+                    }
+                  },
+                ),
+              );
+            },
+          ),
           // Action Buttons: Preview & Print
           SizedBox(
             width: 110,
