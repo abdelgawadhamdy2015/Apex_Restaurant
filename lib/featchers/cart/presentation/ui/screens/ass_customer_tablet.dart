@@ -252,7 +252,7 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                             hintText: lang.fullName,
                             validator: (value) =>
                                 (value == null || value.trim().isEmpty)
-                                ? 'Please enter customer name'
+                                ? lang.enterCustomerNameHint
                                 : null,
                           ),
                           SizedBox(height: spacing.md),
@@ -273,12 +273,12 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                                     SizedBox(height: spacing.xxs),
                                     _DialogTextField(
                                       controller: _phoneController,
-                                      hintText: '05xxxxxxxx',
+                                      hintText: lang.searchCustomerHint,
                                       keyboardType: TextInputType.phone,
                                       validator: (value) =>
                                           (value == null ||
                                               value.trim().isEmpty)
-                                          ? 'Please enter phone number'
+                                          ? lang.phone
                                           : null,
                                     ),
                                   ],
@@ -622,7 +622,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.buildingController,
-                    hintText: 'مثال: 1234',
+                    hintText: lang.buildingNumber,
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -644,7 +644,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.floorController,
-                    hintText: 'مثال: الثالث',
+                    hintText: lang.floor,
                   ),
                 ],
               ),
@@ -658,7 +658,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.apartmentController,
-                    hintText: 'مثال: 12',
+                    hintText: lang.floor,
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -668,11 +668,11 @@ class _AddressSection extends StatelessWidget {
         ),
         SizedBox(height: spacing.sm),
 
-        _FieldLabel(label: 'ملاحظات العنوان'),
+        _FieldLabel(label: lang.notes),
         SizedBox(height: spacing.xxs),
         _DialogTextField(
           controller: data.notesController,
-          hintText: 'أي ملاحظات إضافية...',
+          hintText: lang.addNotesHint,
           maxLines: 3,
         ),
       ],
@@ -697,7 +697,7 @@ class _CityDropdown extends StatelessWidget {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
-        hintText: 'اختر المدينة',
+        hintText: lang.city,
         filled: true,
         fillColor: theme.colorScheme.onSurface,
         contentPadding: EdgeInsets.symmetric(

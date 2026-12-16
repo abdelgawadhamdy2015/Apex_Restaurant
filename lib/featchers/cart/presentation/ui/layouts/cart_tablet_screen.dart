@@ -29,14 +29,14 @@ class TabletCartPanel extends StatelessWidget {
     if (state.errorMessage != null) {
       HelperMethods.showSnackBar(
         context: context,
-        message: state.errorMessage ?? 'An error occurred',
+        message: state.errorMessage ?? S.of(context).somethingWentWrong,
         isError: true,
       );
     }
     if (state.successMessage != null) {
       HelperMethods.showSnackBar(
         context: context,
-        message: state.successMessage ?? 'Saved successfully',
+        message: state.successMessage ?? S.of(context).savedSuccessfully,
         isError: false,
       );
     }

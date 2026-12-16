@@ -124,7 +124,7 @@ class _TabletReservationSearchFilterCardState
     if (fromDate != null && toDate != null && toDate.isBefore(fromDate)) {
       HelperMethods.showSnackBar(
         context: context,
-        message: 'End date cannot be before Start date.',
+        message: lang.dateWarning,
         isError: true,
       );
       return;
@@ -190,7 +190,7 @@ class _TabletReservationSearchFilterCardState
                 child: _buildDateField(
                   context,
                   controller: _fromDateController,
-                  hint: 'yyyy-mm-dd',
+                  hint: lang.dateFormatHint,
                   label: l10n.fromDate,
                   onTap: _pickFromDate,
                 ),

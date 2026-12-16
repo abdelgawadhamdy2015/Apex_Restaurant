@@ -300,7 +300,7 @@ class _TabletAddReservationBottomSheetState
                           label: lang.guestsCount,
                           field: _buildTextField(
                             controller: _seatsController,
-                            hint: 'مثال : 3',
+                            hint: lang.guestsCountHint,
                             keyboardType: TextInputType.number,
                           ),
                         ),
@@ -319,7 +319,7 @@ class _TabletAddReservationBottomSheetState
                           label: lang.date,
                           field: _buildDateField(
                             controller: _dateController,
-                            hint: 'mm/dd/yyyy',
+                            hint: lang.datePlaceholder,
                             icon: Icons.calendar_today_outlined,
                             onTap: _pickDate,
                           ),
@@ -351,7 +351,7 @@ class _TabletAddReservationBottomSheetState
                     label: lang.additionalNotes,
                     field: _buildTextField(
                       controller: _notesController,
-                      hint: 'اكتب تفاصيل العملية هنا ....',
+                      hint: lang.addNotesHint,
                       maxLines: 3,
                     ),
                   ),
@@ -495,7 +495,7 @@ class _TabletAddReservationBottomSheetState
             return _buildTextField(
               controller: textController,
               focusNode: focusNode,
-              hint: 'اكتب اسم العميل',
+              hint: lang.enterCustomerNameHint,
             );
           },
         );
@@ -508,7 +508,7 @@ class _TabletAddReservationBottomSheetState
       height: 48,
       child: DropdownButtonFormField<TableEntity>(
         initialValue: _selectedTable,
-        decoration: _inputDecoration(theme, 'اختر الطاولة'),
+        decoration: _inputDecoration(theme, lang.selectTableHint),
         items: widget.tables
             .map(
               (t) =>

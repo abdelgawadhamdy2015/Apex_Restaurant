@@ -143,7 +143,7 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
     final items = posState.currentMenuItems;
 
     if (items.isEmpty) {
-      return const Center(child: Text("No items found"));
+      return Center(child: Text(S.of(context).noResultsFound));
     }
 
     return CustomScrollView(

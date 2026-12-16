@@ -230,7 +230,7 @@ class _TabletItemCustomizationDialogState
                             )
                           else if (additives.isEmpty)
                             Text(
-                              'لا توجد إضافات متاحة',
+                              lang.noAddonsAvailable,
                               style: textTheme.bodyMedium,
                             )
                           else
@@ -359,10 +359,10 @@ class _TabletItemCustomizationDialogState
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    _isEditMode ? 'تعديل السلة' : 'أضف للسلة',
+                                    _isEditMode ? lang.edit : lang.addToCartWithPrice(previewTotal(additives).toStringAsFixed(2)),
                                   ),
                                   Text(
-                                    '${previewTotal(additives).toStringAsFixed(2)} ر.س',
+                                    '${previewTotal(additives).toStringAsFixed(2)} ${lang.currencySarShort}',
                                   ),
                                 ],
                               ),
@@ -443,7 +443,7 @@ class _TabletItemCustomizationDialogState
             const SizedBox(width: 8),
             Chip(
               avatar: const Icon(Icons.edit, size: 16),
-              label: const Text('تعديل'),
+              label: Text(lang.edit),
               backgroundColor: theme.colorScheme.primaryContainer,
             ),
           ],
