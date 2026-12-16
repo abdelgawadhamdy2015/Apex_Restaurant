@@ -725,75 +725,131 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     LoadCartDataEvent event,
     Emitter<CartState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true));
-    if (state.waiters.isNotEmpty &&
-        state.deliveryAgents.isNotEmpty &&
-        state.companiesList.isNotEmpty) {
-      emit(state.copyWith(isLoading: false));
+    final needsWaiters = state.waiters.isEmpty;
+    final needsDeliveryAgents = state.deliveryAgents.isEmpty;
+    final needsCompanies = state.companiesList.isEmpty;
+
+    if (!needsWaiters && !needsDeliveryAgents && !needsCompanies) {
+      emit(state.copyWith(clearCartDataError: true));
       return;
     }
-    final results = await Future.wait([
-      if (state.waiters.isEmpty) getWaitersUseCase(),
-      if (state.deliveryAgents.isEmpty) getDeliveryAgentsUseCase(),
-      if (state.companiesList.isEmpty) getAllDeliveryCompanyUseCase(),
-    ]);
-
-    List<WaiterModel> waitersList = [];
-    List<WaiterModel> agentsList = [];
-    List<DeliveryCompanyModel> companiesList = [];
-
-    results[0].when(
-      success: (data) => waitersList = (data.data as List<WaiterModel>),
-      failure: (_) {},
-    );
-
-    results[1].when(
-      success: (data) => agentsList = (data.data as List<WaiterModel>),
-      failure: (_) {},
-    );
-
-    results[2].when(
-      success: (data) =>
-          companiesList = (data.data as List<DeliveryCompanyModel>),
-      failure: (_) {},
-    );
-
-    // Preserve the current selection if it exists in the loaded list.
-    final selectedWaiter = waitersList
-        .where((e) => e.id == state.selectedWaiter?.id)
-        .firstOrNull;
-
-    final selectedAgent = agentsList
-        .where((e) => e.id == state.selectedDeliveryMan?.id)
-        .firstOrNull;
-
-    final selectedCompany = companiesList
-        .where((e) => e.id == state.selectedDeliveryCompany?.id)
-        .firstOrNull;
 
     emit(
       state.copyWith(
-        isLoading: false,
-        waiters: waitersList,
-        selectedWaiter:
-            selectedWaiter ??
-            (state.selectedWaiter == null && waitersList.isNotEmpty
-                ? waitersList.first
-                : state.selectedWaiter),
-        deliveryAgents: agentsList,
-        selectedDeliveryMan:
-            selectedAgent ??
-            (state.selectedDeliveryMan == null && agentsList.isNotEmpty
-                ? agentsList.first
-                : state.selectedDeliveryMan),
-        companiesList: companiesList,
-        selectedDeliveryCompany:
-            selectedCompany ??
-            (state.selectedDeliveryCompany == null && companiesList.isNotEmpty
-                ? companiesList.first
-                : state.selectedDeliveryCompany),
+        isLoading: true,
+        clearCartDataError: true,
       ),
     );
+
+    var waitersList = state.waiters;
+    var agentsList = state.deliveryAgents;
+    var companiesList = state.companiesList;
+    String? errorMessage;
+
+    try {
+      final results = await Future.wait<dynamic>([
+        if (needsWaiters) getWaitersUseCase(),
+        if (needsDeliveryAgents) getDeliveryAgentsUseCase(),
+        if (needsCompanies) getAllDeliveryCompanyUseCase(),
+      ]);
+
+      var resultIndex = 0;
+
+      if (needsWaiters) {
+        final result = results[resultIndex++];
+        result.when(
+          success: (data) {
+            if (data.result == 1) {
+              waitersList = data.data ?? [];
+            } else {
+              errorMessage ??= data.errorMessageAr ?? 'فشل في تحميل الموظفين';
+            }
+          },
+          failure: (error) {
+            errorMessage ??=
+                error.apiErrorModel.errorMessageAr ?? 'خطأ في تحميل الموظفين';
+          },
+        );
+      }
+
+      if (needsDeliveryAgents) {
+        final result = results[resultIndex++];
+        result.when(
+          success: (data) {
+            if (data.result == 1) {
+              agentsList = data.data ?? [];
+            } else {
+              errorMessage ??=
+                  data.errorMessageAr ?? 'فشل في تحميل مندوبي التوصيل';
+            }
+          },
+          failure: (error) {
+            errorMessage ??=
+                error.apiErrorModel.errorMessageAr ??
+                'خطأ في تحميل مندوبي التوصيل';
+          },
+        );
+      }
+
+      if (needsCompanies) {
+        final result = results[resultIndex++];
+        result.when(
+          success: (data) {
+            if (data.result == 1) {
+              companiesList = data.data ?? [];
+            } else {
+              errorMessage ??=
+                  data.errorMessageAr ?? 'فشل في تحميل شركات التوصيل';
+            }
+          },
+          failure: (error) {
+            errorMessage ??=
+                error.apiErrorModel.errorMessageAr ??
+                'خطأ في تحميل شركات التوصيل';
+          },
+        );
+      }
+
+      final selectedWaiter = waitersList
+          .where((item) => item.id == state.selectedWaiter?.id)
+          .firstOrNull;
+      final selectedAgent = agentsList
+          .where((item) => item.id == state.selectedDeliveryMan?.id)
+          .firstOrNull;
+      final selectedCompany = companiesList
+          .where((item) => item.id == state.selectedDeliveryCompany?.id)
+          .firstOrNull;
+
+      emit(
+        state.copyWith(
+          isLoading: false,
+          waiters: waitersList,
+          selectedWaiter: selectedWaiter ??
+              (state.selectedWaiter == null && waitersList.isNotEmpty
+                  ? waitersList.first
+                  : state.selectedWaiter),
+          deliveryAgents: agentsList,
+          selectedDeliveryMan: selectedAgent ??
+              (state.selectedDeliveryMan == null && agentsList.isNotEmpty
+                  ? agentsList.first
+                  : state.selectedDeliveryMan),
+          companiesList: companiesList,
+          selectedDeliveryCompany: selectedCompany ??
+              (state.selectedDeliveryCompany == null && companiesList.isNotEmpty
+                  ? companiesList.first
+                  : state.selectedDeliveryCompany),
+          cartDataErrorMessage: errorMessage,
+          clearCartDataError: errorMessage == null,
+        ),
+      );
+    } catch (error) {
+      emit(
+        state.copyWith(
+          isLoading: false,
+          cartDataErrorMessage: error.toString(),
+        ),
+      );
+    }
   }
 
   Future<void> _onLoadPersonData(
