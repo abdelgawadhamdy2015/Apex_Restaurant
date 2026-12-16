@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/cart_screen_args.dart';
@@ -166,19 +167,13 @@ class _TableCardState extends State<TableCard> {
       listenWhen: (previous, current) =>
           _waitingForRestore &&
           (current.status == TablesStatus.success ||
-              current.status == TablesStatus.failure),
+              current.restoreErrorInvoiceId != previous.restoreErrorInvoiceId),
       listener: (context, state) {
         if (state.status == TablesStatus.success &&
             state.restoredInvoiceModel != null) {
           _onTableStateChanged(context, state);
-        } else if (_waitingForRestore == false) {
+        } else if (state.restoreErrorInvoiceId == widget.table.bookingTableInvoiceId) {
           setState(() => _waitingForRestore = false);
-
-          HelperMethods.showSnackBar(
-            context: context,
-            message: state.errorMessage ?? "",
-            isError: true,
-          );
         }
       },
 
@@ -213,6 +208,25 @@ class _TableCardState extends State<TableCard> {
           ),
           child: Stack(
             children: [
+              if (context.select((TablesBloc bloc) => bloc.state.restoreErrorInvoiceId) == widget.table.bookingTableInvoiceId && widget.table.bookingTableInvoiceId != null)
+                Positioned.fill(
+                  child: Container(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.96),
+                    padding: EdgeInsets.all(spacing.xs),
+                    child: Center(
+                      child: RetryStateView(
+                        message: context.select((TablesBloc bloc) => bloc.state.restoreErrorMessage),
+                        onRetry: () {
+                          setState(() => _waitingForRestore = true);
+                          context.read<TablesBloc>().add(RestoreOrderEvent(
+                            invoiceId: widget.table.bookingTableInvoiceId!,
+                            canEdite: widget.table.canEdit ?? true,
+                          ));
+                        },
+                      ),
+                    ),
+                  ),
+                ),
               if (_waitingForRestore)
                 Positioned.fill(
                   child: Container(
