@@ -126,7 +126,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (state.status == MoreActionsStatus.failure) {
+        if (state.fetchError == MoreActionsFetchError.cashTransactions) {
           return RetryStateView(
             message: state.message,
             onRetry: _fetchTransactions,
