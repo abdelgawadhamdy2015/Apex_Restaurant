@@ -29,7 +29,7 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
       LoadPersonsData(
         request: GetClientsRequest(
           pageNumber: 1,
-          pageSize: 10,
+          pageSize: 1000,
           isSupplier: false,
         ),
       ),
@@ -68,7 +68,7 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
             padding: EdgeInsets.all(spacing.lg),
             child: Column(
               children: [
-                // Top Search & Add Customer Bar
+                // Search and add customer actions.
                 _buildTopHeaderBar(context, theme, spacing, lang),
                 SizedBox(height: spacing.md),
 
@@ -112,10 +112,14 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
                                 ),
                         ),
                         const Divider(height: 1),
-                        _buildPaginationFooter(
-                          theme,
-                          spacing,
-                          filteredPersons.length,
+                        Padding(
+                          padding: EdgeInsets.all(spacing.sm),
+                          child: Text(
+                            '${filteredPersons.length} ${lang.customers}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSecondary,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -300,8 +304,7 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
     final city =
         (person.personAddress?.isNotEmpty == true
                 ? person.personAddress!.first.city ?? ''
-                : '---')
-            .toLowerCase();
+                : '---');
 
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -347,31 +350,17 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
               ),
             ),
           ),
-          // Actions: Edit and Delete Buttons
+          // Customer editing is supported by the API; deletion is hidden until
+          // a delete-client endpoint/use case is available.
           SizedBox(
             width: 120,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildActionButton(
-                  icon: Icons.edit_outlined,
-                  color: const Color(0xFF0284C7),
-                  backgroundColor: const Color(0xFFE0F2FE),
-                  onPressed: () {
-                    // Navigate or open dialog to edit client
-                    AddCustomerDialog.show(context, selectedPerson: person);
-                  },
-                ),
-                SizedBox(width: spacing.xs),
-                _buildActionButton(
-                  icon: Icons.delete_outline,
-                  color: const Color(0xFFDC2626),
-                  backgroundColor: const Color(0xFFFEE2E2),
-                  onPressed: () {
-                    // Confirm and handle deletion
-                  },
-                ),
-              ],
+            child: Center(
+              child: _buildActionButton(
+                icon: Icons.edit_outlined,
+                color: const Color(0xFF0284C7),
+                backgroundColor: const Color(0xFFE0F2FE),
+                onPressed: () => AddCustomerDialog.show(context, selectedPerson: person),
+              ),
             ),
           ),
         ],
@@ -399,64 +388,4 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
     );
   }
 
-  // Footer Pagination Matching Layout
-  Widget _buildPaginationFooter(
-    ThemeData theme,
-    AppSpacing spacing,
-    int totalItems,
-  ) {
-    return Padding(
-      padding: EdgeInsets.all(spacing.sm),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              _buildPageButton('<', enabled: false, onPressed: () {}),
-              _buildPageButton('...', enabled: false, onPressed: () {}),
-              _buildPageButton('3', enabled: false, onPressed: () {}),
-              _buildPageButton('2', enabled: false, onPressed: () {}),
-              _buildPageButton('1', selected: true, onPressed: () {}),
-              _buildPageButton('>', enabled: false, onPressed: () {}),
-            ],
-          ),
-          Text(
-            'عرض 1 إلى $totalItems من $totalItems نتيجة',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPageButton(
-    String text, {
-    bool selected = false,
-    bool enabled = true,
-    required VoidCallback onPressed,
-  }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFF005DB9) : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: selected ? const Color(0xFF005DB9) : Colors.grey.shade300,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            color: selected ? Colors.white : Colors.black87,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-      ),
-    );
-  }
 }
