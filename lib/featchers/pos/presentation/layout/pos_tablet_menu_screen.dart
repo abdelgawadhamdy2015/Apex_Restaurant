@@ -68,46 +68,10 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
     });
   }
 
-  /// Loads the next page for whatever search key is currently active.
-  /// Throttled so it can be safely called from a scroll listener without
-  /// worrying about duplicate calls near the end of the list.
-  // void loadNextPage(CartState cartSate) {
-  //   final now = DateTime.now();
-  //   if (_lastLoadMoreAt != null &&
-  //       now.difference(_lastLoadMoreAt!) < _loadMoreThrottleDuration) {
-  //     return;
-  //   }
-  //   _lastLoadMoreAt = now;
-
-  //   _currentPage += 1;
-  //   _fetchItems(
-  //     page: _currentPage,
-  //     searchKey: _currentSearchKey,
-  //     cartState: cartSate,
-  //   );
-  // }
-
-  // void _fetchItems({
-  //   required int page,
-  //   required String searchKey,
-  //   CartState? cartState,
-  // }) {
-  //   context.read<PosBloc>().add(
-  //     LoadItemsEvent(
-  //       GetItemsRequest(
-  //         pageNumber: page,
-  //         pageSize: _pageSize,
-  //         searchKey: searchKey.isEmpty ? null : searchKey,
-  //         companyId: cartState?.selectedDeliveryCompany?.id,
-  //       ),
-  //     ),
-  //   );
-  // }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final homeState = context.read<HomeBloc>().state;
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -133,13 +97,11 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
       ),
       body: BlocBuilder<PosBloc, PosState>(
         builder: (context, state) {
-          return Directionality(
-            textDirection: TextDirection.rtl,
-            child: Row(
+          return Row(
               children: [
                 Expanded(
                   flex: 1,
-                  child: _buildSideNavigationRail(theme, isDark, state),
+                  child: _buildSideNavigationRail(theme, state),
                 ),
                 VerticalDivider(
                   width: 1,
@@ -181,8 +143,7 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
                   ),
                 ),
               ],
-            ),
-          );
+            );
         },
       ),
     );
@@ -190,7 +151,6 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
 
   Widget _buildSideNavigationRail(
     ThemeData theme,
-    bool isDark,
     PosState posState,
   ) {
     final lang = S.of(context);
@@ -284,5 +244,4 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
       ),
     );
   }
-
 }
