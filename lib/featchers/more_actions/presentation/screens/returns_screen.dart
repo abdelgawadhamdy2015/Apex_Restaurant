@@ -37,8 +37,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   int? _expandedIndex = -1;
   PersistentBottomSheetController? _returnBottomSheetController;
   DateTime? selectedInvoiceDate;
-  GetAllPosInvoiceRequest? _lastInvoiceRequest;
-
   void _fetchInvoices() {
     final request = GetAllPosInvoiceRequest(
       pageNumber: 1,
@@ -49,7 +47,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       invoiceDate: selectedInvoiceDate,
       invoiceType: context.read<MoreActionsBloc>().state.invoiceType,
     );
-    _lastInvoiceRequest = request;
     context.read<MoreActionsBloc>().add(
       FetchAllInvoicesEvent(request: request),
     );
