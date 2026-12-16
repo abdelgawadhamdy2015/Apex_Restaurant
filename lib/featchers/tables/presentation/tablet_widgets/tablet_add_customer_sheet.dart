@@ -6,6 +6,7 @@ import '../../../../core/helpers/helper_methods.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/reservation_requests.dart';
+import '../../data/models/get_reservations_request.dart';
 import '../../domain/entities/table_entity.dart';
 import '../bloc/tables_bloc.dart';
 import '../bloc/tables_event.dart';
@@ -55,6 +56,7 @@ class _TabletAddReservationBottomSheetState
     extends State<TabletAddReservationBottomSheet> {
   final _customerNameController = TextEditingController();
   final _seatsController = TextEditingController();
+  final _periodController = TextEditingController(text: '60');
   final _notesController = TextEditingController();
   final _dateController = TextEditingController();
   final _timeController = TextEditingController();
@@ -76,6 +78,7 @@ class _TabletAddReservationBottomSheetState
   void dispose() {
     _customerNameController.dispose();
     _seatsController.dispose();
+    _periodController.dispose();
     _notesController.dispose();
     _dateController.dispose();
     _timeController.dispose();
@@ -113,6 +116,24 @@ class _TabletAddReservationBottomSheetState
   }
 
   void _submit(S lang) {
+    if (_selectedPerson == null) {
+      HelperMethods.showSnackBar(context: context, message: lang.pleaseSelectValidCustomer, isError: true);
+      return;
+    }
+    if (_selectedTable == null) {
+      HelperMethods.showSnackBar(context: context, message: lang.selectTableHint, isError: true);
+      return;
+    }
+    final seatsCount = int.tryParse(_seatsController.text);
+    if (seatsCount == null || seatsCount <= 0) {
+      HelperMethods.showSnackBar(context: context, message: lang.guestsCountError, isError: true);
+      return;
+    }
+    final period = int.tryParse(_periodController.text);
+    if (period == null || period <= 0) {
+      HelperMethods.showSnackBar(context: context, message: lang.reservationPeriodError, isError: true);
+      return;
+    }
     if (_selectedDate == null || _selectedTime == null) {
       HelperMethods.showSnackBar(
         context: context,
@@ -130,12 +151,18 @@ class _TabletAddReservationBottomSheetState
       _selectedTime!.minute,
     );
 
+    if (reservationDateTime.isBefore(DateTime.now())) {
+      HelperMethods.showSnackBar(context: context, message: lang.reservationDateTimeMustBeFuture, isError: true);
+      return;
+    }
+
     final newReservation = ReserveFoodTableRequest(
-      foodTablesId: _selectedTable?.id,
-      customerId: _selectedPerson?.id,
+      foodTablesId: _selectedTable!.id,
+      customerId: _selectedPerson!.id,
       reservationDate: reservationDateTime.toIso8601String(),
-      seatsCount: int.tryParse(_seatsController.text) ?? 1,
-      reservationPeriod: 60,
+      seatsCount: seatsCount,
+      reservationPeriod: period,
+      notes: _notesController.text.trim(),
     );
 
     context.read<TablesBloc>().add(AddReservationEvent(newReservation));
@@ -152,12 +179,15 @@ class _TabletAddReservationBottomSheetState
           previous.status != current.status ||
           previous.errorMessage != current.errorMessage,
       listener: (context, state) {
-        if (state.status == TablesStatus.success) {
+        if (state.status == TablesStatus.reservationSuccess) {
           Navigator.pop(context);
           HelperMethods.showSnackBar(
             context: context,
             message: lang.reservationSuccess,
             isError: false,
+          );
+          context.read<TablesBloc>().add(
+            const FetchReservationsEvent(GetReservationRequest(pageNumber: 1, pageSize: 20)),
           );
         } else if (state.status == TablesStatus.failure) {
           HelperMethods.showSnackBar(
@@ -237,9 +267,22 @@ class _TabletAddReservationBottomSheetState
                   ),
                   SizedBox(height: spacing.md),
 
-                  // Seats Count & Table Dropdown Row
+                  // Reservation Period, Seats Count & Table Dropdown Row
                   Row(
                     children: [
+                      Expanded(
+                        child: _labeledField(
+                          theme: theme,
+                          spacing: spacing,
+                          label: lang.reservationPeriod,
+                          field: _buildTextField(
+                            controller: _periodController,
+                            hint: lang.selectReservationPeriod,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: spacing.md),
                       Expanded(
                         child: _labeledField(
                           theme: theme,
@@ -444,6 +487,10 @@ class _TabletAddReservationBottomSheetState
           fieldViewBuilder: (context, textController, focusNode, _) {
             textController.addListener(() {
               _customerNameController.text = textController.text;
+              if (_selectedPerson != null &&
+                  _selectedPerson!.arabicName != textController.text) {
+                _selectedPerson = null;
+              }
             });
             return _buildTextField(
               controller: textController,
