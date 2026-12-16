@@ -94,7 +94,9 @@ class _HeldOrderExpandableCardState extends State<HeldOrderExpandableCard> {
                           children: [
                             Text(
                               invoiceDate != null
-                                  ? ' ${invoiceDate.hour}:${invoiceDate.minute.toString().padLeft(2, '0')}  ص'
+                                  ? MaterialLocalizations.of(context).formatTimeOfDay(
+                                      TimeOfDay.fromDateTime(invoiceDate),
+                                    )
                                   : '',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSecondary,
