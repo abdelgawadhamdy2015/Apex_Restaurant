@@ -118,7 +118,15 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                             },
                           ),
                         ] else ...[
-                          // 2-Column Responsive Grid View for Pending/Held Orders
+                          _HeldOrdersSummaryCard(
+                            count: state.pindingInvoices.length,
+                            total: state.pindingInvoices.fold(
+                              0.0,
+                              (sum, order) => sum + (order.invoiceTotal ?? 0.0),
+                            ),
+                          ),
+                          SizedBox(height: spacing.md),
+                          // Responsive Grid View for Pending/Held Orders
                           LayoutBuilder(
                             builder: (context, constraints) {
                               final crossAxisCount = constraints.maxWidth > 900
@@ -164,6 +172,54 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _HeldOrdersSummaryCard extends StatelessWidget {
+  const _HeldOrdersSummaryCard({
+    required this.count,
+    required this.total,
+  });
+
+  final int count;
+  final double total;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = S.of(context);
+    final theme = Theme.of(context);
+    final spacing = context.spacing;
+    final colorScheme = theme.colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(spacing.md),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(spacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.receipt_long_outlined, color: colorScheme.primary),
+          SizedBox(width: spacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(lang.totalHeldOrders, style: theme.textTheme.bodyMedium),
+                Text(lang.ordersCount(count), style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          Text(
+            lang.priceWithCurrency(total.toStringAsFixed(2)),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
