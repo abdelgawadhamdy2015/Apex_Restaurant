@@ -139,7 +139,10 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                           ),
                           SizedBox(height: spacing.md),
                           // Responsive Grid View for Pending/Held Orders
-                          if (state.hasFetchError)
+                          if (state.status == OrdersStatus.loading &&
+                              state.pindingInvoices.isEmpty)
+                            const Center(child: CircularProgressIndicator())
+                          else if (state.hasFetchError)
                             RetryStateView(
                               message: state.errorMessage,
                               onRetry: () => context.read<OrdersBloc>().add(
