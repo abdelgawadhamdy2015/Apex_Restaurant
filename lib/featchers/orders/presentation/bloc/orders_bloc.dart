@@ -438,6 +438,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       state.copyWith(
         status: OrdersStatus.invoiceReportLoading,
         isLoading: true,
+        clearInvoiceReportError: true,
       ),
     );
     try {
@@ -450,6 +451,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 status: OrdersStatus.invoiceReportSuccess,
                 invoiceReport: data,
                 isLoading: false,
+                clearInvoiceReportError: true,
               ),
             );
           } else {
@@ -457,6 +459,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               state.copyWith(
                 status: OrdersStatus.invoiceReportFailure,
                 errorMessage: data?.errorMessageAr ?? 'فشل استرجاع التقرير',
+                invoiceReportErrorId: event.request.invoiceId,
+                invoiceReportErrorMessage: data?.errorMessageAr ?? 'فشل استرجاع التقرير',
                 isLoading: false,
               ),
             );
@@ -468,6 +472,9 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               status: OrdersStatus.invoiceReportFailure,
               errorMessage:
                   err.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم',
+              invoiceReportErrorId: event.request.invoiceId,
+              invoiceReportErrorMessage:
+                  err.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم',
               isLoading: false,
             ),
           );
@@ -478,6 +485,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         state.copyWith(
           status: OrdersStatus.invoiceReportFailure,
           errorMessage: 'حدث خطأ غير متوقع أثناء استرجاع التقرير',
+          invoiceReportErrorId: event.request.invoiceId,
+          invoiceReportErrorMessage: 'حدث خطأ غير متوقع أثناء استرجاع التقرير',
           isLoading: false,
         ),
       );
