@@ -86,6 +86,19 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                 return Column(
                   children: [
                     const SizedBox(height: 12),
+                    if (posState.fetchError == PosFetchError.settings ||
+                        posState.fetchError == PosFetchError.foodAdditives)
+                      RetryStateView(
+                        message: posState.errorMessage,
+                        onRetry: () {
+                          final bloc = context.read<PosBloc>();
+                          if (posState.fetchError == PosFetchError.settings) {
+                            bloc.add(LoadSettingsEvent());
+                          } else {
+                            bloc.add(const LoadFoodAdditivesEvent());
+                          }
+                        },
+                      ),
                     PosCategoriesBar(
                       categories: posState.categories,
                       selectedCategoryId: posState.selectedCategory?.id,
