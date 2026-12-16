@@ -128,6 +128,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               isLoading: false,
               status: OrdersStatus.failure,
+              hasFetchError: true,
             ),
           );
         },
@@ -259,6 +260,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 errorMessage: data.errorMessageAr,
                 isLoading: false,
                 status: OrdersStatus.failure,
+                hasFetchError: true,
               ),
             );
           }
@@ -280,6 +282,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           errorMessage: e.toString(),
           isLoading: false,
           status: OrdersStatus.failure,
+          hasFetchError: true,
         ),
       );
     }
@@ -320,6 +323,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               state.copyWith(
                 isLoadingMorePinding: false,
                 errorMessage: data.errorMessageAr,
+                hasFetchError: true,
               ),
             );
           }
@@ -329,6 +333,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
             state.copyWith(
               isLoadingMorePinding: false,
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
+              hasFetchError: true,
             ),
           );
         },
@@ -338,6 +343,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         state.copyWith(
           isLoadingMorePinding: false,
           errorMessage: e.toString(),
+          hasFetchError: true,
         ),
       );
     }
