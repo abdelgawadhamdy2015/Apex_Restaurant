@@ -228,7 +228,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                 return const Center(child: CircularProgressIndicator());
               }
 
-              if (state.status == MoreActionsStatus.failure) {
+              if (state.fetchError == MoreActionsFetchError.cashTransactions) {
                 return RetryStateView(
                   message: state.message,
                   onRetry: _fetchTransactions,
