@@ -116,7 +116,8 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                           posState.status == PosStatus.loading &&
                               posState.currentMenuItems.isEmpty
                           ? const Center(child: CircularProgressIndicator())
-                          : posState.status == PosStatus.error &&
+                          : (posState.fetchError == PosFetchError.menuItems ||
+                                  posState.fetchError == PosFetchError.categories) &&
                                 posState.currentMenuItems.isEmpty
                           ? RetryStateView(
                               message: posState.errorMessage,
