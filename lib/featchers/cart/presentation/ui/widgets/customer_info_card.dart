@@ -1,4 +1,7 @@
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
+import '../../../../../core/shared/widgets/retry_state_view.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/helpers/extensions.dart';
@@ -32,6 +35,22 @@ class CustomerInfoCard extends StatelessWidget {
     final phones = selectedPerson?.personPhones;
     final cartState = context.read<CartBloc>().state;
     final canEdit = cartState.canEditInvoice;
+
+    if (persons.isEmpty && cartState.isLoadingPersons) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: LinearProgressIndicator(),
+      );
+    }
+
+    if (persons.isEmpty && cartState.personsErrorMessage != null) {
+      return RetryStateView(
+        message: cartState.personsErrorMessage,
+        onRetry: () => context.read<CartBloc>().add(
+          LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+        ),
+      );
+    }
 
     return Container(
       padding: EdgeInsets.all(spacing.sm),
