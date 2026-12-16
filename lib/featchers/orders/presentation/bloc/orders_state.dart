@@ -43,6 +43,8 @@ class OrdersState {
   /// Set while a specific held order's restore call is in flight —
   /// lets the card for that exact invoice show a spinner / disable itself.
   final int? restoringInvoiceId;
+  final int? restoreErrorInvoiceId;
+  final String? restoreErrorMessage;
 
   /// Populated once a restore call succeeds. The listener (screen level)
   /// consumes this once, pushes it into CartBloc + navigates, then clears it.
@@ -74,6 +76,8 @@ class OrdersState {
     this.hasFetchError = false,
     this.hasPaginationError = false,
     this.restoringInvoiceId,
+    this.restoreErrorInvoiceId,
+    this.restoreErrorMessage,
     this.restoredInvoice,
     this.canEdite = false,
     this.previousOrdersPage = 1,
@@ -106,6 +110,9 @@ class OrdersState {
     bool? hasFetchError,
     bool? hasPaginationError,
     int? restoringInvoiceId,
+    int? restoreErrorInvoiceId,
+    String? restoreErrorMessage,
+    bool clearRestoreError = false,
     RestoredInvoiceModel? restoredInvoice,
     bool clearRestoringId = false,
     bool clearRestoredInvoice = false,
@@ -139,6 +146,12 @@ class OrdersState {
       restoringInvoiceId: clearRestoringId
           ? null
           : (restoringInvoiceId ?? this.restoringInvoiceId),
+      restoreErrorInvoiceId: clearRestoreError
+          ? null
+          : (restoreErrorInvoiceId ?? this.restoreErrorInvoiceId),
+      restoreErrorMessage: clearRestoreError
+          ? null
+          : (restoreErrorMessage ?? this.restoreErrorMessage),
       restoredInvoice: clearRestoredInvoice
           ? null
           : (restoredInvoice ?? this.restoredInvoice),
