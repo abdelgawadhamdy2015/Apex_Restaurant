@@ -92,6 +92,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         previousOrdersHasMore: true,
         clearErrorMessage: true,
         hasFetchError: false,
+        hasPaginationError: false,
       ),
     );
     try {
@@ -109,6 +110,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 previousOrdersHasMore: items.length >= kOrdersPageSize,
                 clearErrorMessage: true,
                 hasFetchError: false,
+        hasPaginationError: false,
               ),
             );
           } else {
@@ -118,6 +120,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoading: false,
                 status: OrdersStatus.failure,
                 hasFetchError: true,
+                hasPaginationError: false,
               ),
             );
           }
@@ -129,6 +132,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               isLoading: false,
               status: OrdersStatus.failure,
               hasFetchError: true,
+                hasPaginationError: false,
             ),
           );
         },
@@ -141,6 +145,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           isLoading: false,
           status: OrdersStatus.failure,
           hasFetchError: true,
+                hasPaginationError: false,
         ),
       );
     }
@@ -237,6 +242,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         pindingInvoicesHasMore: true,
         clearErrorMessage: true,
         hasFetchError: false,
+        hasPaginationError: false,
       ),
     );
     try {
@@ -254,6 +260,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 pindingInvoicesHasMore: items.length >= kOrdersPageSize,
                 clearErrorMessage: true,
                 hasFetchError: false,
+        hasPaginationError: false,
               ),
             );
           } else {
@@ -263,6 +270,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoading: false,
                 status: OrdersStatus.failure,
                 hasFetchError: true,
+                hasPaginationError: false,
               ),
             );
           }
@@ -285,6 +293,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           isLoading: false,
           status: OrdersStatus.failure,
           hasFetchError: true,
+                hasPaginationError: false,
         ),
       );
     }
