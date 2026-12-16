@@ -122,7 +122,7 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                           ),
                           if (state.errorMessage != null &&
                               state.previousOrders.isNotEmpty &&
-                              state.status != OrdersStatus.failure)
+                              !state.hasFetchError)
                             RetryStateView(
                               message: state.errorMessage,
                               onRetry: () => context.read<OrdersBloc>().add(
@@ -139,7 +139,7 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                           ),
                           SizedBox(height: spacing.md),
                           // Responsive Grid View for Pending/Held Orders
-                          if (state.status == OrdersStatus.failure)
+                          if (state.hasFetchError)
                             RetryStateView(
                               message: state.errorMessage,
                               onRetry: () => context.read<OrdersBloc>().add(
@@ -187,7 +187,7 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                             ),
                           if (state.errorMessage != null &&
                               state.pindingInvoices.isNotEmpty &&
-                              state.status != OrdersStatus.failure)
+                              !state.hasFetchError)
                             RetryStateView(
                               message: state.errorMessage,
                               onRetry: () => context.read<OrdersBloc>().add(
