@@ -75,7 +75,6 @@ class TabletPaymentDialog extends StatelessWidget {
               message: lang.invoiceReturnedSuccessfully,
               isError: false,
             );
-            context.read<CartBloc>().add(ClearCartEvent());
             context.read<PaymentBloc>().add(ClearPaymentEvent());
             context.pop();
             onPartialReturnSuccess?.call();
