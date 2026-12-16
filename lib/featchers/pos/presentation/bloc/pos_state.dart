@@ -14,6 +14,8 @@ import '../../domain/entities/order_item.dart';
 import '../../../tables/data/models/table_model.dart';
 import 'package:equatable/equatable.dart';
 
+enum PosFetchError { session, settings, categories, foodAdditives, menuItems }
+
 enum PosStatus {
   initial,
   loading,
@@ -29,6 +31,7 @@ enum PosStatus {
 
 class PosState extends Equatable implements ErrorableState {
   final PosStatus status;
+  final PosFetchError? fetchError;
   final SettingsModel? settings;
   final UserSettingModel? userSettingModel;
   @override
@@ -66,6 +69,7 @@ class PosState extends Equatable implements ErrorableState {
   final int? currentSessionId;
   const PosState({
     this.status = PosStatus.initial,
+    this.fetchError,
     this.apiResponse,
     this.categories = const [],
     this.deliveryCompanies = const [],
@@ -104,6 +108,8 @@ class PosState extends Equatable implements ErrorableState {
     UserSettingModel? userSettingModel,
     BaseResponse? apiResponse,
     PosStatus? status,
+    PosFetchError? fetchError,
+    bool clearFetchError = false,
     List<FloorModel>? floors,
     List<TableModel>? tables,
     List<AdditiveModel>? additives,
@@ -133,6 +139,7 @@ class PosState extends Equatable implements ErrorableState {
       userSettingModel: userSettingModel ?? this.userSettingModel,
       apiResponse: apiResponse ?? this.apiResponse,
       status: status ?? this.status,
+      fetchError: clearFetchError ? null : fetchError ?? this.fetchError,
       categories: categories ?? this.categories,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       deliveryCompanies: deliveryCompanies ?? this.deliveryCompanies,
@@ -166,6 +173,7 @@ class PosState extends Equatable implements ErrorableState {
     userSettingModel,
     apiResponse,
     status,
+    fetchError,
     categories,
     selectedCategory,
     deliveryCompanies,
