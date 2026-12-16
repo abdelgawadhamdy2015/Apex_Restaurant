@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apex_restaurant/core/helpers/extensions.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
+import 'package:apex_restaurant/core/shared/widgets/change_language_dialog.dart';
 import 'package:apex_restaurant/core/themes/app_colors.dart';
 import 'package:apex_restaurant/featchers/home/presentation/bloc/home_bloc.dart';
 import 'package:apex_restaurant/featchers/orders/presentation/pages/tablet_orders_screen.dart';
@@ -36,6 +37,7 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
 
   Timer? _searchDebounce;
   String _currentSearchKey = '';
+  final Map<int, Widget> _tabCache = {};
 
   @override
   void initState() {
@@ -113,6 +115,15 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
         automaticallyImplyLeading: false,
         title: TabletPosTopHeader(
           onSearchChanged: _onSearchChanged,
+          onLanguagePressed: () {
+            showDialog<void>(
+              context: context,
+              builder: (_) => ChangeLanguageDialog(
+                currentLocale: Localizations.localeOf(context),
+                changeLanguage: widget.changeLanguage,
+              ),
+            );
+          },
           branchName: homeState.selectedEmployeeBranch?.arabicName ?? "",
           userRole: homeState.userDataModel?.employees?.arabicName ?? "",
           onSettingsPressed: () {
@@ -137,19 +148,36 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
                 ),
                 Expanded(
                   flex: 9,
-                  child: IndexedStack(
-                    index: state.selectedNavIndex.index,
-                    children: [
-                      PosTabletMenuTab(),
-                      OrdersTabletScreen(),
-                      CustomersTabletView(),
-                      TablesTabletScreen(
-                        inCartScreen: false,
-                        personList: context.read<CartBloc>().state.persons,
-                      ),
-                      SizedBox.shrink(),
-                      TabletMoreOptions(),
-                    ],
+                  child: Builder(
+                    builder: (context) {
+                      final selectedIndex = state.selectedNavIndex.index;
+                      _tabCache.putIfAbsent(selectedIndex, () {
+                        switch (selectedIndex) {
+                          case 0:
+                            return const PosTabletMenuTab();
+                          case 1:
+                            return const OrdersTabletScreen();
+                          case 2:
+                            return const CustomersTabletView();
+                          case 3:
+                            return TablesTabletScreen(
+                              inCartScreen: false,
+                              personList: context.read<CartBloc>().state.persons,
+                            );
+                          case 5:
+                            return const TabletMoreOptions();
+                          default:
+                            return const SizedBox.shrink();
+                        }
+                      });
+                      return IndexedStack(
+                        index: selectedIndex,
+                        children: List.generate(
+                          6,
+                          (index) => _tabCache[index] ?? const SizedBox.shrink(),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

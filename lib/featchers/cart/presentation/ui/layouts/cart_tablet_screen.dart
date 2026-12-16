@@ -20,6 +20,7 @@ import '../widgets/order_type_selector.dart';
 import '../widgets/takeaway_section.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../generated/l10n.dart';
 
 class TabletCartPanel extends StatelessWidget {
   const TabletCartPanel({super.key});
@@ -112,6 +113,13 @@ class _PosTabletCartContent extends StatelessWidget {
     final selectedPerson =
         state.selectedPerson ??
         (state.persons.isNotEmpty ? state.persons.first : null);
+    final saveButtonDisabled =
+        !state.canEditInvoice ||
+        state.status == CartStatus.saveDineInInvoiceSuccess ||
+        state.items.isEmpty ||
+        state.selectedOrderType != CartOrderType.DINE_IN;
+    final lang = S.of(context);
+
     return Column(
       children: [
         if (state.isCalculating) const LinearProgressIndicator(minHeight: 2),
@@ -156,6 +164,22 @@ class _PosTabletCartContent extends StatelessWidget {
             ),
           ),
         ),
+        if (!saveButtonDisabled)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: spacing.md, vertical: spacing.xs),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => context.read<CartBloc>().add(
+                  SaveTableOrderEvent(
+                    request: state.toSaveRestaurantPosInvoiceRequest(true),
+                  ),
+                ),
+                icon: const Icon(Icons.save_outlined),
+                label: Text(lang.save),
+              ),
+            ),
+          ),
         if (state.canEditInvoice || state.isReturn) BottomActionBar(),
       ],
     );

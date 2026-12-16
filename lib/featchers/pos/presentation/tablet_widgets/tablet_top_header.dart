@@ -11,6 +11,7 @@ class TabletPosTopHeader extends StatelessWidget
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onSettingsPressed;
+  final VoidCallback? onLanguagePressed;
 
   const TabletPosTopHeader({
     super.key,
@@ -19,6 +20,7 @@ class TabletPosTopHeader extends StatelessWidget
     this.searchController,
     this.onSearchChanged,
     this.onSettingsPressed,
+    this.onLanguagePressed,
   });
 
   @override
@@ -95,6 +97,12 @@ class TabletPosTopHeader extends StatelessWidget
           SizedBox(width: spacing.md),
 
           // Action Buttons: Settings & Notifications
+          IconButton(
+            onPressed: onLanguagePressed,
+            tooltip: lang.language,
+            icon: Icon(Icons.language, color: colorScheme.onPrimary, size: context.iconSizes.md),
+            splashRadius: spacing.radiusLg,
+          ),
           IconButton(
             onPressed: onSettingsPressed,
             icon: Icon(

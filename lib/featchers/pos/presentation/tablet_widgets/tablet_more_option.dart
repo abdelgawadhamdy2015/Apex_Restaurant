@@ -97,7 +97,7 @@ class _TabletMoreOptionsState extends State<TabletMoreOptions> {
       case _MoreOptionsView.returns:
         return const Expanded(child: ReturnsScreen());
       case _MoreOptionsView.closeCustody:
-        return const Expanded(child: DailyCloseScreen());
+        return Expanded(child: DailyCloseScreen(onSuccess: _backToGrid));
       case _MoreOptionsView.cashierCustody:
         return Expanded(
           child: CashierCustodyScreen(

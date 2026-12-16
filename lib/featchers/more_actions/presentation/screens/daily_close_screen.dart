@@ -21,7 +21,9 @@ import '../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DailyCloseScreen extends StatefulWidget {
-  const DailyCloseScreen({super.key});
+  const DailyCloseScreen({super.key, this.onSuccess});
+
+  final VoidCallback? onSuccess;
 
   @override
   State<DailyCloseScreen> createState() => _DailyCloseScreenState();
@@ -207,6 +209,7 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
           context.read<PosBloc>().add(
             SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
           );
+          widget.onSuccess?.call();
         }
 
         if (state.status == MoreActionsStatus.failure) {
