@@ -3,6 +3,7 @@ import '../../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../../core/helpers/helper_methods.dart';
 import '../../../../../core/helpers/restaurant_constants.dart';
 import '../../../data/enums/cart_enum.dart';
+import '../../../data/models/get_client_request.dart';
 import '../../bloc/cart_bloc.dart';
 import '../../bloc/cart_event.dart';
 import '../../bloc/cart_state.dart';
@@ -77,6 +78,23 @@ class TabletCartPanel extends StatelessWidget {
                 final lang = S.of(context);
                 return Column(
                   children: [
+                    if (state.cartDataErrorMessage != null)
+                      RetryStateView(
+                        message: state.cartDataErrorMessage,
+                        onRetry: () => context.read<CartBloc>().add(
+                          LoadCartDataEvent(),
+                        ),
+                      ),
+                    if (state.personsErrorMessage != null &&
+                        state.persons.isEmpty)
+                      RetryStateView(
+                        message: state.personsErrorMessage,
+                        onRetry: () => context.read<CartBloc>().add(
+                          LoadPersonsData(
+                            request: GetClientsRequest(isSupplier: false),
+                          ),
+                        ),
+                      ),
                     Expanded(
                       child: state.status == CartStatus.loading
                           ? const Center(child: CircularProgressIndicator())
@@ -167,13 +185,6 @@ class _PosTabletCartContent extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (state.cartDataErrorMessage != null)
-                  RetryStateView(
-                    message: state.cartDataErrorMessage,
-                    onRetry: () => context.read<CartBloc>().add(
-                      LoadCartDataEvent(),
-                    ),
-                  ),
                 const HeaderInfoCard(),
                 SizedBox(height: spacing.sm),
                 const OrderTypeSelector(),
