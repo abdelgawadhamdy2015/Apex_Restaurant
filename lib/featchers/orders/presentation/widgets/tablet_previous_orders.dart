@@ -25,6 +25,7 @@ class PreviousOrdersTabletView extends StatefulWidget {
 
 class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
   int? _waitingForReportInvoiceId;
+  PreviousInvoiceModel? _waitingForReportOrder;
 
   void _showPrintDialog(BuildContext context, PreviousInvoiceModel order) {
     final orderState = context.read<OrdersBloc>().state;
@@ -36,7 +37,10 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
       receiptFileName: 'Receipt_${order.invoiceCode}.pdf',
       onPrintKitchen: order.posType == CartOrderType.DINE_IN.apiValue
           ? () {
-              setState(() => _waitingForReportInvoiceId = order.invoiceId);
+              setState(() {
+                _waitingForReportInvoiceId = order.invoiceId;
+                _waitingForReportOrder = order;
+              });
               context.read<OrdersBloc>().add(
                 PrintKitchenReportEvent(
                   request: PrintKitchenRequest(invoiceId: order.invoiceId ?? 0),
@@ -92,13 +96,11 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
               current.status == OrdersStatus.printKitchenFailure),
       listener: (context, state) {
         final invoiceId = _waitingForReportInvoiceId;
+        final waitingOrder = _waitingForReportOrder;
         _waitingForReportInvoiceId = null;
-        if (state.status == OrdersStatus.invoiceReportSuccess && invoiceId != null) {
-          final order = state.previousOrders.firstWhere(
-            (item) => item.invoiceId == invoiceId,
-            orElse: () => PreviousInvoiceModel(invoiceId: invoiceId),
-          );
-          _showPrintDialog(context, order);
+        _waitingForReportOrder = null;
+        if (state.status == OrdersStatus.invoiceReportSuccess && waitingOrder != null) {
+          _showPrintDialog(context, waitingOrder);
         } else if (state.status == OrdersStatus.invoiceReportFailure ||
             state.status == OrdersStatus.printKitchenFailure) {
           HelperMethods.showSnackBar(
@@ -413,7 +415,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                   backgroundColor: theme.colorScheme.primary.withValues(
                     alpha: 0.12,
                   ),
-                  onPressed: () {
+                  onPressed: _waitingForReportInvoiceId != null ? null : () {
                     context.read<OrdersBloc>().add(
                       RestoreOrderEvent(
                         invoiceId: order.invoiceId ?? 0,
@@ -427,10 +429,13 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                   icon: Icons.print_outlined,
                   color: const Color(0xFFD97706),
                   backgroundColor: const Color(0xFFFEF3C7),
-                  onPressed: _waitingForReportInvoiceId == order.invoiceId
+                  onPressed: _waitingForReportInvoiceId != null
                       ? null
                       : () {
-                          setState(() => _waitingForReportInvoiceId = order.invoiceId);
+                          setState(() {
+                            _waitingForReportInvoiceId = order.invoiceId;
+                            _waitingForReportOrder = order;
+                          });
                           context.read<OrdersBloc>().add(
                             GetInvoiceReportEvent(
                               request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),

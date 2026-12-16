@@ -11,8 +11,6 @@ class TabletPosTopHeader extends StatelessWidget
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onSettingsPressed;
-  final VoidCallback? onNotificationsPressed;
-  final bool hasNotificationDot;
 
   const TabletPosTopHeader({
     super.key,
@@ -21,8 +19,6 @@ class TabletPosTopHeader extends StatelessWidget
     this.searchController,
     this.onSearchChanged,
     this.onSettingsPressed,
-    this.onNotificationsPressed,
-    this.hasNotificationDot = true,
   });
 
   @override
@@ -107,34 +103,6 @@ class TabletPosTopHeader extends StatelessWidget
               size: context.iconSizes.md,
             ),
             splashRadius: spacing.radiusLg,
-          ),
-          SizedBox(width: spacing.xs),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                onPressed: onNotificationsPressed,
-                icon: Icon(
-                  Icons.notifications_none_outlined,
-                  color: colorScheme.onPrimary,
-                  size: context.iconSizes.md,
-                ),
-                splashRadius: spacing.radiusLg,
-              ),
-              if (hasNotificationDot)
-                Positioned(
-                  top: spacing.xs,
-                  right: spacing.xs,
-                  child: Container(
-                    width: spacing.xs,
-                    height: spacing.xs,
-                    decoration: BoxDecoration(
-                      color: colorScheme.error,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
           ),
           SizedBox(width: spacing.md),
 
