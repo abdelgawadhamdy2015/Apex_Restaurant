@@ -545,8 +545,10 @@ class _TabletAddReservationBottomSheetState
     final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
         ? context.watch<TablesBloc>().state.tables
         : widget.tables;
+    TableEntity? selectedValue;
     if (_selectedTable != null) {
       final selectedIndex = tables.indexWhere((table) => table.id == _selectedTable!.id);
+      if (selectedIndex >= 0) selectedValue = tables[selectedIndex];
       if (selectedIndex >= 0 && !identical(_selectedTable, tables[selectedIndex])) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _selectedTable = tables[selectedIndex]);
@@ -556,7 +558,7 @@ class _TabletAddReservationBottomSheetState
     return SizedBox(
       height: 48,
       child: DropdownButtonFormField<TableEntity>(
-        initialValue: _selectedTable,
+        initialValue: selectedValue,
         decoration: _inputDecoration(theme, lang.selectTableHint),
         items: tables
             .map((table) => DropdownMenuItem(

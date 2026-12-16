@@ -364,9 +364,11 @@ class _TabletAddReservationDialogState
     final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
         ? context.watch<TablesBloc>().state.tables
         : widget.tables;
+    TableEntity? selectedValue;
     final targetTableId = _selectedTable?.id ?? widget.reservation?.tableId;
     if (targetTableId != null) {
       final index = tables.indexWhere((table) => table.id == targetTableId);
+      if (index >= 0) selectedValue = tables[index];
       if (index >= 0 && !identical(_selectedTable, tables[index])) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _selectedTable = tables[index]);
@@ -375,7 +377,7 @@ class _TabletAddReservationDialogState
     }
 
     return DropdownButtonFormField<TableEntity>(
-      initialValue: _selectedTable,
+      initialValue: selectedValue,
       decoration: _decoration(theme, lang.selectTableHint),
       icon: const Icon(Icons.keyboard_arrow_down),
       items: tables
