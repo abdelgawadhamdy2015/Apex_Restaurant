@@ -159,6 +159,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       isLoadingMorePrevious: true,
       clearErrorMessage: true,
       hasFetchError: false,
+      hasPaginationError: false,
     ));
     try {
       final response = await getPreviousOrdersUseCase(request: request);
@@ -174,6 +175,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoadingMorePrevious: false,
                 clearErrorMessage: true,
                 hasFetchError: false,
+                hasPaginationError: false,
               ),
             );
           } else {
@@ -181,6 +183,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               state.copyWith(
                 isLoadingMorePrevious: false,
                 errorMessage: data.errorMessageAr,
+                hasPaginationError: true,
                     ),
             );
           }
@@ -190,6 +193,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
             state.copyWith(
               isLoadingMorePrevious: false,
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
+              hasPaginationError: true,
                 ),
           );
         },
@@ -199,6 +203,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         state.copyWith(
           isLoadingMorePrevious: false,
           errorMessage: e.toString(),
+          hasPaginationError: true,
         ),
       );
     }
@@ -298,6 +303,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       isLoadingMorePinding: true,
       clearErrorMessage: true,
       hasFetchError: false,
+      hasPaginationError: false,
     ));
     try {
       final response = await getPindingInvoicesUseCase(request: request);
@@ -313,6 +319,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoadingMorePinding: false,
                 clearErrorMessage: true,
                 hasFetchError: false,
+                hasPaginationError: false,
               ),
             );
           } else {
@@ -320,6 +327,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               state.copyWith(
                 isLoadingMorePinding: false,
                 errorMessage: data.errorMessageAr,
+                hasPaginationError: true,
                     ),
             );
           }
@@ -329,6 +337,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
             state.copyWith(
               isLoadingMorePinding: false,
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
+              hasPaginationError: true,
                 ),
           );
         },
@@ -338,6 +347,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         state.copyWith(
           isLoadingMorePinding: false,
           errorMessage: e.toString(),
+          hasPaginationError: true,
         ),
       );
     }
