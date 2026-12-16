@@ -91,10 +91,12 @@ class TabletItemCustomizationDialog extends StatefulWidget {
             horizontal: 40,
             vertical: 24,
           ),
-          child: SizedBox(
-            width: 850,
-            height: MediaQuery.sizeOf(context).height * 0.85,
-            child: TabletItemCustomizationDialog(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 850),
+            child: SizedBox(
+              width: double.infinity,
+              height: MediaQuery.sizeOf(context).height * 0.85,
+              child: TabletItemCustomizationDialog(
               item: item,
               posBloc: posBloc,
               onConfirm: onConfirm,
@@ -102,7 +104,8 @@ class TabletItemCustomizationDialog extends StatefulWidget {
               cartIndex: cartIndex,
               isReturnInvoice: isReturnInvoice,
               returnLimit: returnLimit,
-              addonReturnLimits: addonReturnLimits,
+                addonReturnLimits: addonReturnLimits,
+              ),
             ),
           ),
         ),
