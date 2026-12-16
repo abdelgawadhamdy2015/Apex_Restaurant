@@ -3,6 +3,7 @@ import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
 import 'package:apex_restaurant/core/service/api_constants.dart';
 import 'package:apex_restaurant/core/shared/widgets/custom_app_bar.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/model/accredite_pos_invoices_request.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/model/get_invoice_accrediting_data_request.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/model/restaurant_invoice_accrediting_data.dart';
@@ -39,14 +40,18 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<MoreActionsBloc>().add(
-        FetchAllInvoicesAcreditDataEvent(
-          request: GetInvoiceAccreditingDataRequest(
-            employeesId: ApiConstants.empId,
-          ),
-        ),
-      );
+      if (mounted) _fetchAccreditingData();
     });
+  }
+
+  void _fetchAccreditingData() {
+    context.read<MoreActionsBloc>().add(
+      FetchAllInvoicesAcreditDataEvent(
+        request: GetInvoiceAccreditingDataRequest(
+          employeesId: ApiConstants.empId,
+        ),
+      ),
+    );
   }
 
   @override
@@ -108,6 +113,13 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
             builder: (context, state) {
               if (state.status == MoreActionsStatus.loading) {
                 return const Center(child: CircularProgressIndicator());
+              }
+              if (state.status == MoreActionsStatus.failure &&
+                  state.acreditData == null) {
+                return RetryStateView(
+                  message: state.message,
+                  onRetry: _fetchAccreditingData,
+                );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,6 +233,13 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
       builder: (context, state) {
         if (state.status == MoreActionsStatus.loading) {
           return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == MoreActionsStatus.failure &&
+            state.acreditData == null) {
+          return RetryStateView(
+            message: state.message,
+            onRetry: _fetchAccreditingData,
+          );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
