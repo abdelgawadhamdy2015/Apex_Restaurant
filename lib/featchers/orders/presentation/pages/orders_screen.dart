@@ -172,9 +172,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ...state.previousOrders.map(
                         (order) => PreviousOrderCard(order: order, lang: lang),
                       ),
-                    if (state.errorMessage != null &&
-                        state.previousOrders.isNotEmpty &&
-                        !state.hasFetchError)
+                    if (state.hasPaginationError &&
+                        state.previousOrders.isNotEmpty)
                       RetryStateView(
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
@@ -221,9 +220,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         (order) =>
                             HeldOrderExpandableCard(order: order, l10n: lang),
                       ),
-                    if (state.errorMessage != null &&
-                        state.pindingInvoices.isNotEmpty &&
-                        !state.hasFetchError)
+                    if (state.hasPaginationError &&
+                        state.pindingInvoices.isNotEmpty)
                       RetryStateView(
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
