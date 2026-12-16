@@ -239,37 +239,17 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
       );
     }
 
-    if (state.fetchError == MoreActionsFetchError.invoiceById &&
-        state.failedInvoiceId != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (state.fetchError == MoreActionsFetchError.invoiceById &&
+            state.failedInvoiceId != null)
           RetryStateView(
             message: state.message,
             onRetry: () => context.read<MoreActionsBloc>().add(
               FetchInvoiceByIdEvent(invoiceId: state.failedInvoiceId!),
             ),
           ),
-          for (var i = 0; i < invoices.length; i++) ...[
-            if (i > 0) SizedBox(height: spacing.sm),
-            _InvoiceCard(
-              invoiceId: invoices[i].invoiceId,
-              invoiceNumber: invoices[i].invoiceType,
-              time: RestaurantConstants.hoursFormat.format(invoices[i].invoiceDate),
-              totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
-              isExpanded: _expandedIndex == i,
-              onTap: () => setState(() {
-                _expandedIndex = _expandedIndex == i ? null : i;
-              }),
-            ),
-          ],
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
         for (var i = 0; i < invoices.length; i++) ...[
           if (i > 0) SizedBox(height: spacing.sm),
           _InvoiceCard(
