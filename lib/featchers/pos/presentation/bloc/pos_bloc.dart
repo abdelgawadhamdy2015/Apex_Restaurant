@@ -414,6 +414,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
                 status: PosStatus.error,
                 apiResponse: data,
                 errorMessage: data.errorMessageAr ?? 'فشل في تحميل المنتجات',
+                currentItemsRequest: requestWithPaging,
                 isLoadingMoreItems: false,
               ),
             );
@@ -426,6 +427,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
               errorMessage:
                   errorHandler.apiErrorModel.errorMessageAr ??
                   'خطأ في الاتصال بالخادم',
+              currentItemsRequest: requestWithPaging,
               isLoadingMoreItems: false,
             ),
           );
@@ -439,6 +441,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
               'حدث خطأ غير متوقع عند تحميل المنتجات',
+          currentItemsRequest: requestWithPaging,
           isLoadingMoreItems: false,
         ),
       );
