@@ -81,6 +81,7 @@ class CartState extends Equatable {
   final bool isLoading;
   final bool isLoadingPersons;
   final String? personsErrorMessage;
+  final String? cartDataErrorMessage;
   final bool isSubmitting;
   final String? errorMessage;
   final String? successMessage;
@@ -112,6 +113,7 @@ class CartState extends Equatable {
     this.isLoading = false,
     this.isLoadingPersons = false,
     this.personsErrorMessage,
+    this.cartDataErrorMessage,
     this.isSubmitting = false,
     this.errorMessage,
     this.successMessage,
@@ -204,6 +206,8 @@ class CartState extends Equatable {
     bool? isLoadingPersons,
     String? personsErrorMessage,
     bool clearPersonsError = false,
+    String? cartDataErrorMessage,
+    bool clearCartDataError = false,
     bool? isSubmitting,
     String? errorMessage,
     String? successMessage,
@@ -286,6 +290,9 @@ class CartState extends Equatable {
       personsErrorMessage: clearPersonsError
           ? null
           : personsErrorMessage ?? this.personsErrorMessage,
+      cartDataErrorMessage: clearCartDataError
+          ? null
+          : cartDataErrorMessage ?? this.cartDataErrorMessage,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearMessage ? null : errorMessage ?? this.errorMessage,
       successMessage: clearMessage
@@ -361,6 +368,7 @@ class CartState extends Equatable {
     isLoading,
     isLoadingPersons,
     personsErrorMessage,
+    cartDataErrorMessage,
     isSubmitting,
     errorMessage,
     successMessage,
