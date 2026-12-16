@@ -45,6 +45,8 @@ class OrdersState {
   final int? restoringInvoiceId;
   final int? restoreErrorInvoiceId;
   final String? restoreErrorMessage;
+  final int? invoiceReportErrorId;
+  final String? invoiceReportErrorMessage;
 
   /// Populated once a restore call succeeds. The listener (screen level)
   /// consumes this once, pushes it into CartBloc + navigates, then clears it.
@@ -78,6 +80,8 @@ class OrdersState {
     this.restoringInvoiceId,
     this.restoreErrorInvoiceId,
     this.restoreErrorMessage,
+    this.invoiceReportErrorId,
+    this.invoiceReportErrorMessage,
     this.restoredInvoice,
     this.canEdite = false,
     this.previousOrdersPage = 1,
@@ -113,6 +117,9 @@ class OrdersState {
     int? restoreErrorInvoiceId,
     String? restoreErrorMessage,
     bool clearRestoreError = false,
+    int? invoiceReportErrorId,
+    String? invoiceReportErrorMessage,
+    bool clearInvoiceReportError = false,
     RestoredInvoiceModel? restoredInvoice,
     bool clearRestoringId = false,
     bool clearRestoredInvoice = false,
@@ -152,6 +159,12 @@ class OrdersState {
       restoreErrorMessage: clearRestoreError
           ? null
           : (restoreErrorMessage ?? this.restoreErrorMessage),
+      invoiceReportErrorId: clearInvoiceReportError
+          ? null
+          : (invoiceReportErrorId ?? this.invoiceReportErrorId),
+      invoiceReportErrorMessage: clearInvoiceReportError
+          ? null
+          : (invoiceReportErrorMessage ?? this.invoiceReportErrorMessage),
       restoredInvoice: clearRestoredInvoice
           ? null
           : (restoredInvoice ?? this.restoredInvoice),
