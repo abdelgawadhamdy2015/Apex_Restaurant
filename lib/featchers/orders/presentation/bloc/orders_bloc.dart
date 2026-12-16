@@ -366,7 +366,10 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     RestoreOrderEvent event,
     Emitter<OrdersState> emit,
   ) async {
-    emit(state.copyWith(restoringInvoiceId: event.invoiceId));
+    emit(state.copyWith(
+      restoringInvoiceId: event.invoiceId,
+      clearRestoreError: true,
+    ));
 
     try {
       final response = await getPosInvoiceDataByIdUseCase(
@@ -381,6 +384,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 status: OrdersStatus.success,
                 restoredInvoice: data.data,
                 clearRestoringId: true,
+                clearRestoreError: true,
                 canEdite: event.canEdite,
                 isPending: event.isPending,
               ),
@@ -390,6 +394,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               state.copyWith(
                 status: OrdersStatus.failure,
                 errorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
+                restoreErrorInvoiceId: event.invoiceId,
+                restoreErrorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
                 clearRestoringId: true,
               ),
             );
@@ -401,6 +407,9 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               status: OrdersStatus.failure,
               errorMessage:
                   err.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم',
+              restoreErrorInvoiceId: event.invoiceId,
+              restoreErrorMessage:
+                  err.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم',
               clearRestoringId: true,
             ),
           );
@@ -411,6 +420,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         state.copyWith(
           status: OrdersStatus.failure,
           errorMessage: 'حدث خطأ غير متوقع أثناء استرجاع الفاتورة',
+          restoreErrorInvoiceId: event.invoiceId,
+          restoreErrorMessage: 'حدث خطأ غير متوقع أثناء استرجاع الفاتورة',
           clearRestoringId: true,
         ),
       );
