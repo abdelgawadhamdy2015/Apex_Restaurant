@@ -523,17 +523,17 @@ class _TabletAddReservationBottomSheetState
             _customerNameController.text = selection.arabicName ?? "";
           },
           fieldViewBuilder: (context, textController, focusNode, _) {
-            textController.addListener(() {
-              _customerNameController.text = textController.text;
-              if (_selectedPerson != null &&
-                  _selectedPerson!.arabicName != textController.text) {
-                _selectedPerson = null;
-              }
-            });
             return _buildTextField(
               controller: textController,
               focusNode: focusNode,
               hint: lang.enterCustomerNameHint,
+              onChanged: (value) {
+                _customerNameController.text = value;
+                if (_selectedPerson != null &&
+                    _selectedPerson!.arabicName != value) {
+                  _selectedPerson = null;
+                }
+              },
             );
           },
         );
@@ -587,6 +587,7 @@ class _TabletAddReservationBottomSheetState
     FocusNode? focusNode,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
+    ValueChanged<String>? onChanged,
   }) {
     final theme = Theme.of(context);
     return TextField(
@@ -594,6 +595,7 @@ class _TabletAddReservationBottomSheetState
       focusNode: focusNode,
       maxLines: maxLines,
       keyboardType: keyboardType,
+      onChanged: onChanged,
       decoration: _inputDecoration(theme, hint),
     );
   }

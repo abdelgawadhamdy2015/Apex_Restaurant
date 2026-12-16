@@ -298,16 +298,16 @@ class _TabletAddReservationDialogState
             _customerNameController.text = selection.arabicName ?? "";
           },
           fieldViewBuilder: (context, textController, focusNode, _) {
-            textController.addListener(() {
-              _customerNameController.text = textController.text;
-              if (_selectedPerson != null &&
-                  _selectedPerson!.arabicName != textController.text) {
-                _selectedPerson = null;
-              }
-            });
             return TextField(
               controller: textController,
               focusNode: focusNode,
+              onChanged: (value) {
+                _customerNameController.text = value;
+                if (_selectedPerson != null &&
+                    _selectedPerson!.arabicName != value) {
+                  _selectedPerson = null;
+                }
+              },
               decoration: _decoration(theme, lang.enterCustomerNameHint),
             );
           },
