@@ -679,9 +679,7 @@ class _AddressSection extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// City dropdown — replace `_kCities` with a real API-backed list when
-// available; kept static here to match the design shown.
-// -----------------------------------------------------------------------------
+// City input
 class _CityDropdown extends StatelessWidget {
   const _CityDropdown({required this.controller});
 
