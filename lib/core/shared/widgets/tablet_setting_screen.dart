@@ -36,9 +36,7 @@ class TabletSettingsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: Directionality(
-        textDirection: TextDirection.rtl,
-        child: BlocBuilder<SettingsCubit, SettingsState>(
+      body: BlocBuilder<SettingsCubit, SettingsState>(
           builder: (context, state) {
             final spacing = context.spacing;
             final iconSizes = context.iconSizes;
