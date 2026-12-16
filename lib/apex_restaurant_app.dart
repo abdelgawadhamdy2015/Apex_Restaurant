@@ -5,7 +5,6 @@ import 'package:apex_restaurant/featchers/tables/presentation/bloc/tables_bloc.d
 import 'package:material_ui/material_ui.dart';
 import 'core/di/debandancy_injection.dart';
 import 'core/helpers/restaurant_constants.dart';
-import 'core/helpers/size_helper.dart';
 import 'core/router/router.dart';
 import 'core/settings/app_accent_colors.dart';
 import 'core/settings/settings_cubit.dart';
@@ -36,7 +35,6 @@ class ApexRestaurantApp extends StatefulWidget {
 class _ApexRestaurantAppState extends State<ApexRestaurantApp> {
   late final AppRouter _appRouter;
   Locale _locale = Locale(Intl.defaultLocale ?? RestaurantConstants.arabic);
-  bool _isOrientationInitialized = false;
 
   @override
   void initState() {
@@ -56,12 +54,6 @@ class _ApexRestaurantAppState extends State<ApexRestaurantApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Initialize orientation logic once using MediaQuery
-    if (!_isOrientationInitialized) {
-      SizeHelper.init(context);
-      _isOrientationInitialized = true;
-    }
-
     return MultiBlocProvider(
       providers: [
         BlocProvider<CartBloc>(create: (_) => getIt<CartBloc>()),
