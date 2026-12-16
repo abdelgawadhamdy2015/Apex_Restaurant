@@ -157,7 +157,7 @@ class TabletReservationCardsList extends StatelessWidget {
                                     final confirmed = await showDialog<bool>(
                                       context: context,
                                       builder: (dialogContext) => AlertDialog(
-                                        title: Text(l10n.cancelReservation),
+                                        title: Text(l10n.confirmCancelReservationTitle),
                                         content: Text(l10n.confirmCancelReservation(
                                           reservation.customerName,
                                           reservation.tableNumber,

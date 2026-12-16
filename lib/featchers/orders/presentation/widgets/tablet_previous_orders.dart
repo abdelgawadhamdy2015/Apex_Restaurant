@@ -455,7 +455,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
     required IconData icon,
     required Color color,
     required Color backgroundColor,
-    required VoidCallback onPressed,
+    required VoidCallback? onPressed,
   }) {
     return InkWell(
       onTap: onPressed,
