@@ -617,7 +617,7 @@ class _RecentTransactionsCard extends StatelessWidget {
     final lastRemoveTime = _getLastTransactionTime(state, 1);
 
     if (state.transactionsResponse == null &&
-        state.status == MoreActionsStatus.failure) {
+        state.fetchError == MoreActionsFetchError.cashTransactions) {
       return RetryStateView(
         message: state.message,
         onRetry: onRetry,
