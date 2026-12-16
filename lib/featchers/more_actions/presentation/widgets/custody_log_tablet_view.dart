@@ -1,5 +1,10 @@
 import 'package:apex_restaurant/featchers/more_actions/presentation/screens/responsibility_shared_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
@@ -22,6 +27,7 @@ class CustodyLogTabletView extends StatefulWidget {
 
 class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
   CustodyFilter _filter = CustodyFilter.all;
+  final GlobalKey _printKey = GlobalKey();
 
   @override
   void initState() {
@@ -46,12 +52,59 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
     }
   }
 
-  void _exportCsv() {
-    // TODO: Connect CSV export service
+  List<List<String>> _exportRows(S lang) {
+    final items = context.read<MoreActionsBloc>().state.transactionsResponse?.items ?? [];
+    return [
+      [lang.date, lang.type, lang.amount, lang.additionalNotes, lang.user],
+      ...items.map((item) => [
+        item.date?.toIso8601String() ?? '',
+        (item.signal ?? 0) == -1 ? lang.addCustody : lang.withdrawCustody,
+        (item.amount ?? 0).toStringAsFixed(2),
+        item.notes ?? '',
+        item.userAr ?? item.userEn ?? '',
+      ]),
+    ];
   }
 
-  void _print() {
-    // TODO: Connect Print service
+  String _csvCell(String value) => '"${value.replaceAll('"', '""')}"';
+
+  Future<void> _exportCsv() async {
+    final lang = S.of(context);
+    final csv = _exportRows(lang)
+        .map((row) => row.map(_csvCell).join(','))
+        .join('\\r\\n');
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(lang.savedSuccessfully)),
+    );
+  }
+
+  Future<void> _print() async {
+    final renderObject = _printKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderRepaintBoundary) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).noDataFound)),
+      );
+      return;
+    }
+    final image = await renderObject.toImage(pixelRatio: 2);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (byteData == null) return;
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        build: (_) => pw.Center(
+          child: pw.Image(
+            pw.MemoryImage(byteData.buffer.asUint8List()),
+            fit: pw.BoxFit.contain,
+          ),
+        ),
+      ),
+    );
+    await Printing.layoutPdf(onLayout: (_) => pdf.save());
   }
 
   String _formatDate(DateTime? date) {
@@ -209,7 +262,9 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: SingleChildScrollView(
-                  child: Table(
+                  child: RepaintBoundary(
+                    key: _printKey,
+                    child: Table(
                     columnWidths: const {
                       0: FlexColumnWidth(1.3),
                       1: FlexColumnWidth(1.0),
@@ -265,6 +320,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                           ],
                         ),
                     ],
+                    ),
                   ),
                 ),
               );
