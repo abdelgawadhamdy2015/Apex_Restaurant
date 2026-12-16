@@ -225,7 +225,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             time: RestaurantConstants.hoursFormat.format(
               invoices[i].invoiceDate,
             ),
-            itemsCountText: lang.itemsCount(invoices[i].invoiceId),
             totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
             isExpanded: _expandedIndex == i,
 
@@ -352,7 +351,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
 class _InvoiceCard extends StatelessWidget {
   final String invoiceNumber;
   final String time;
-  final String itemsCountText;
   final String totalAmount;
   final bool isExpanded;
   final VoidCallback onTap;
@@ -360,7 +358,6 @@ class _InvoiceCard extends StatelessWidget {
   const _InvoiceCard({
     required this.invoiceNumber,
     required this.time,
-    required this.itemsCountText,
     required this.totalAmount,
     required this.isExpanded,
     required this.onTap,
@@ -418,21 +415,11 @@ class _InvoiceCard extends StatelessWidget {
                   ),
                   const Spacer(),
 
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        itemsCountText,
-                        style: theme.textTheme.bodySmall?.copyWith(),
-                      ),
-                      SizedBox(height: spacing.xxs),
-                      Text(
-                        totalAmount,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    totalAmount,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   SizedBox(width: spacing.lg),
