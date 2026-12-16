@@ -351,22 +351,38 @@ class _TabletAddReservationDialogState
   }
 
   Widget _buildTableDropdown(ThemeData theme, S lang) {
+    final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
+        ? context.watch<TablesBloc>().state.tables
+        : widget.tables;
+    if (_selectedTable == null && widget.reservation != null) {
+      final index = tables.indexWhere(
+        (table) => table.id == widget.reservation!.tableId,
+      );
+      if (index >= 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _selectedTable == null) {
+            setState(() => _selectedTable = tables[index]);
+          }
+        });
+      }
+    }
+
     return DropdownButtonFormField<TableEntity>(
       initialValue: _selectedTable,
       decoration: _decoration(theme, lang.selectTableHint),
       icon: const Icon(Icons.keyboard_arrow_down),
-      items: widget.tables
+      items: tables
           .map(
-            (t) => DropdownMenuItem(
-              value: t,
+            (table) => DropdownMenuItem(
+              value: table,
               child: Text(
-                t.arabicName ?? "",
+                table.arabicName ?? '',
                 style: theme.textTheme.bodyMedium,
               ),
             ),
           )
           .toList(),
-      onChanged: (val) => setState(() => _selectedTable = val),
+      onChanged: (value) => setState(() => _selectedTable = value),
     );
   }
 
