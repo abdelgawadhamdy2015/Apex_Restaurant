@@ -229,7 +229,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
             isExpanded: _expandedIndex == i,
 
-            // items: _expandedIndex == i ? _sampleItems : const [],
             onTap: () => setState(() {
               _expandedIndex = _expandedIndex == i ? null : i;
             }),
@@ -582,16 +581,4 @@ class _InvoiceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OrderSubItem {
-  final String name;
-  final String quantity;
-  final String price;
-
-  const _OrderSubItem({
-    required this.name,
-    required this.quantity,
-    required this.price,
-  });
 }
