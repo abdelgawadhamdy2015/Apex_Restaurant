@@ -51,6 +51,12 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
     super.dispose();
   }
 
+  void _fetchTransactions() {
+    context.read<MoreActionsBloc>().add(
+      FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+    );
+  }
+
   void _onConfirm() {
     final amountText = _amountController.text.trim();
     final notesText = _notesController.text.trim();
