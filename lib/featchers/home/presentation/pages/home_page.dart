@@ -121,7 +121,7 @@ class _SessionStartContent extends StatelessWidget {
       ],
       child: BlocBuilder<PosBloc, PosState>(
         builder: (context, posState) {
-          if (posState.status == PosStatus.error &&
+          if (posState.fetchError == PosFetchError.session &&
               posState.currentSessionId == null) {
             return RetryStateView(
               message: posState.errorMessage,
