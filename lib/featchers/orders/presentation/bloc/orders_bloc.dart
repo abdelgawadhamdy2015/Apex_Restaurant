@@ -91,6 +91,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         previousOrdersPage: 1,
         previousOrdersHasMore: true,
         clearErrorMessage: true,
+        hasFetchError: false,
       ),
     );
     try {
@@ -107,6 +108,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 status: OrdersStatus.success,
                 previousOrdersHasMore: items.length >= kOrdersPageSize,
                 clearErrorMessage: true,
+                hasFetchError: false,
               ),
             );
           } else {
@@ -115,6 +117,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 errorMessage: data.errorMessageAr,
                 isLoading: false,
                 status: OrdersStatus.failure,
+                hasFetchError: true,
               ),
             );
           }
@@ -136,6 +139,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           errorMessage: e.toString(),
           isLoading: false,
           status: OrdersStatus.failure,
+          hasFetchError: true,
         ),
       );
     }
@@ -150,7 +154,11 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     final nextPage = state.previousOrdersPage + 1;
     final request = _withPage(state.previousOrdersFilter, nextPage);
 
-    emit(state.copyWith(isLoadingMorePrevious: true, clearErrorMessage: true));
+    emit(state.copyWith(
+      isLoadingMorePrevious: true,
+      clearErrorMessage: true,
+      hasFetchError: false,
+    ));
     try {
       final response = await getPreviousOrdersUseCase(request: request);
       response.when(
@@ -164,6 +172,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 previousOrdersHasMore: newItems.length >= kOrdersPageSize,
                 isLoadingMorePrevious: false,
                 clearErrorMessage: true,
+                hasFetchError: false,
               ),
             );
           } else {
@@ -171,6 +180,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               state.copyWith(
                 isLoadingMorePrevious: false,
                 errorMessage: data.errorMessageAr,
+                hasFetchError: true,
               ),
             );
           }
@@ -180,6 +190,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
             state.copyWith(
               isLoadingMorePrevious: false,
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
+              hasFetchError: true,
             ),
           );
         },
@@ -189,6 +200,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         state.copyWith(
           isLoadingMorePrevious: false,
           errorMessage: e.toString(),
+          hasFetchError: true,
         ),
       );
     }
@@ -221,6 +233,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         pindingInvoicesPage: 1,
         pindingInvoicesHasMore: true,
         clearErrorMessage: true,
+        hasFetchError: false,
       ),
     );
     try {
@@ -237,6 +250,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 status: OrdersStatus.success,
                 pindingInvoicesHasMore: items.length >= kOrdersPageSize,
                 clearErrorMessage: true,
+                hasFetchError: false,
               ),
             );
           } else {
@@ -280,7 +294,11 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     final nextPage = state.pindingInvoicesPage + 1;
     final request = _withPindingPage(state.pindingInvoicesFilter, nextPage);
 
-    emit(state.copyWith(isLoadingMorePinding: true, clearErrorMessage: true));
+    emit(state.copyWith(
+      isLoadingMorePinding: true,
+      clearErrorMessage: true,
+      hasFetchError: false,
+    ));
     try {
       final response = await getPindingInvoicesUseCase(request: request);
       response.when(
@@ -294,6 +312,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 pindingInvoicesHasMore: newItems.length >= kOrdersPageSize,
                 isLoadingMorePinding: false,
                 clearErrorMessage: true,
+                hasFetchError: false,
               ),
             );
           } else {
