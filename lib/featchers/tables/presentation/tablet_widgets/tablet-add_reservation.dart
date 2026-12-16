@@ -38,12 +38,18 @@ class TabletAddReservationDialog extends StatefulWidget {
   }) async {
     final selectedFloor = context.read<TablesBloc>().state.selectedFloor;
     context.read<TablesBloc>().add(
-      const FetchTablesEvent(GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false)),
+      const FetchTablesEvent(
+        GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false),
+      ),
     );
     if (context.read<CartBloc>().state.persons.isEmpty) {
       context.read<CartBloc>().add(
         LoadPersonsData(
-          request: GetClientsRequest(pageNumber: 1, pageSize: 1000, isSupplier: false),
+          request: GetClientsRequest(
+            pageNumber: 1,
+            pageSize: 1000,
+            isSupplier: false,
+          ),
         ),
       );
     }
@@ -71,7 +77,12 @@ class TabletAddReservationDialog extends StatefulWidget {
     if (context.mounted && selectedFloor != null) {
       context.read<TablesBloc>().add(
         FetchTablesEvent(
-          GetTablesRequest(pageNumber: 1, pageSize: 100, floorID: selectedFloor.id, forPOS: false),
+          GetTablesRequest(
+            pageNumber: 1,
+            pageSize: 100,
+            floorID: selectedFloor.id,
+            forPOS: false,
+          ),
         ),
       );
     }
@@ -105,7 +116,9 @@ class _TabletAddReservationDialogState
       return;
     }
 
-    final tableIndex = widget.tables.indexWhere((t) => t.id == reservation.tableId);
+    final tableIndex = widget.tables.indexWhere(
+      (t) => t.id == reservation.tableId,
+    );
     if (tableIndex >= 0) _selectedTable = widget.tables[tableIndex];
     final personIndex = widget.personList.indexWhere(
       (p) => p.id.toString() == reservation.customerId,
@@ -119,7 +132,8 @@ class _TabletAddReservationDialogState
     _notesController.text = reservation.notes ?? '';
     _selectedDate = reservation.dateTime;
     _selectedTime = TimeOfDay.fromDateTime(reservation.dateTime);
-    _dateController.text = '${reservation.dateTime.year}-${reservation.dateTime.month.toString().padLeft(2, '0')}-${reservation.dateTime.day.toString().padLeft(2, '0')}';
+    _dateController.text =
+        '${reservation.dateTime.year}-${reservation.dateTime.month.toString().padLeft(2, '0')}-${reservation.dateTime.day.toString().padLeft(2, '0')}';
     _timeController.text = _selectedTime!.format(context);
   }
 
@@ -166,21 +180,37 @@ class _TabletAddReservationDialogState
 
   void _submit(S lang) {
     if (_selectedPerson == null) {
-      HelperMethods.showSnackBar(context: context, message: lang.pleaseSelectValidCustomer, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.pleaseSelectValidCustomer,
+        isError: true,
+      );
       return;
     }
     if (_selectedTable == null) {
-      HelperMethods.showSnackBar(context: context, message: lang.selectTableHint, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.selectTableHint,
+        isError: true,
+      );
       return;
     }
     final seatsCount = int.tryParse(_seatsController.text);
     if (seatsCount == null || seatsCount <= 0) {
-      HelperMethods.showSnackBar(context: context, message: lang.guestsCountError, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.guestsCountError,
+        isError: true,
+      );
       return;
     }
     final period = int.tryParse(_periodController.text);
     if (period == null || period <= 0) {
-      HelperMethods.showSnackBar(context: context, message: lang.reservationPeriodError, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.reservationPeriodError,
+        isError: true,
+      );
       return;
     }
     if (_selectedDate == null || _selectedTime == null) {
@@ -201,7 +231,11 @@ class _TabletAddReservationDialogState
     );
 
     if (reservationDateTime.isBefore(DateTime.now())) {
-      HelperMethods.showSnackBar(context: context, message: lang.reservationDateTimeMustBeFuture, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.reservationDateTimeMustBeFuture,
+        isError: true,
+      );
       return;
     }
 
@@ -279,7 +313,9 @@ class _TabletAddReservationDialogState
             constraints: const BoxConstraints(),
           ),
           Text(
-            widget.reservation == null ? lang.addNewReservation : lang.editReservation,
+            widget.reservation == null
+                ? lang.addNewReservation
+                : lang.editReservation,
             style: Theme.of(
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -291,6 +327,7 @@ class _TabletAddReservationDialogState
   }
 
   Widget _buildCustomerField(ThemeData theme, dynamic spacing, S lang) {
+    final persons = context.watch<CartBloc>().state.persons;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Autocomplete<PosClientModel>(
@@ -478,11 +515,15 @@ class _TabletAddReservationDialogState
           Navigator.pop(context);
           HelperMethods.showSnackBar(
             context: context,
-            message: widget.reservation == null ? lang.reservationSuccess : lang.reservationUpdateSuccess,
+            message: widget.reservation == null
+                ? lang.reservationSuccess
+                : lang.reservationUpdateSuccess,
             isError: false,
           );
           context.read<TablesBloc>().add(
-            const FetchReservationsEvent(GetReservationRequest(pageNumber: 1, pageSize: 20)),
+            const FetchReservationsEvent(
+              GetReservationRequest(pageNumber: 1, pageSize: 20),
+            ),
           );
         } else if (state.status == TablesStatus.failure) {
           HelperMethods.showSnackBar(
@@ -519,7 +560,10 @@ class _TabletAddReservationDialogState
                         field: TextField(
                           controller: _periodController,
                           keyboardType: TextInputType.number,
-                          decoration: _decoration(theme, lang.selectReservationPeriod),
+                          decoration: _decoration(
+                            theme,
+                            lang.selectReservationPeriod,
+                          ),
                         ),
                       ),
                     ),

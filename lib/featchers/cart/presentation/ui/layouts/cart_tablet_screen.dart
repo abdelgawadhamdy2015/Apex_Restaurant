@@ -47,7 +47,9 @@ class TabletCartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final canEditInvoice = context.select((CartBloc bloc) => bloc.state.canEditInvoice);
+    final canEditInvoice = context.select(
+      (CartBloc bloc) => bloc.state.canEditInvoice,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -79,7 +81,10 @@ class TabletCartPanel extends StatelessWidget {
                           ? const Center(child: CircularProgressIndicator())
                           : IgnorePointer(
                               ignoring: !state.canEditInvoice,
-                              child: _PosTabletCartContent(state: state),
+                              child: _PosTabletCartContent(
+                                state: state,
+                                onPartialReturnSuccess: onPartialReturnSuccess,
+                              ),
                             ),
                     ),
                     if (!state.canEditInvoice || state.isReturn)
@@ -88,7 +93,8 @@ class TabletCartPanel extends StatelessWidget {
                         child: SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
-                            onPressed: () => context.read<CartBloc>().add(ClearCartEvent()),
+                            onPressed: () =>
+                                context.read<CartBloc>().add(ClearCartEvent()),
                             icon: const Icon(Icons.add_shopping_cart),
                             label: Text(lang.btnNewOrder),
                           ),
@@ -106,9 +112,13 @@ class TabletCartPanel extends StatelessWidget {
 }
 
 class _PosTabletCartContent extends StatelessWidget {
-  const _PosTabletCartContent({required this.state});
+  const _PosTabletCartContent({
+    required this.state,
+    this.onPartialReturnSuccess,
+  });
 
   final CartState state;
+  final VoidCallback? onPartialReturnSuccess;
 
   Widget _orderTypeSpecificSection(CartState state) {
     switch (state.selectedOrderType) {
@@ -193,7 +203,10 @@ class _PosTabletCartContent extends StatelessWidget {
         ),
         if (!saveButtonDisabled)
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: spacing.md, vertical: spacing.xs),
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.md,
+              vertical: spacing.xs,
+            ),
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(

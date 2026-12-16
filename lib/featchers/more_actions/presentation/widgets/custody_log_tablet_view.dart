@@ -54,16 +54,19 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
   }
 
   List<List<String>> _exportRows(S lang) {
-    final items = context.read<MoreActionsBloc>().state.transactionsResponse?.items ?? [];
+    final items =
+        context.read<MoreActionsBloc>().state.transactionsResponse?.items ?? [];
     return [
       [lang.date, lang.type, lang.amount, lang.additionalNotes, lang.user],
-      ...items.map((item) => [
-        item.date?.toIso8601String() ?? '',
-        (item.signal ?? 0) == -1 ? lang.addCustody : lang.withdrawCustody,
-        (item.amount ?? 0).toStringAsFixed(2),
-        item.notes ?? '',
-        item.userAr ?? item.userEn ?? '',
-      ]),
+      ...items.map(
+        (item) => [
+          item.date?.toIso8601String() ?? '',
+          (item.signal ?? 0) == -1 ? lang.addCustody : lang.withdrawCustody,
+          (item.amount ?? 0).toStringAsFixed(2),
+          item.notes ?? '',
+          item.userAr ?? item.userEn ?? '',
+        ],
+      ),
     ];
   }
 
@@ -71,22 +74,22 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
 
   Future<void> _exportCsv() async {
     final lang = S.of(context);
-    final csv = _exportRows(lang)
-        .map((row) => row.map(_csvCell).join(','))
-        .join('\r\n');
+    final csv = _exportRows(
+      lang,
+    ).map((row) => row.map(_csvCell).join(',')).join('\r\n');
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(lang.savedSuccessfully)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(lang.savedSuccessfully)));
   }
 
   Future<void> _print() async {
     final renderObject = _printKey.currentContext?.findRenderObject();
     if (renderObject is! RenderRepaintBoundary) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).noDataFound)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(S.of(context).noDataFound)));
       return;
     }
     final image = await renderObject.toImage(pixelRatio: 2);
@@ -138,12 +141,16 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
           builder: (context, state) {
             final response = state.transactionsResponse;
             final items = response?.items ?? const <TransactionItem>[];
-            final additions = response?.totalAdds ?? items
-                .where((e) => (e.signal ?? 0) == -1)
-                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
-            final withdrawals = response?.totalRemoves ?? items
-                .where((e) => (e.signal ?? 0) != -1)
-                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+            final additions =
+                response?.totalAdds ??
+                items
+                    .where((e) => (e.signal ?? 0) == -1)
+                    .fold<double>(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+            final withdrawals =
+                response?.totalRemoves ??
+                items
+                    .where((e) => (e.signal ?? 0) != -1)
+                    .fold<double>(0.0, (sum, e) => sum + (e.amount ?? 0.0));
             return _BalanceSummaryCard(
               balance: response?.fund ?? (additions - withdrawals),
               totalAdditions: additions,
@@ -153,65 +160,65 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
         ),
         SizedBox(height: spacing.md),
         Row(
-            children: [
-              ElevatedButton.icon(
-                onPressed: _exportCsv,
-                icon: Icon(
-                  Icons.download,
-                  size: context.iconSizes.sm,
+          children: [
+            ElevatedButton.icon(
+              onPressed: _exportCsv,
+              icon: Icon(
+                Icons.download,
+                size: context.iconSizes.sm,
+                color: AppColors.white,
+              ),
+              label: Text(
+                lang.exportCsv,
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.white,
-                ),
-                label: Text(
-                  lang.exportCsv,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      extraTheme?.greenBackground ?? AppColors.success,
-                  padding: EdgeInsets.symmetric(
-                    vertical: spacing.sm,
-                    horizontal: spacing.md,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(spacing.radiusSm),
-                  ),
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(width: spacing.sm),
-              OutlinedButton.icon(
-                onPressed: _print,
-                icon: Icon(
-                  Icons.print_outlined,
-                  size: context.iconSizes.sm,
+              style: ElevatedButton.styleFrom(
+                backgroundColor:
+                    extraTheme?.greenBackground ?? AppColors.success,
+                padding: EdgeInsets.symmetric(
+                  vertical: spacing.sm,
+                  horizontal: spacing.md,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(spacing.radiusSm),
+                ),
+              ),
+            ),
+            SizedBox(width: spacing.sm),
+            OutlinedButton.icon(
+              onPressed: _print,
+              icon: Icon(
+                Icons.print_outlined,
+                size: context.iconSizes.sm,
+                color: colorScheme.primary,
+              ),
+              label: Text(
+                lang.print,
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.primary,
                 ),
-                label: Text(
-                  lang.print,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.primary,
-                  ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: colorScheme.primary),
+                padding: EdgeInsets.symmetric(
+                  vertical: spacing.sm,
+                  horizontal: spacing.md,
                 ),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colorScheme.primary),
-                  padding: EdgeInsets.symmetric(
-                    vertical: spacing.sm,
-                    horizontal: spacing.md,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(spacing.radiusSm),
-                  ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(spacing.radiusSm),
                 ),
               ),
-              const Spacer(),
-              ResponsibilityFilterChips(
-                selected: _filter,
-                onChanged: (f) => setState(() => _filter = f),
-              ),
-            ],
-          ),
+            ),
+            const Spacer(),
+            ResponsibilityFilterChips(
+              selected: _filter,
+              onChanged: (f) => setState(() => _filter = f),
+            ),
+          ],
+        ),
         SizedBox(height: spacing.lg),
         Expanded(
           child: BlocBuilder<MoreActionsBloc, MoreActionsState>(
@@ -234,7 +241,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                       SizedBox(height: spacing.md),
                       ElevatedButton(
                         onPressed: _fetchTransactions,
-                        child: const Text(S.of(context).retry),
+                        child: Text(S.of(context).retry),
                       ),
                     ],
                   ),
@@ -266,61 +273,61 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                   child: RepaintBoundary(
                     key: _printKey,
                     child: Table(
-                    columnWidths: const {
-                      0: FlexColumnWidth(1.3),
-                      1: FlexColumnWidth(1.0),
-                      2: FlexColumnWidth(1.0),
-                      3: FlexColumnWidth(2.0),
-                      4: FlexColumnWidth(1.2),
-                    },
-                    children: [
-                      TableRow(
-                        decoration: BoxDecoration(color: colorScheme.surface),
-                        children: [
-                          _buildHeaderCell(context, lang.date),
-                          _buildHeaderCell(context, lang.type),
-                          _buildHeaderCell(context, lang.amount),
-                          _buildHeaderCell(context, lang.additionalNotes),
-                          _buildHeaderCell(context, lang.user),
-                        ],
-                      ),
-                      for (final entry in filteredList)
+                      columnWidths: const {
+                        0: FlexColumnWidth(1.3),
+                        1: FlexColumnWidth(1.0),
+                        2: FlexColumnWidth(1.0),
+                        3: FlexColumnWidth(2.0),
+                        4: FlexColumnWidth(1.2),
+                      },
+                      children: [
                         TableRow(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(
-                                color: colorScheme.outlineVariant,
-                              ),
-                            ),
-                          ),
+                          decoration: BoxDecoration(color: colorScheme.surface),
                           children: [
-                            _buildDataCell(context, _formatDate(entry.date)),
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                vertical: spacing.sm,
-                                horizontal: spacing.sm,
-                              ),
-                              child: CustodyTypeBadge(
-                                isAddition: (entry.signal ?? 0) == -1,
-                              ),
-                            ),
-                            _buildDataCell(
-                              context,
-                              (entry.amount ?? 0.0).toStringAsFixed(2),
-                              color: (entry.signal ?? 0) == -1
-                                  ? (extraTheme?.greenBackground ??
-                                        AppColors.success)
-                                  : colorScheme.error,
-                              bold: true,
-                            ),
-                            _buildDataCell(context, entry.notes ?? '--'),
-                            _buildDataCell(
-                              context,
-                              entry.userAr ?? entry.userEn ?? '--',
-                            ),
+                            _buildHeaderCell(context, lang.date),
+                            _buildHeaderCell(context, lang.type),
+                            _buildHeaderCell(context, lang.amount),
+                            _buildHeaderCell(context, lang.additionalNotes),
+                            _buildHeaderCell(context, lang.user),
                           ],
                         ),
-                    ],
+                        for (final entry in filteredList)
+                          TableRow(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(
+                                  color: colorScheme.outlineVariant,
+                                ),
+                              ),
+                            ),
+                            children: [
+                              _buildDataCell(context, _formatDate(entry.date)),
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: spacing.sm,
+                                  horizontal: spacing.sm,
+                                ),
+                                child: CustodyTypeBadge(
+                                  isAddition: (entry.signal ?? 0) == -1,
+                                ),
+                              ),
+                              _buildDataCell(
+                                context,
+                                (entry.amount ?? 0.0).toStringAsFixed(2),
+                                color: (entry.signal ?? 0) == -1
+                                    ? (extraTheme?.greenBackground ??
+                                          AppColors.success)
+                                    : colorScheme.error,
+                                bold: true,
+                              ),
+                              _buildDataCell(context, entry.notes ?? '--'),
+                              _buildDataCell(
+                                context,
+                                entry.userAr ?? entry.userEn ?? '--',
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -374,7 +381,6 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
   }
 }
 
-
 class _BalanceSummaryCard extends StatelessWidget {
   const _BalanceSummaryCard({
     required this.balance,
@@ -417,7 +423,8 @@ class _BalanceSummaryCard extends StatelessWidget {
                 child: Text(
                   '${lang.totalAdditions}: ${totalAdditions.toStringAsFixed(2)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.extension<AppExtraTheme>()?.greenBackground ??
+                    color:
+                        theme.extension<AppExtraTheme>()?.greenBackground ??
                         AppColors.success,
                   ),
                 ),

@@ -11,7 +11,6 @@ import '../../../cart/data/models/pos_client_model.dart';
 import '../../data/models/get_floor_request.dart';
 import '../../data/models/get_table_request.dart';
 import '../../domain/entities/floor_entity.dart';
-import '../../domain/entities/reservation_entity.dart';
 import '../bloc/tables_bloc.dart';
 import '../bloc/tables_event.dart';
 import '../bloc/tables_state.dart';
@@ -48,7 +47,11 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
       if (context.read<CartBloc>().state.persons.isEmpty) {
         context.read<CartBloc>().add(
           LoadPersonsData(
-            request: GetClientsRequest(pageNumber: 1, pageSize: 1000, isSupplier: false),
+            request: GetClientsRequest(
+              pageNumber: 1,
+              pageSize: 1000,
+              isSupplier: false,
+            ),
           ),
         );
       }
@@ -86,11 +89,19 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
         final tabChanged = _lastActiveTab != state.activeTab;
         _lastActiveTab = state.activeTab;
         if (tabChanged && state.activeTab == 0 && state.floors.isNotEmpty) {
-          final floorIndex = _selectedFloorIndex.clamp(0, state.floors.length - 1);
+          final floorIndex = _selectedFloorIndex.clamp(
+            0,
+            state.floors.length - 1,
+          );
           final floor = state.floors[floorIndex];
           context.read<TablesBloc>().add(
             FetchTablesEvent(
-              GetTablesRequest(pageNumber: 1, pageSize: 100, floorID: floor.id, forPOS: false),
+              GetTablesRequest(
+                pageNumber: 1,
+                pageSize: 100,
+                floorID: floor.id,
+                forPOS: false,
+              ),
             ),
           );
         }

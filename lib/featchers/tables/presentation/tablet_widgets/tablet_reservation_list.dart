@@ -1,10 +1,9 @@
 import 'package:apex_restaurant/core/helpers/restaurant_constants.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/helpers/extensions.dart';
 import '../../../../generated/l10n.dart';
 import '../../domain/entities/reservation_entity.dart';
-import '../../domain/entities/table_entity.dart';
-import '../../data/models/get_reservations_request.dart';
 import '../bloc/tables_bloc.dart';
 import '../bloc/tables_event.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
@@ -133,11 +132,19 @@ class TabletReservationCardsList extends StatelessWidget {
                             icon: Icons.edit_outlined,
                             color: const Color(0xFF0284C7),
                             bgColor: const Color(0xFFE0F2FE),
-                            onTap: reservation.status == ReservationStatus.cancelled
+                            onTap:
+                                reservation.status ==
+                                    ReservationStatus.cancelled
                                 ? null
                                 : () {
-                                    final tables = context.read<TablesBloc>().state.tables;
-                                    final people = context.read<CartBloc>().state.persons;
+                                    final tables = context
+                                        .read<TablesBloc>()
+                                        .state
+                                        .tables;
+                                    final people = context
+                                        .read<CartBloc>()
+                                        .state
+                                        .persons;
                                     TabletAddReservationDialog.show(
                                       context,
                                       tables,
@@ -151,24 +158,36 @@ class TabletReservationCardsList extends StatelessWidget {
                             icon: Icons.delete_outline,
                             color: const Color(0xFFDC2626),
                             bgColor: const Color(0xFFFEE2E2),
-                            onTap: reservation.status == ReservationStatus.cancelled
+                            onTap:
+                                reservation.status ==
+                                    ReservationStatus.cancelled
                                 ? null
                                 : () async {
                                     final confirmed = await showDialog<bool>(
                                       context: context,
                                       builder: (dialogContext) => AlertDialog(
-                                        title: Text(l10n.confirmCancelReservationTitle),
-                                        content: Text(l10n.confirmCancelReservation(
-                                          reservation.customerName,
-                                          reservation.tableNumber,
-                                        )),
+                                        title: Text(
+                                          l10n.confirmCancelReservationTitle,
+                                        ),
+                                        content: Text(
+                                          l10n.confirmCancelReservation(
+                                            reservation.customerName,
+                                            reservation.tableNumber,
+                                          ),
+                                        ),
                                         actions: [
                                           TextButton(
-                                            onPressed: () => Navigator.pop(dialogContext, false),
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              false,
+                                            ),
                                             child: Text(l10n.cancel),
                                           ),
                                           ElevatedButton(
-                                            onPressed: () => Navigator.pop(dialogContext, true),
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
                                             child: Text(l10n.confirm),
                                           ),
                                         ],

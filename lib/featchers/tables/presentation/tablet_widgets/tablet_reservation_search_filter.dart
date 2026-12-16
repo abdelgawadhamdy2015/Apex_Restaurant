@@ -151,7 +151,7 @@ class _TabletReservationSearchFilterCardState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final spacing = context.spacing;
-    final l10n = S.of(context);
+    final lang = S.of(context);
 
     final selectedFloor = context.select(
       (TablesBloc b) => b.state.selectedFloor,
@@ -191,7 +191,7 @@ class _TabletReservationSearchFilterCardState
                   context,
                   controller: _fromDateController,
                   hint: lang.dateFormatHint,
-                  label: l10n.fromDate,
+                  label: lang.fromDate,
                   onTap: _pickFromDate,
                 ),
               ),
@@ -203,7 +203,7 @@ class _TabletReservationSearchFilterCardState
                   context,
                   controller: _toDateController,
                   hint: 'yyyy-mm-dd',
-                  label: l10n.toDate,
+                  label: lang.toDate,
                   onTap: _pickToDate,
                 ),
               ),
@@ -222,7 +222,7 @@ class _TabletReservationSearchFilterCardState
                     items: [
                       DropdownMenuItem<PosClientModel?>(
                         value: null,
-                        child: Text(l10n.all),
+                        child: Text(lang.all),
                       ),
                       ...uniqueClients.map(
                         (c) => DropdownMenuItem<PosClientModel?>(
@@ -237,7 +237,7 @@ class _TabletReservationSearchFilterCardState
                     onChanged: (val) => setState(() => _selectedClient = val),
                     decoration: _decoration(
                       spacing,
-                      labelText: l10n.customerName,
+                      labelText: lang.customerName,
                     ),
                   ),
                 ),
@@ -257,7 +257,7 @@ class _TabletReservationSearchFilterCardState
                     items: [
                       DropdownMenuItem<FloorEntity?>(
                         value: null,
-                        child: Text(l10n.selectFloor),
+                        child: Text(lang.selectFloor),
                       ),
                       ...uniqueFloors.map(
                         (f) => DropdownMenuItem<FloorEntity?>(
@@ -270,7 +270,7 @@ class _TabletReservationSearchFilterCardState
                       ),
                     ],
                     onChanged: _onFloorSelected,
-                    decoration: _decoration(spacing, labelText: l10n.floor),
+                    decoration: _decoration(spacing, labelText: lang.floor),
                   ),
                 ),
               ),
@@ -307,7 +307,7 @@ class _TabletReservationSearchFilterCardState
                         items: [
                           DropdownMenuItem<String?>(
                             value: null,
-                            child: Text(l10n.selectTable),
+                            child: Text(lang.selectTable),
                           ),
                           ...dropdownTables.map(
                             (table) => DropdownMenuItem<String?>(
@@ -332,7 +332,7 @@ class _TabletReservationSearchFilterCardState
                                   ),
                                 );
                               },
-                        decoration: _decoration(spacing, labelText: l10n.table),
+                        decoration: _decoration(spacing, labelText: lang.table),
                       ),
                     ),
                   );
@@ -356,7 +356,7 @@ class _TabletReservationSearchFilterCardState
               ),
               icon: const Icon(Icons.search, size: 18, color: AppColors.white),
               label: Text(
-                l10n.search,
+                lang.search,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.white,
                 ),

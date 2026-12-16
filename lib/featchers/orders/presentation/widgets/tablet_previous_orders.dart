@@ -57,6 +57,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
       },
     );
   }
+
   late final TextEditingController _invoiceController;
   late final TextEditingController _customerController;
   late final TextEditingController _fromDateController;
@@ -95,11 +96,12 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
               current.status == OrdersStatus.printKitchenSuccess ||
               current.status == OrdersStatus.printKitchenFailure),
       listener: (context, state) {
-        final invoiceId = _waitingForReportInvoiceId;
+        //final invoiceId = _waitingForReportInvoiceId;
         final waitingOrder = _waitingForReportOrder;
         _waitingForReportInvoiceId = null;
         _waitingForReportOrder = null;
-        if (state.status == OrdersStatus.invoiceReportSuccess && waitingOrder != null) {
+        if (state.status == OrdersStatus.invoiceReportSuccess &&
+            waitingOrder != null) {
           _showPrintDialog(context, waitingOrder);
         } else if (state.status == OrdersStatus.invoiceReportFailure ||
             state.status == OrdersStatus.printKitchenFailure) {
@@ -117,58 +119,58 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
         }
       },
       child: BlocBuilder<OrdersBloc, OrdersState>(
-      builder: (context, state) {
-        return Column(
-          children: [
-            // Top Inline Filter Bar
-            _buildSearchFilterBar(context, theme, spacing, l10n),
-            SizedBox(height: spacing.md),
+        builder: (context, state) {
+          return Column(
+            children: [
+              // Top Inline Filter Bar
+              _buildSearchFilterBar(context, theme, spacing, l10n),
+              SizedBox(height: spacing.md),
 
-            // Data Table & Pagination Container
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(spacing.radiusLg),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Column(
-                children: [
-                  _buildTableHeader(theme, spacing, l10n),
-                  const Divider(height: 1),
-                  if (state.previousOrders.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.all(spacing.lg),
-                      child: Center(
-                        child: Text(
-                          l10n.noDataFound,
-                          style: theme.textTheme.bodyMedium,
+              // Data Table & Pagination Container
+              Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(spacing.radiusLg),
+                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                ),
+                child: Column(
+                  children: [
+                    _buildTableHeader(theme, spacing, l10n),
+                    const Divider(height: 1),
+                    if (state.previousOrders.isEmpty)
+                      Padding(
+                        padding: EdgeInsets.all(spacing.lg),
+                        child: Center(
+                          child: Text(
+                            l10n.noDataFound,
+                            style: theme.textTheme.bodyMedium,
+                          ),
                         ),
+                      )
+                    else
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: state.previousOrders.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          return _buildTableRow(
+                            context,
+                            theme,
+                            spacing,
+                            l10n,
+                            state.previousOrders[index],
+                          );
+                        },
                       ),
-                    )
-                  else
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: state.previousOrders.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        return _buildTableRow(
-                          context,
-                          theme,
-                          spacing,
-                          l10n,
-                          state.previousOrders[index],
-                        );
-                      },
-                    ),
-                  const Divider(height: 1),
-                  _buildPaginationFooter(theme, spacing, state, l10n),
-                ],
+                    const Divider(height: 1),
+                    _buildPaginationFooter(theme, spacing, state, l10n),
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
       ),
     );
   }
@@ -415,14 +417,16 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                   backgroundColor: theme.colorScheme.primary.withValues(
                     alpha: 0.12,
                   ),
-                  onPressed: _waitingForReportInvoiceId != null ? null : () {
-                    context.read<OrdersBloc>().add(
-                      RestoreOrderEvent(
-                        invoiceId: order.invoiceId ?? 0,
-                        canEdite: false,
-                      ),
-                    );
-                  },
+                  onPressed: _waitingForReportInvoiceId != null
+                      ? null
+                      : () {
+                          context.read<OrdersBloc>().add(
+                            RestoreOrderEvent(
+                              invoiceId: order.invoiceId ?? 0,
+                              canEdite: false,
+                            ),
+                          );
+                        },
                 ),
                 SizedBox(width: spacing.xs),
                 _buildIconButton(
@@ -438,7 +442,9 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                           });
                           context.read<OrdersBloc>().add(
                             GetInvoiceReportEvent(
-                              request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),
+                              request: InvoiceReportRequest(
+                                invoiceId: order.invoiceId ?? 0,
+                              ),
                             ),
                           );
                         },

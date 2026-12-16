@@ -34,7 +34,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   final TextEditingController _dateController = TextEditingController();
 
   int? _expandedIndex = -1;
-  PersistentBottomSheetController<void>? _returnBottomSheetController;
+  PersistentBottomSheetController? _returnBottomSheetController;
   DateTime? selectedInvoiceDate;
 
   @override
@@ -164,13 +164,13 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     return SingleChildScrollView(
       child: IntrinsicHeight(
         child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 340, child: _buildSearchCard(context)),
-          SizedBox(width: spacing.md),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 340, child: _buildSearchCard(context)),
+            SizedBox(width: spacing.md),
 
-          Expanded(child: _buildInvoicesPanel(context, state)),
-        ],
+            Expanded(child: _buildInvoicesPanel(context, state)),
+          ],
         ),
       ),
     );
@@ -225,7 +225,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             time: RestaurantConstants.hoursFormat.format(
               invoices[i].invoiceDate,
             ),
-            itemsCountText: lang.itemsCount(invoices[i].invoiceDetails?.length ?? 0),
+            itemsCountText: lang.itemsCount(invoices[i].invoiceId),
             totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
             isExpanded: _expandedIndex == i,
 

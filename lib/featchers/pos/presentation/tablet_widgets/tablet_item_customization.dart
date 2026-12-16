@@ -174,215 +174,234 @@ class _TabletItemCustomizationDialogState
       backgroundColor: theme.colorScheme.surface,
       body: BlocListener<CartBloc, CartState>(
         listenWhen: (previous, current) =>
-            !_isReturn && previous.selectedOrderType != current.selectedOrderType,
+            !_isReturn &&
+            previous.selectedOrderType != current.selectedOrderType,
         listener: (context, state) {
           if (!mounted || _isReturn) return;
           setState(() => syncDiscountFieldsWithSize(context));
         },
         child: BlocBuilder<PosBloc, PosState>(
-        bloc: widget.posBloc,
-        builder: (context, posState) {
-          final isLoadingAddons =
-              posState.categories.isEmpty && posState.status == PosStatus.loading;
-          final additives = additivesFor(posState);
-          prefillAddonsOnce(
-            additives,
-            widget.existingItem,
-            isReturn: _isReturn,
-          );
-          syncPreview(
-            additives,
-            existing: widget.existingItem,
-            isReturn: _isReturn,
-          );
-          return Column(
-            children: [
-              _buildHeader(theme, textTheme),
-              const Divider(height: 1),
-              Expanded(
-                child: Row(
-                  children: [
-                    // Column 1: Sizes & Addons
-                    Expanded(
-                      flex: 5,
-                      child: ListView(
-                        padding: EdgeInsets.all(spacing.lg),
-                        children: [
-                          Text(lang.productSize, style: textTheme.titleMedium),
-                          SizedBox(height: spacing.sm),
-                          ItemSizeSelector(
-                            sizes: widget.item.sizes,
-                            selectedIndex: selectedSizeIndex,
-                            onSelected: (idx) {
-                              setState(() {
-                                selectedSizeIndex = idx;
-                                syncDiscountFieldsWithSize(context);
-                              });
-                            },
-                          ),
-                          SizedBox(height: spacing.lg),
-                          Text(lang.addons, style: textTheme.titleMedium),
-                          SizedBox(height: spacing.sm),
-                          if (isLoadingAddons)
-                            Padding(
-                              padding: EdgeInsets.symmetric(vertical: spacing.lg),
-                              child: const Center(child: CircularProgressIndicator()),
-                            )
-                          else if (additives.isEmpty)
-                            Text(
-                              lang.noAddonsAvailable,
-                              style: textTheme.bodyMedium,
-                            )
-                          else
-                            ...List.generate(additives.length, (index) {
-                              final addon = additives[index];
-                              final currentQty = addonQuantities[index] ?? 0;
-
-                              return ItemAddonTile(
-                                addon: addon,
-                                quantity: currentQty,
-                                onDecrement: () {
-                                  if (_isLockedReturn) return;
-                                  setState(() {
-                                    if (currentQty > 1) {
-                                      addonQuantities[index] = currentQty - 1;
-                                    } else {
-                                      addonQuantities.remove(index);
-                                    }
-                                  });
-                                },
-                                onIncrement: () {
-                                  // Return invoice: never above original count.
-                                  if (!_canIncreaseAddon(
-                                    index,
-                                    currentQty,
-                                    additives,
-                                  )) {
-                                    return;
-                                  }
-                                  setState(() {
-                                    addonQuantities[index] = currentQty + 1;
-                                  });
-                                },
-                              );
-                            }),
-                        ],
-                      ),
-                    ),
-                    VerticalDivider(
-                      width: 1,
-                      color: theme.dividerColor.withValues(alpha: 0.1),
-                    ),
-
-                    // Column 2: Controls & Actions
-                    Expanded(
-                      flex: 4,
-                      child: Padding(
-                        padding: EdgeInsets.all(spacing.lg),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          bloc: widget.posBloc,
+          builder: (context, posState) {
+            final isLoadingAddons =
+                posState.categories.isEmpty &&
+                posState.status == PosStatus.loading;
+            final additives = additivesFor(posState);
+            prefillAddonsOnce(
+              additives,
+              widget.existingItem,
+              isReturn: _isReturn,
+            );
+            syncPreview(
+              additives,
+              existing: widget.existingItem,
+              isReturn: _isReturn,
+            );
+            return Column(
+              children: [
+                _buildHeader(theme, textTheme, lang),
+                const Divider(height: 1),
+                Expanded(
+                  child: Row(
+                    children: [
+                      // Column 1: Sizes & Addons
+                      Expanded(
+                        flex: 5,
+                        child: ListView(
+                          padding: EdgeInsets.all(spacing.lg),
                           children: [
                             Text(
-                              lang.specialNotes,
+                              lang.productSize,
                               style: textTheme.titleMedium,
                             ),
-                            TextField(
-                              controller: notesController,
-                              maxLines: 3,
-                              decoration: InputDecoration(hintText: lang.specialNotes),
+                            SizedBox(height: spacing.sm),
+                            ItemSizeSelector(
+                              sizes: widget.item.sizes,
+                              selectedIndex: selectedSizeIndex,
+                              onSelected: (idx) {
+                                setState(() {
+                                  selectedSizeIndex = idx;
+                                  syncDiscountFieldsWithSize(context);
+                                });
+                              },
                             ),
                             SizedBox(height: spacing.lg),
-                            Text(
-                              lang.specialDiscount,
-                              style: textTheme.titleMedium,
-                            ),
-                            DiscountTypeToggle(
-                              enabled: isDiscountEnabled,
-                              isPercentage: isPercentageDiscount,
-                              onChanged: (val) =>
-                                  setState(() => isPercentageDiscount = val),
-                            ),
-                            TextField(
-                              enabled: isDiscountEnabled,
-                              controller: discountController,
-                              keyboardType: TextInputType.number,
-                              onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(hintText: lang.specialDiscount),
-                            ),
-                            const Spacer(),
+                            Text(lang.addons, style: textTheme.titleMedium),
+                            SizedBox(height: spacing.sm),
+                            if (isLoadingAddons)
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: spacing.lg,
+                                ),
+                                child: const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            else if (additives.isEmpty)
+                              Text(
+                                lang.noAddonsAvailable,
+                                style: textTheme.bodyMedium,
+                              )
+                            else
+                              ...List.generate(additives.length, (index) {
+                                final addon = additives[index];
+                                final currentQty = addonQuantities[index] ?? 0;
 
-                            // Stepper
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.remove,
-                                    color: theme.colorScheme.onSecondary,
-                                  ),
-                                  onPressed: _canDecreaseQuantity
-                                      ? () => setState(() => quantity--)
-                                      : null,
-                                ),
-                                Text('$quantity', style: textTheme.titleMedium),
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.add,
-                                    color: theme.colorScheme.onSecondary,
-                                  ),
-                                  onPressed: _canIncreaseQuantity
-                                      ? () => setState(() => quantity++)
-                                      : null,
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: spacing.md),
-
-                            // Submit Button
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: theme.colorScheme.primary,
-                                foregroundColor: AppColors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onPressed: _isLockedReturn
-                                  ? null
-                                  : () => _handleConfirm(
-                                      context,
+                                return ItemAddonTile(
+                                  addon: addon,
+                                  quantity: currentQty,
+                                  onDecrement: () {
+                                    if (_isLockedReturn) return;
+                                    setState(() {
+                                      if (currentQty > 1) {
+                                        addonQuantities[index] = currentQty - 1;
+                                      } else {
+                                        addonQuantities.remove(index);
+                                      }
+                                    });
+                                  },
+                                  onIncrement: () {
+                                    // Return invoice: never above original count.
+                                    if (!_canIncreaseAddon(
+                                      index,
+                                      currentQty,
                                       additives,
-                                      lang,
-                                    ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    _isEditMode
-                                        ? lang.edit
-                                        : lang.addToCartWithPrice(
-                                            previewTotal(additives).toStringAsFixed(2),
-                                          ),
-                                  ),
-                                  if (_isEditMode)
-                                    Text(
-                                      '${previewTotal(additives).toStringAsFixed(2)} ${lang.currencySarShort}',
-                                    ),
-                                ],
-                              ),
-                            ),
+                                    )) {
+                                      return;
+                                    }
+                                    setState(() {
+                                      addonQuantities[index] = currentQty + 1;
+                                    });
+                                  },
+                                );
+                              }),
                           ],
                         ),
                       ),
-                    ),
-                  ],
+                      VerticalDivider(
+                        width: 1,
+                        color: theme.dividerColor.withValues(alpha: 0.1),
+                      ),
+
+                      // Column 2: Controls & Actions
+                      Expanded(
+                        flex: 4,
+                        child: Padding(
+                          padding: EdgeInsets.all(spacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                lang.specialNotes,
+                                style: textTheme.titleMedium,
+                              ),
+                              TextField(
+                                controller: notesController,
+                                maxLines: 3,
+                                decoration: InputDecoration(
+                                  hintText: lang.specialNotes,
+                                ),
+                              ),
+                              SizedBox(height: spacing.lg),
+                              Text(
+                                lang.specialDiscount,
+                                style: textTheme.titleMedium,
+                              ),
+                              DiscountTypeToggle(
+                                enabled: isDiscountEnabled,
+                                isPercentage: isPercentageDiscount,
+                                onChanged: (val) =>
+                                    setState(() => isPercentageDiscount = val),
+                              ),
+                              TextField(
+                                enabled: isDiscountEnabled,
+                                controller: discountController,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  hintText: lang.specialDiscount,
+                                ),
+                              ),
+                              const Spacer(),
+
+                              // Stepper
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceEvenly,
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.remove,
+                                      color: theme.colorScheme.onSecondary,
+                                    ),
+                                    onPressed: _canDecreaseQuantity
+                                        ? () => setState(() => quantity--)
+                                        : null,
+                                  ),
+                                  Text(
+                                    '$quantity',
+                                    style: textTheme.titleMedium,
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.add,
+                                      color: theme.colorScheme.onSecondary,
+                                    ),
+                                    onPressed: _canIncreaseQuantity
+                                        ? () => setState(() => quantity++)
+                                        : null,
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: spacing.md),
+
+                              // Submit Button
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.primary,
+                                  foregroundColor: AppColors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onPressed: _isLockedReturn
+                                    ? null
+                                    : () => _handleConfirm(
+                                        context,
+                                        additives,
+                                        lang,
+                                      ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      _isEditMode
+                                          ? lang.edit
+                                          : lang.addToCartWithPrice(
+                                              previewTotal(
+                                                additives,
+                                              ).toStringAsFixed(2),
+                                            ),
+                                    ),
+                                    if (_isEditMode)
+                                      Text(
+                                        '${previewTotal(additives).toStringAsFixed(2)} ${lang.currencySarShort}',
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -434,7 +453,7 @@ class _TabletItemCustomizationDialogState
     );
   }
 
-  Widget _buildHeader(ThemeData theme, TextTheme textTheme) {
+  Widget _buildHeader(ThemeData theme, TextTheme textTheme, S lang) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       color: theme.colorScheme.surface,
@@ -463,7 +482,6 @@ class _TabletItemCustomizationDialogState
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
             ],
           ),
           const SizedBox(width: 12),

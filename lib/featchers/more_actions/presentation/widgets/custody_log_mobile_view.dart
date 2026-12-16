@@ -55,16 +55,19 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
   }
 
   List<List<String>> _exportRows(S lang) {
-    final items = context.read<MoreActionsBloc>().state.transactionsResponse?.items ?? [];
+    final items =
+        context.read<MoreActionsBloc>().state.transactionsResponse?.items ?? [];
     return [
       [lang.date, lang.type, lang.amount, lang.additionalNotes, lang.user],
-      ...items.map((item) => [
-        item.date?.toIso8601String() ?? '',
-        (item.signal ?? 0) == -1 ? lang.addCustody : lang.withdrawCustody,
-        (item.amount ?? 0).toStringAsFixed(2),
-        item.notes ?? '',
-        item.userAr ?? item.userEn ?? '',
-      ]),
+      ...items.map(
+        (item) => [
+          item.date?.toIso8601String() ?? '',
+          (item.signal ?? 0) == -1 ? lang.addCustody : lang.withdrawCustody,
+          (item.amount ?? 0).toStringAsFixed(2),
+          item.notes ?? '',
+          item.userAr ?? item.userEn ?? '',
+        ],
+      ),
     ];
   }
 
@@ -72,22 +75,22 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
 
   Future<void> _exportCsv() async {
     final lang = S.of(context);
-    final csv = _exportRows(lang)
-        .map((row) => row.map(_csvCell).join(','))
-        .join('\r\n');
+    final csv = _exportRows(
+      lang,
+    ).map((row) => row.map(_csvCell).join(',')).join('\r\n');
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(lang.savedSuccessfully)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(lang.savedSuccessfully)));
   }
 
   Future<void> _print() async {
     final renderObject = _printKey.currentContext?.findRenderObject();
     if (renderObject is! RenderRepaintBoundary) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.of(context).noDataFound)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(S.of(context).noDataFound)));
       return;
     }
     final image = await renderObject.toImage(pixelRatio: 2);
@@ -151,13 +154,13 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
             res?.totalAdds ??
             allItems
                 .where((e) => (e.signal ?? 0) == -1)
-                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+                .fold(0.0, (sum, e) => sum! + (e.amount ?? 0.0));
 
         final totalWithdrawals =
             res?.totalRemoves ??
             allItems
                 .where((e) => (e.signal ?? 0) != -1)
-                .fold(0.0, (sum, e) => sum + (e.amount ?? 0.0));
+                .fold(0.0, (sum, e) => sum! + (e.amount ?? 0.0));
 
         final currentBalance =
             res?.fund ?? ((totalAdditions ?? 0.0) - (totalWithdrawals ?? 0.0));
@@ -272,14 +275,14 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
                   RepaintBoundary(
                     key: _printKey,
                     child: Column(
-                    children: filteredList
-                        .map(
-                          (item) => Padding(
-                            padding: EdgeInsets.only(bottom: spacing.sm),
-                            child: _TransactionEntryCard(item: item),
-                          ),
-                        )
-                        .toList(),
+                      children: filteredList
+                          .map(
+                            (item) => Padding(
+                              padding: EdgeInsets.only(bottom: spacing.sm),
+                              child: _TransactionEntryCard(item: item),
+                            ),
+                          )
+                          .toList(),
                     ),
                   ),
               ],
