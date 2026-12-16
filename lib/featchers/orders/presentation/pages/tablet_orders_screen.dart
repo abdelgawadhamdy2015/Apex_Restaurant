@@ -120,6 +120,15 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                               return PreviousOrdersTabletView();
                             },
                           ),
+                          if (state.errorMessage != null &&
+                              state.previousOrders.isNotEmpty &&
+                              state.status != OrdersStatus.failure)
+                            RetryStateView(
+                              message: state.errorMessage,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                const LoadMorePreviousInvoicesEvent(),
+                              ),
+                            ),
                         ] else ...[
                           _HeldOrdersSummaryCard(
                             count: state.pindingInvoices.length,
@@ -175,6 +184,15 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                                   },
                                 );
                               },
+                            ),
+                          if (state.errorMessage != null &&
+                              state.pindingInvoices.isNotEmpty &&
+                              state.status != OrdersStatus.failure)
+                            RetryStateView(
+                              message: state.errorMessage,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                const LoadMorePindingInvoicesEvent(),
+                              ),
                             ),
                           if (state.isLoadingMorePinding)
                             Padding(
