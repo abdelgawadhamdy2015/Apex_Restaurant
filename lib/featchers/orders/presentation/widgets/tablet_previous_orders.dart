@@ -244,7 +244,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
           Expanded(
             flex: 2,
             child: Text(
-              l10n.fromDate,
+              l10n.date,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
