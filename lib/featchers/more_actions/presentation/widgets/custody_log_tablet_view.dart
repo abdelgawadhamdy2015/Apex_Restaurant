@@ -38,9 +38,9 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
   List<TransactionItem> _getFilteredItems(List<TransactionItem> items) {
     switch (_filter) {
       case CustodyFilter.additions:
-        return items.where((e) => (e.signal ?? 0) >= 0).toList();
+        return items.where((e) => (e.signal ?? 0) == -1).toList();
       case CustodyFilter.withdrawals:
-        return items.where((e) => (e.signal ?? 0) < 0).toList();
+        return items.where((e) => (e.signal ?? 0) != -1).toList();
       case CustodyFilter.all:
         return items;
     }
@@ -80,8 +80,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
           },
         ),
         SizedBox(height: spacing.lg),
-        Expanded(
-          child: Row(
+        Row(
             children: [
               ElevatedButton.icon(
                 onPressed: _exportCsv,
@@ -141,7 +140,6 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
               ),
             ],
           ),
-        ),
         SizedBox(height: spacing.lg),
         Expanded(
           child: BlocBuilder<MoreActionsBloc, MoreActionsState>(
@@ -229,7 +227,7 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
                                 horizontal: spacing.sm,
                               ),
                               child: CustodyTypeBadge(
-                                isAddition: (entry.signal ?? 0) >= 0,
+                                isAddition: (entry.signal ?? 0) == -1,
                               ),
                             ),
                             _buildDataCell(

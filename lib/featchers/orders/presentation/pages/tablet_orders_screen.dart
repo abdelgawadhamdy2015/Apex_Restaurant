@@ -26,6 +26,10 @@ class OrdersTabletScreen extends StatefulWidget {
 }
 
 class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
+  final TextEditingController _invoiceController = TextEditingController();
+  final TextEditingController _customerController = TextEditingController();
+  final TextEditingController _fromDateController = TextEditingController();
+  final TextEditingController _toDateController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -50,10 +54,14 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
     if (position.pixels < position.maxScrollExtent - 200) return;
 
     final state = context.read<OrdersBloc>().state;
-    if (state.activeTab == OrderTab.pinding &&
-        !state.isLoadingMorePinding &&
-        state.pindingInvoicesHasMore) {
-      context.read<OrdersBloc>().add(LoadMorePindingInvoicesEvent());
+    if (state.activeTab == OrderTab.previous) {
+      if (!state.isLoadingMorePrevious && state.previousOrdersHasMore) {
+        context.read<OrdersBloc>().add(LoadMorePreviousInvoicesEvent());
+      }
+    } else {
+      if (!state.isLoadingMorePinding && state.pindingInvoicesHasMore) {
+        context.read<OrdersBloc>().add(LoadMorePindingInvoicesEvent());
+      }
     }
   }
 
@@ -61,6 +69,10 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _invoiceController.dispose();
+    _customerController.dispose();
+    _fromDateController.dispose();
+    _toDateController.dispose();
     super.dispose();
   }
 
@@ -117,6 +129,15 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                               return PreviousOrdersTabletView();
                             },
                           ),
+                          if (state.isLoadingMorePrevious)
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                vertical: spacing.md,
+                              ),
+                              child: const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            ),
                         ] else ...[
                           // 2-Column Responsive Grid View for Pending/Held Orders
                           LayoutBuilder(

@@ -64,10 +64,7 @@ class TabletCartPanel extends StatelessWidget {
                 if (state.status == CartStatus.loading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                return IgnorePointer(
-          ignoring: !state.canEditInvoice && !state.isReturn,
-          child: _PosTabletCartContent(state: state),
-        );
+                return _PosTabletCartContent(state: state);
               },
             ),
           ),
@@ -143,12 +140,11 @@ class _PosTabletCartContent extends StatelessWidget {
                   (entry) => CartItemTile(index: entry.key, item: entry.value),
                 ),
                 SizedBox(height: spacing.md),
-                if (state.manualDiscountSettingOn)
-                  DiscountSection(
-                    selectedPerson: state.selectedPerson,
-                    dynamicIsActive: state.dynamicDiscountIsActive,
-                    dynamicDiscountModel: state.activeDiscountModel,
-                  ),
+                DiscountSection(
+                  selectedPerson: state.selectedPerson,
+                  dynamicIsActive: state.dynamicDiscountIsActive,
+                  dynamicDiscountModel: state.activeDiscountModel,
+                ),
 
                 SizedBox(height: spacing.xxs),
                 const OrderSummaryCard(),

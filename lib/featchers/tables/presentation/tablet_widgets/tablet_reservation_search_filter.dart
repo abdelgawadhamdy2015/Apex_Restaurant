@@ -130,9 +130,7 @@ class _TabletReservationSearchFilterCardState
       return;
     }
 
-    final selectedTable = context.select(
-      (TablesBloc b) => b.state.selectedTable,
-    );
+    final selectedTable = context.read<TablesBloc>().state.selectedTable;
     widget.onSearch(
       GetReservationRequest(
         dateFrom: _fromDateController.text,
