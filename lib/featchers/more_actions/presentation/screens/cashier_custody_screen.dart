@@ -137,7 +137,7 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
                 _isSubmittingTransaction = false;
                 HelperMethods.showSnackBar(
                   context: context,
-                  message: state.message ?? 'Unknown error',
+                  message: state.message ?? lang.somethingWentWrong,
                   isError: true,
                 );
               }
