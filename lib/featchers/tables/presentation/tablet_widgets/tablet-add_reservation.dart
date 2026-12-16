@@ -364,15 +364,12 @@ class _TabletAddReservationDialogState
     final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
         ? context.watch<TablesBloc>().state.tables
         : widget.tables;
-    if (_selectedTable == null && widget.reservation != null) {
-      final index = tables.indexWhere(
-        (table) => table.id == widget.reservation!.tableId,
-      );
-      if (index >= 0) {
+    final targetTableId = _selectedTable?.id ?? widget.reservation?.tableId;
+    if (targetTableId != null) {
+      final index = tables.indexWhere((table) => table.id == targetTableId);
+      if (index >= 0 && !identical(_selectedTable, tables[index])) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _selectedTable == null) {
-            setState(() => _selectedTable = tables[index]);
-          }
+          if (mounted) setState(() => _selectedTable = tables[index]);
         });
       }
     }
