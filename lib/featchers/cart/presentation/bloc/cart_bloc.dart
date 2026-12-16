@@ -21,7 +21,6 @@ import 'package:apex_restaurant/featchers/calculation/domain/usecases/set_pos_ty
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/voucher_usecases.dart';
 import 'package:apex_restaurant/featchers/cart/domain/extensions/item_to_edit_item_request.dart';
 import 'package:apex_restaurant/featchers/cart/domain/extensions/order_item_calculation_extension.dart';
-import 'package:apex_restaurant/featchers/pos/data/models/delivery_company.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:apex_restaurant/featchers/pos/domain/entities/get_items_request_model.dart';
 import 'package:apex_restaurant/featchers/pos/domain/usecases/pos_usecases.dart';
@@ -30,7 +29,6 @@ import '../../../../core/service/api_result.dart';
 import '../../data/enums/cart_enum.dart';
 import '../../data/models/dynamic_discount.dart';
 import '../../data/models/pos_client_model.dart';
-import '../../data/models/waiter_model.dart';
 import '../../domain/usescase/cart_usescase.dart';
 import '../../../pos/data/models/category_model.dart';
 import '../../../pos/domain/entities/order_item.dart';
@@ -734,12 +732,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       return;
     }
 
-    emit(
-      state.copyWith(
-        isLoading: true,
-        clearCartDataError: true,
-      ),
-    );
+    emit(state.copyWith(isLoading: true, clearCartDataError: true));
 
     var waitersList = state.waiters;
     var agentsList = state.deliveryAgents;
@@ -824,17 +817,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         state.copyWith(
           isLoading: false,
           waiters: waitersList,
-          selectedWaiter: selectedWaiter ??
+          selectedWaiter:
+              selectedWaiter ??
               (state.selectedWaiter == null && waitersList.isNotEmpty
                   ? waitersList.first
                   : state.selectedWaiter),
           deliveryAgents: agentsList,
-          selectedDeliveryMan: selectedAgent ??
+          selectedDeliveryMan:
+              selectedAgent ??
               (state.selectedDeliveryMan == null && agentsList.isNotEmpty
                   ? agentsList.first
                   : state.selectedDeliveryMan),
           companiesList: companiesList,
-          selectedDeliveryCompany: selectedCompany ??
+          selectedDeliveryCompany:
+              selectedCompany ??
               (state.selectedDeliveryCompany == null && companiesList.isNotEmpty
                   ? companiesList.first
                   : state.selectedDeliveryCompany),
@@ -856,12 +852,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     LoadPersonsData event,
     Emitter<CartState> emit,
   ) async {
-    emit(
-      state.copyWith(
-        isLoadingPersons: true,
-        clearPersonsError: true,
-      ),
-    );
+    emit(state.copyWith(isLoadingPersons: true, clearPersonsError: true));
 
     try {
       final personsRes = await getAllPersonsUseCase(request: event.request);
@@ -894,7 +885,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       }
 
       final currentPerson = state.selectedPerson;
-      final selectedPerson = personsList
+      final selectedPerson = personsList!
           .where((person) => person.id == currentPerson?.id)
           .firstOrNull;
 
@@ -904,7 +895,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           selectedPerson:
               selectedPerson ??
               currentPerson ??
-              (personsList.isNotEmpty ? personsList.first : null),
+              (personsList?.isNotEmpty == true ? personsList!.first : null),
           isLoadingPersons: false,
           clearPersonsError: true,
           clearMessage: true,

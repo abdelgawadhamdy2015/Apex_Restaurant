@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -153,21 +154,37 @@ class _TabletAddReservationBottomSheetState
 
   void _submit(S lang) {
     if (_selectedPerson == null) {
-      HelperMethods.showSnackBar(context: context, message: lang.pleaseSelectValidCustomer, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.pleaseSelectValidCustomer,
+        isError: true,
+      );
       return;
     }
     if (_selectedTable == null) {
-      HelperMethods.showSnackBar(context: context, message: lang.selectTableHint, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.selectTableHint,
+        isError: true,
+      );
       return;
     }
     final seatsCount = int.tryParse(_seatsController.text);
     if (seatsCount == null || seatsCount <= 0) {
-      HelperMethods.showSnackBar(context: context, message: lang.guestsCountError, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.guestsCountError,
+        isError: true,
+      );
       return;
     }
     final period = int.tryParse(_periodController.text);
     if (period == null || period <= 0) {
-      HelperMethods.showSnackBar(context: context, message: lang.reservationPeriodError, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.reservationPeriodError,
+        isError: true,
+      );
       return;
     }
     if (_selectedDate == null || _selectedTime == null) {
@@ -188,7 +205,11 @@ class _TabletAddReservationBottomSheetState
     );
 
     if (reservationDateTime.isBefore(DateTime.now())) {
-      HelperMethods.showSnackBar(context: context, message: lang.reservationDateTimeMustBeFuture, isError: true);
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.reservationDateTimeMustBeFuture,
+        isError: true,
+      );
       return;
     }
 
@@ -223,7 +244,9 @@ class _TabletAddReservationBottomSheetState
             isError: false,
           );
           context.read<TablesBloc>().add(
-            const FetchReservationsEvent(GetReservationRequest(pageNumber: 1, pageSize: 20)),
+            const FetchReservationsEvent(
+              GetReservationRequest(pageNumber: 1, pageSize: 20),
+            ),
           );
         } else if (state.status == TablesStatus.failure) {
           HelperMethods.showSnackBar(
@@ -605,9 +628,12 @@ class _TabletAddReservationBottomSheetState
         : widget.tables;
     TableEntity? selectedValue;
     if (_selectedTable != null) {
-      final selectedIndex = tables.indexWhere((table) => table.id == _selectedTable!.id);
+      final selectedIndex = tables.indexWhere(
+        (table) => table.id == _selectedTable!.id,
+      );
       if (selectedIndex >= 0) selectedValue = tables[selectedIndex];
-      if (selectedIndex >= 0 && !identical(_selectedTable, tables[selectedIndex])) {
+      if (selectedIndex >= 0 &&
+          !identical(_selectedTable, tables[selectedIndex])) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _selectedTable = tables[selectedIndex]);
         });
@@ -619,10 +645,12 @@ class _TabletAddReservationBottomSheetState
         initialValue: selectedValue,
         decoration: _inputDecoration(theme, lang.selectTableHint),
         items: tables
-            .map((table) => DropdownMenuItem(
-                  value: table,
-                  child: Text(table.arabicName ?? ''),
-                ))
+            .map(
+              (table) => DropdownMenuItem(
+                value: table,
+                child: Text(table.arabicName ?? ''),
+              ),
+            )
             .toList(),
         onChanged: (val) => setState(() => _selectedTable = val),
       ),

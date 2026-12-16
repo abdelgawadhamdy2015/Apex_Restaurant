@@ -1,6 +1,5 @@
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/widgets/pos_add_item_handler.dart';
-import 'package:apex_restaurant/generated/l10n.dart';
 import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -130,7 +129,8 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                               posState.currentMenuItems.isEmpty
                           ? const Center(child: CircularProgressIndicator())
                           : (posState.fetchError == PosFetchError.menuItems ||
-                                  posState.fetchError == PosFetchError.categories) &&
+                                    posState.fetchError ==
+                                        PosFetchError.categories) &&
                                 posState.currentMenuItems.isEmpty
                           ? RetryStateView(
                               message: posState.errorMessage,
