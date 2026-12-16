@@ -162,7 +162,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                       },
                     ),
                   const Divider(height: 1),
-                  _buildPaginationFooter(theme, spacing, state),
+                  _buildPaginationFooter(theme, spacing, state, l10n),
                 ],
               ),
             ),
@@ -476,6 +476,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
     ThemeData theme,
     AppSpacing spacing,
     OrdersState state,
+    S lang,
   ) {
     final totalPages = state.totalPreviouspages;
     final currentPage = state.previousOrdersPage;
@@ -532,7 +533,7 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
             ),
           ),
           Text(
-            'عرض 1 إلى ${state.totalPreviousCount ?? 0} نتيجة',
+            '${lang.totalInvoices}: ${state.totalPreviousCount ?? 0}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSecondary,
             ),
