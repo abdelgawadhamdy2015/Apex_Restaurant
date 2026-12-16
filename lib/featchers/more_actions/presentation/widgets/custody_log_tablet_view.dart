@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/themes/app_colors.dart';
 import '../../../../core/themes/app_extra_theme.dart';
 import '../../../../generated/l10n.dart';
@@ -228,23 +229,9 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
               }
 
               if (state.status == MoreActionsStatus.failure) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        state.message ?? S.of(context).somethingWentWrong,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.error,
-                        ),
-                      ),
-                      SizedBox(height: spacing.md),
-                      ElevatedButton(
-                        onPressed: _fetchTransactions,
-                        child: Text(S.of(context).retry),
-                      ),
-                    ],
-                  ),
+                return RetryStateView(
+                  message: state.message,
+                  onRetry: _fetchTransactions,
                 );
               }
 
@@ -252,13 +239,9 @@ class _CustodyLogTabletViewState extends State<CustodyLogTabletView> {
               final filteredList = _getFilteredItems(allItems);
 
               if (filteredList.isEmpty) {
-                return Center(
-                  child: Text(
-                    S.of(context).noDataFound,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSecondary,
-                    ),
-                  ),
+                return RetryStateView(
+                  isEmpty: true,
+                  onRetry: _fetchTransactions,
                 );
               }
 
