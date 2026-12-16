@@ -90,6 +90,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         previousOrdersFilter: request,
         previousOrdersPage: 1,
         previousOrdersHasMore: true,
+        clearErrorMessage: true,
       ),
     );
     try {
@@ -105,6 +106,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 totalPreviousCount: data.totalCount,
                 status: OrdersStatus.success,
                 previousOrdersHasMore: items.length >= kOrdersPageSize,
+                clearErrorMessage: true,
               ),
             );
           } else {
@@ -131,6 +133,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       emit(
         state.copyWith(
           previousOrders: const [],
+          errorMessage: e.toString(),
           isLoading: false,
           status: OrdersStatus.failure,
         ),
@@ -147,7 +150,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     final nextPage = state.previousOrdersPage + 1;
     final request = _withPage(state.previousOrdersFilter, nextPage);
 
-    emit(state.copyWith(isLoadingMorePrevious: true));
+    emit(state.copyWith(isLoadingMorePrevious: true, clearErrorMessage: true));
     try {
       final response = await getPreviousOrdersUseCase(request: request);
       response.when(
@@ -160,13 +163,13 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 previousOrdersPage: nextPage,
                 previousOrdersHasMore: newItems.length >= kOrdersPageSize,
                 isLoadingMorePrevious: false,
+                clearErrorMessage: true,
               ),
             );
           } else {
             emit(
               state.copyWith(
                 isLoadingMorePrevious: false,
-                previousOrdersHasMore: false,
                 errorMessage: data.errorMessageAr,
               ),
             );
@@ -182,7 +185,12 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         },
       );
     } catch (e) {
-      emit(state.copyWith(isLoadingMorePrevious: false));
+      emit(
+        state.copyWith(
+          isLoadingMorePrevious: false,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
@@ -212,6 +220,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         pindingInvoicesFilter: request,
         pindingInvoicesPage: 1,
         pindingInvoicesHasMore: true,
+        clearErrorMessage: true,
       ),
     );
     try {
@@ -227,6 +236,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoading: false,
                 status: OrdersStatus.success,
                 pindingInvoicesHasMore: items.length >= kOrdersPageSize,
+                clearErrorMessage: true,
               ),
             );
           } else {
@@ -253,6 +263,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       emit(
         state.copyWith(
           pindingInvoices: const [],
+          errorMessage: e.toString(),
           isLoading: false,
           status: OrdersStatus.failure,
         ),
@@ -269,7 +280,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     final nextPage = state.pindingInvoicesPage + 1;
     final request = _withPindingPage(state.pindingInvoicesFilter, nextPage);
 
-    emit(state.copyWith(isLoadingMorePinding: true));
+    emit(state.copyWith(isLoadingMorePinding: true, clearErrorMessage: true));
     try {
       final response = await getPindingInvoicesUseCase(request: request);
       response.when(
@@ -282,13 +293,13 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 pindingInvoicesPage: nextPage,
                 pindingInvoicesHasMore: newItems.length >= kOrdersPageSize,
                 isLoadingMorePinding: false,
+                clearErrorMessage: true,
               ),
             );
           } else {
             emit(
               state.copyWith(
                 isLoadingMorePinding: false,
-                pindingInvoicesHasMore: false,
                 errorMessage: data.errorMessageAr,
               ),
             );
@@ -304,7 +315,12 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
         },
       );
     } catch (e) {
-      emit(state.copyWith(isLoadingMorePinding: false));
+      emit(
+        state.copyWith(
+          isLoadingMorePinding: false,
+          errorMessage: e.toString(),
+        ),
+      );
     }
   }
 
