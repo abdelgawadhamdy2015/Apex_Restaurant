@@ -114,7 +114,7 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
               if (state.status == MoreActionsStatus.loading) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (state.status == MoreActionsStatus.failure &&
+              if (state.fetchError == MoreActionsFetchError.accreditingData &&
                   state.acreditData == null) {
                 return RetryStateView(
                   message: state.message,
@@ -234,7 +234,7 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
         if (state.status == MoreActionsStatus.loading) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (state.status == MoreActionsStatus.failure &&
+        if (state.fetchError == MoreActionsFetchError.accreditingData &&
             state.acreditData == null) {
           return RetryStateView(
             message: state.message,
