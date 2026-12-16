@@ -1,5 +1,4 @@
 import 'package:apex_restaurant/featchers/tables/domain/entities/floor_entity.dart';
-import 'package:apex_restaurant/featchers/tables/data/models/get_table_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
@@ -41,9 +40,6 @@ class _ReservationsTabletViewState extends State<ReservationsTabletView> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<TablesBloc>().add(
-        const FetchTablesEvent(GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false)),
-      );
       if (context.read<CartBloc>().state.persons.isEmpty) {
         context.read<CartBloc>().add(
           LoadPersonsData(

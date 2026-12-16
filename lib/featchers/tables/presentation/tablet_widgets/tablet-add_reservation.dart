@@ -6,6 +6,7 @@ import '../../data/models/reservation_requests.dart';
 import '../../domain/entities/table_entity.dart';
 import '../../domain/entities/reservation_entity.dart';
 import '../../data/models/get_reservations_request.dart';
+import '../../data/models/get_table_request.dart';
 import '../bloc/tables_bloc.dart';
 import '../bloc/tables_event.dart';
 import '../bloc/tables_state.dart';
@@ -31,8 +32,12 @@ class TabletAddReservationDialog extends StatefulWidget {
     List<TableEntity> tables,
     List<PosClientModel> personList, {
     ReservationEntity? reservation,
-  }) {
-    return showDialog(
+  }) async {
+    final selectedFloor = context.read<TablesBloc>().state.selectedFloor;
+    context.read<TablesBloc>().add(
+      const FetchTablesEvent(GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false)),
+    );
+    await showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) => BlocProvider.value(
@@ -53,6 +58,13 @@ class TabletAddReservationDialog extends StatefulWidget {
         ),
       ),
     );
+    if (context.mounted && selectedFloor != null) {
+      context.read<TablesBloc>().add(
+        FetchTablesEvent(
+          GetTablesRequest(pageNumber: 1, pageSize: 100, floorID: selectedFloor.id, forPOS: false),
+        ),
+      );
+    }
   }
 
   @override
