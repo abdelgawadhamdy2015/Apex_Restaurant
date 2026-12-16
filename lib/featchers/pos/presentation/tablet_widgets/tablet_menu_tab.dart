@@ -1,6 +1,7 @@
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/widgets/pos_add_item_handler.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -115,6 +116,14 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                           posState.status == PosStatus.loading &&
                               posState.currentMenuItems.isEmpty
                           ? const Center(child: CircularProgressIndicator())
+                          : posState.status == PosStatus.error &&
+                                posState.currentMenuItems.isEmpty
+                          ? RetryStateView(
+                              message: posState.errorMessage,
+                              onRetry: () => context.read<PosBloc>().add(
+                                LoadItemsEvent(posState.currentItemsRequest),
+                              ),
+                            )
                           : _buildProductGrid(posState, cartState, theme),
                     ),
                   ],
@@ -144,7 +153,15 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
     final items = posState.currentMenuItems;
 
     if (items.isEmpty) {
-      return Center(child: Text(S.of(context).noResultsFound));
+      return RetryStateView(
+        isEmpty: posState.status != PosStatus.error,
+        message: posState.status == PosStatus.error
+            ? posState.errorMessage
+            : null,
+        onRetry: () => context.read<PosBloc>().add(
+          LoadItemsEvent(posState.currentItemsRequest),
+        ),
+      );
     }
 
     return CustomScrollView(
@@ -170,7 +187,19 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
             }, childCount: items.length),
           ),
         ),
-        if (posState.isLoadingMoreItems)
+        if (posState.status == PosStatus.error)
+          SliverToBoxAdapter(
+            child: RetryStateView(
+              message: posState.errorMessage,
+              onRetry: () => context.read<PosBloc>().add(
+                LoadItemsEvent(
+                  posState.currentItemsRequest,
+                  loadMore: items.isNotEmpty,
+                ),
+              ),
+            ),
+          )
+        else if (posState.isLoadingMoreItems)
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
