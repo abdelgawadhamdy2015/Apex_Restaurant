@@ -158,7 +158,8 @@ class _MenuScreenState extends State<MenuScreen> {
                       state.status == PosStatus.loading &&
                           state.currentMenuItems.isEmpty
                       ? const Center(child: CircularProgressIndicator())
-                      : state.status == PosStatus.error &&
+                      : (state.fetchError == PosFetchError.menuItems ||
+                            state.fetchError == PosFetchError.categories) &&
                             state.currentMenuItems.isEmpty
                       ? RetryStateView(
                           message: state.errorMessage,
@@ -175,7 +176,7 @@ class _MenuScreenState extends State<MenuScreen> {
                           state.selectedCategory?.additives ?? [],
                           cartState,
                           state.isLoadingMoreItems,
-                          errorMessage: state.status == PosStatus.error
+                          errorMessage: state.fetchError == PosFetchError.menuItems
                               ? state.errorMessage
                               : null,
                           onRetry: () => context.read<PosBloc>().add(
