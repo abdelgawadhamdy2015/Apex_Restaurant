@@ -1,4 +1,5 @@
 import 'package:apex_restaurant/core/helpers/extensions.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/invoice_request.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
@@ -144,7 +145,23 @@ class TabletPaymentDialog extends StatelessWidget {
 
                   // Content
                   Flexible(
-                    child: SingleChildScrollView(
+                    child: state.status == PaymentStatus.error &&
+                            (state.paymentMethods?.isEmpty ?? true)
+                        ? RetryStateView(
+                            message: state.errorMessage,
+                            onRetry: () => context.read<PaymentBloc>().add(
+                              FetchPaymentMethodsEvent(),
+                            ),
+                          )
+                        : state.status == PaymentStatus.paymentMethodLoaded &&
+                              (state.paymentMethods?.isEmpty ?? true)
+                        ? RetryStateView(
+                            isEmpty: true,
+                            onRetry: () => context.read<PaymentBloc>().add(
+                              FetchPaymentMethodsEvent(),
+                            ),
+                          )
+                        : SingleChildScrollView(
                       padding: EdgeInsets.all(spacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
