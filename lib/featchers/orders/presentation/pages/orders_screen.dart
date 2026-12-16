@@ -1,6 +1,7 @@
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../cart/data/models/cart_screen_args.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../cart/presentation/bloc/cart_event.dart';
@@ -137,9 +138,37 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                     SizedBox(height: spacing.md),
                     // Previous Orders List
-                    ...state.previousOrders.map(
-                      (order) => PreviousOrderCard(order: order, lang: lang),
-                    ),
+                    if (state.status == OrdersStatus.failure)
+                      RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: () => context.read<OrdersBloc>().add(
+                          FetchPreviousInvoicesEvent(
+                            request: state.previousOrdersFilter ??
+                                GetPreviousInvoiceRequest(
+                                  pageNumber: 1,
+                                  pageSize: kOrdersPageSize,
+                                ),
+                          ),
+                        ),
+                      )
+                    else if (state.previousOrders.isEmpty &&
+                        state.status != OrdersStatus.loading)
+                      RetryStateView(
+                        isEmpty: true,
+                        onRetry: () => context.read<OrdersBloc>().add(
+                          FetchPreviousInvoicesEvent(
+                            request: state.previousOrdersFilter ??
+                                GetPreviousInvoiceRequest(
+                                  pageNumber: 1,
+                                  pageSize: kOrdersPageSize,
+                                ),
+                          ),
+                        ),
+                      )
+                    else
+                      ...state.previousOrders.map(
+                        (order) => PreviousOrderCard(order: order, lang: lang),
+                      ),
                     if (state.isLoadingMorePrevious)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: spacing.md),
@@ -153,10 +182,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                     SizedBox(height: spacing.md),
                     // Held Orders List
-                    ...state.pindingInvoices.map(
-                      (order) =>
-                          HeldOrderExpandableCard(order: order, l10n: lang),
-                    ),
+                    if (state.status == OrdersStatus.failure)
+                      RetryStateView(
+                        message: state.errorMessage,
+                        onRetry: () => context.read<OrdersBloc>().add(
+                          FetchPindingInvoicesEvent(
+                            request: state.pindingInvoicesFilter,
+                          ),
+                        ),
+                      )
+                    else if (state.pindingInvoices.isEmpty &&
+                        state.status != OrdersStatus.loading)
+                      RetryStateView(
+                        isEmpty: true,
+                        onRetry: () => context.read<OrdersBloc>().add(
+                          FetchPindingInvoicesEvent(
+                            request: state.pindingInvoicesFilter,
+                          ),
+                        ),
+                      )
+                    else
+                      ...state.pindingInvoices.map(
+                        (order) =>
+                            HeldOrderExpandableCard(order: order, l10n: lang),
+                      ),
                     if (state.isLoadingMorePinding)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: spacing.md),
