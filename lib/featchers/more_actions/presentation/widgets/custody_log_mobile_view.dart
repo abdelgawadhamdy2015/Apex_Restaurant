@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/themes/app_colors.dart';
 import '../../../../core/themes/app_extra_theme.dart';
 import '../../../../generated/l10n.dart';
@@ -126,23 +127,9 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
         }
 
         if (state.status == MoreActionsStatus.failure) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  state.message ?? lang.somethingWentWrong,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.error,
-                  ),
-                ),
-                SizedBox(height: spacing.md),
-                ElevatedButton(
-                  onPressed: _fetchTransactions,
-                  child: Text(lang.retry),
-                ),
-              ],
-            ),
+          return RetryStateView(
+            message: state.message,
+            onRetry: _fetchTransactions,
           );
         }
 
