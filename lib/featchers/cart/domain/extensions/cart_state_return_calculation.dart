@@ -18,6 +18,8 @@ extension CartStateReturnCalculation on CartState {
           ownDiscountValue: item.discount,
           ownDiscountIsPercentage: item.isPercentageDiscount,
           isTobacco: item.menuItem.isTobaccoTax ?? false,
+          invoiceDiscountShare:
+              returnInvoiceDiscountShares[parentTx] ?? 0.0,
         ),
       );
 
@@ -36,6 +38,8 @@ extension CartStateReturnCalculation on CartState {
             unitPrice: first.price,
             soldQuantity: avail > returned ? avail : returned,
             returnedQuantity: returned,
+            invoiceDiscountShare:
+                returnInvoiceDiscountShares[_addonTxId(first, parentTx)] ?? 0.0,
           ),
         );
       }
