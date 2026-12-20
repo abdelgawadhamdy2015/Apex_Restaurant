@@ -113,7 +113,9 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       invoiceDynamicDiscounts: invoiceDiscounts ?? const [],
       calculationResult: calculationResult,
       generalSettings: generalSettings,
-      returnInvoiceDiscountShares: _mapReturnInvoiceDiscountShares(rawItems),
+      returnInvoiceDiscountShares: isReturn == true
+          ? _mapReturnInvoiceDiscountShares(rawItems)
+          : const <String, double>{},
     );
   }
 }
@@ -131,7 +133,7 @@ Map<String, double> _mapReturnInvoiceDiscountShares(
     final transactionId = item.transactionId;
     final share = item.splitedDiscountValue ?? 0.0;
 
-    if (transactionId == null || share <= 0) continue;
+    if (transactionId == null || transactionId == 0 || share <= 0) continue;
     shares[transactionId.toString()] = share;
   }
 
