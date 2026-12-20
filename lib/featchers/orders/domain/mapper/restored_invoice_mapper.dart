@@ -113,6 +113,27 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       invoiceDynamicDiscounts: invoiceDiscounts ?? const [],
       calculationResult: calculationResult,
       generalSettings: generalSettings,
+      returnInvoiceDiscountShares: _mapReturnInvoiceDiscountShares(rawItems),
     );
   }
+}
+
+
+/// Keeps the invoice-discount share assigned by the original invoice API.
+/// These values belong to the sold quantity and must never be reallocated
+/// after a line is removed from the return cart.
+Map<String, double> _mapReturnInvoiceDiscountShares(
+  List<RestoredInvoiceItem> rawItems,
+) {
+  final shares = <String, double>{};
+
+  for (final item in rawItems) {
+    final transactionId = item.transactionId;
+    final share = item.splitedDiscountValue ?? 0.0;
+
+    if (transactionId == null || share <= 0) continue;
+    shares[transactionId.toString()] = share;
+  }
+
+  return shares;
 }
