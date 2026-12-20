@@ -9,6 +9,7 @@ import 'package:apex_restaurant/featchers/calculation/data/models/calculation_re
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/enums/calculation_enums.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/item_line_preview.dart';
+import 'package:apex_restaurant/featchers/calculation/domain/return_invoice_calculator.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/add_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/apply_discount_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/clear_calculation_items_usecase.dart';
@@ -19,6 +20,7 @@ import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_cal
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/remove_calculation_item_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/set_pos_type_usecase.dart';
 import 'package:apex_restaurant/featchers/calculation/domain/usecases/voucher_usecases.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/restored_cart_data.dart';
 import 'package:apex_restaurant/featchers/cart/domain/extensions/item_to_edit_item_request.dart';
 import 'package:apex_restaurant/featchers/cart/domain/extensions/order_item_calculation_extension.dart';
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
@@ -70,6 +72,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   String? _serverInvoiceKey;
   String? _serverVoucherKey;
   bool _serverSnapshotValid = false;
+  ReturnInvoiceContext? _returnContext;
 
   int returnLimitFor(OrderItem item) {
     final current = (item.availableQuantity ?? 0).toInt();
@@ -281,9 +284,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     emit(state.copyWith(items: items, clearMessage: true));
     if (state.isReturn) {
-      emit(state.copyWith(status: CartStatus.itemsUpdated));
+      _applyReturnCalculation(emit);
       return;
     }
+
     await _syncCalculationItems(
       oldItems: oldItems,
       newItems: items,
@@ -533,10 +537,15 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           discount.posTypeId == data.orderType.apiValue,
     );
 
+    // final shouldRecalculatePending =
+    //     (event.isPending && !isReturn) ||
+    //     hasChangedItems ||
+    //     hasDiscountForCurrentPosType;
     final shouldRecalculatePending =
-        (event.isPending && !isReturn) ||
-        hasChangedItems ||
-        hasDiscountForCurrentPosType;
+        !isReturn &&
+        ((event.isPending && !isReturn) ||
+            hasChangedItems ||
+            hasDiscountForCurrentPosType);
     // Keep Return invoice limits and behavior unchanged.
     if (isReturn) {
       for (final item in data.items) {
@@ -672,7 +681,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         priceIncludeVat: data.priceIncludeVat,
       ),
     );
-
+    if (isReturn) {
+      _returnContext = _buildReturnContext(data);
+      _applyReturnCalculation(emit);
+    } else {
+      _returnContext = null;
+    }
     if (shouldRecalculatePending) {
       await _recalculate(emit, changedItems: data.changedItems);
     }
@@ -989,13 +1003,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       updated[event.index] = current.copyWith(
         availableQuantity: next.toDouble(),
       );
-      emit(
-        state.copyWith(
-          items: updated,
-          status: CartStatus.itemsUpdated,
-          clearMessage: true,
-        ),
-      );
+      emit(state.copyWith(items: updated, clearMessage: true));
+      _applyReturnCalculation(emit);
       return;
     }
 
@@ -1037,7 +1046,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     );
 
     if (state.isReturn) {
-      emit(state.copyWith(status: CartStatus.itemsUpdated));
+      _applyReturnCalculation(emit);
       return;
     }
 
@@ -1117,6 +1126,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     ClearCartEvent event,
     Emitter<CartState> emit,
   ) async {
+    _returnContext = null;
+
     _returnLimits.clear();
     _addonReturnLimits.clear();
 
@@ -2241,5 +2252,54 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       addons.add(a.copyWith(transactionId: tx, parentTransactionId: parentId));
     }
     return item.copyWith(transactionId: parentId, addons: addons);
+  }
+
+  // helpers
+  ReturnInvoiceContext _buildReturnContext(RestoredCartData data) {
+    final o = data.calculationResult;
+    final itemsDiscount = o?.totalItemDiscount ?? 0.0;
+    final invoiceDiscount = ((o?.totalDiscount ?? 0.0) - itemsDiscount).clamp(
+      0.0,
+      double.infinity,
+    );
+
+    final s = state.settingsModel;
+    var vatRatio = (s?.vat?.vatActive ?? false)
+        ? (s?.vat?.vatDefaultValue ?? 0).toDouble()
+        : 0.0;
+    final originalVat = o?.totalVAT ?? 0.0;
+    final withoutVat = o?.totalWithoutVAT ?? 0.0;
+    // لو الإعدادات مش محمّلة نستنتج النسبة من الفاتورة الأصلية
+    if (vatRatio <= 0 && originalVat > 0 && withoutVat > 0) {
+      vatRatio = originalVat / withoutVat * 100;
+    }
+
+    final base = (o?.totalOfItems ?? 0.0) - (o?.totalDiscount ?? 0.0);
+    final dineInRatio = (o?.dineInCost ?? 0.0) > 0 && base > 0
+        ? o!.dineInCost / base * 100
+        : 0.0;
+
+    return ReturnInvoiceContext(
+      invoiceDiscountAmount: invoiceDiscount.toDouble(),
+      invoiceDiscountIsVoucher: (data.voucherCode ?? '').isNotEmpty,
+      deliveryCost: data.deliveryCost ?? o?.deliveryCost ?? 0.0,
+      dineInRatio: dineInRatio,
+      applyVat: originalVat > 0,
+      vatRatio: vatRatio,
+      decimals: s?.other?.decimals ?? 2,
+    );
+  }
+
+  void _applyReturnCalculation(Emitter<CartState> emit) {
+    final ctx = _returnContext;
+    emit(
+      state.copyWith(
+        calculationResult: ctx == null
+            ? null
+            : state.calculateReturnResult(ctx),
+        status: CartStatus.itemsUpdated,
+        clearMessage: true,
+      ),
+    );
   }
 }
