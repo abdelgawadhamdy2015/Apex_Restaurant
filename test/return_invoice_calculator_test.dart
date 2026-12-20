@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const calculator = ReturnInvoiceCalculator();
   const context = ReturnInvoiceContext(
-    invoiceDiscountAmount: 30,
-    invoiceDiscountIsVoucher: false,
+      invoiceDiscountIsVoucher: false,
   );
 
   test('does not redistribute a removed item original invoice discount share', () {
