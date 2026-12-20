@@ -1,4 +1,5 @@
 import 'package:apex_restaurant/core/helpers/extensions.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/invoice_request.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
@@ -20,27 +21,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class TabletPaymentDialog extends StatelessWidget {
-  const TabletPaymentDialog({super.key, required this.invoiceRequestModel});
+  const TabletPaymentDialog({
+    super.key,
+    required this.invoiceRequestModel,
+    this.onPartialReturnSuccess,
+  });
 
   final SaveRestaurantPosInvoiceRequest invoiceRequestModel;
+  final VoidCallback? onPartialReturnSuccess;
 
   static Future<void> show(
     BuildContext context, {
     required SaveRestaurantPosInvoiceRequest invoiceRequestModel,
+    VoidCallback? onPartialReturnSuccess,
   }) {
+    context.read<PaymentBloc>().add(
+      InitializePaymentEvent(
+        totalAmount: invoiceRequestModel.invoice.totalInvoicePrice,
+      ),
+    );
+    context.read<PaymentBloc>().add(FetchPaymentMethodsEvent());
+
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) {
-        context.read<PaymentBloc>().add(
-          InitializePaymentEvent(
-            totalAmount: invoiceRequestModel.invoice.totalInvoicePrice,
-          ),
-        );
-        context.read<PaymentBloc>().add(FetchPaymentMethodsEvent());
-
-        return TabletPaymentDialog(invoiceRequestModel: invoiceRequestModel);
-      },
+      builder: (_) => TabletPaymentDialog(
+        invoiceRequestModel: invoiceRequestModel,
+        onPartialReturnSuccess: onPartialReturnSuccess,
+      ),
     );
   }
 
@@ -58,6 +66,20 @@ class TabletPaymentDialog extends StatelessWidget {
       ),
       child: BlocConsumer<PaymentBloc, PaymentState>(
         listener: (context, state) {
+          if (state.status == PaymentStatus.success &&
+              state.successModel != null) {
+            context.read<CartBloc>().add(ClearCartEvent());
+          } else if (state.status == PaymentStatus.success &&
+              state.partialReturnResponseData != null) {
+            HelperMethods.showSnackBar(
+              context: context,
+              message: lang.invoiceReturnedSuccessfully,
+              isError: false,
+            );
+            context.read<PaymentBloc>().add(ClearPaymentEvent());
+            context.pop();
+            onPartialReturnSuccess?.call();
+          }
           if (state.status == PaymentStatus.error) {
             HelperMethods.showSnackBar(
               context: context,
@@ -69,7 +91,6 @@ class TabletPaymentDialog extends StatelessWidget {
         builder: (context, state) {
           if (state.status == PaymentStatus.success &&
               state.successModel != null) {
-            context.read<CartBloc>().add(ClearCartEvent());
             return Container(
               width: 540,
               constraints: const BoxConstraints(maxHeight: 680),
@@ -124,7 +145,23 @@ class TabletPaymentDialog extends StatelessWidget {
 
                   // Content
                   Flexible(
-                    child: SingleChildScrollView(
+                    child: state.status == PaymentStatus.error &&
+                            (state.paymentMethods?.isEmpty ?? true)
+                        ? RetryStateView(
+                            message: state.errorMessage,
+                            onRetry: () => context.read<PaymentBloc>().add(
+                              FetchPaymentMethodsEvent(),
+                            ),
+                          )
+                        : state.status == PaymentStatus.paymentMethodLoaded &&
+                              (state.paymentMethods?.isEmpty ?? true)
+                        ? RetryStateView(
+                            isEmpty: true,
+                            onRetry: () => context.read<PaymentBloc>().add(
+                              FetchPaymentMethodsEvent(),
+                            ),
+                          )
+                        : SingleChildScrollView(
                       padding: EdgeInsets.all(spacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

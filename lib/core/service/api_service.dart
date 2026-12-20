@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/check_voucher_response.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/check_voucher_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/get_delivery_companies_request.dart';
@@ -78,8 +79,14 @@ abstract class ApiService {
 
   @GET(ApiConstants.getSettings)
   Future<BaseResponse<SettingsModel?>> getSettings();
-  @GET("${ApiConstants.getUserData}/{id}")
-  Future<BaseResponse<UserDataModel?>> getUserData(@Path("id") int id);
+
+  @GET("${ApiConstants.getUserOtherSettings}/{userId}")
+  Future<BaseResponse<UserSettingModel?>> getUserOtherSettings(
+    @Path("userId") int id,
+  );
+
+  @GET("${ApiConstants.getUserData}/{userId}")
+  Future<BaseResponse<UserDataModel?>> getUserData(@Path("userId") int id);
   @GET(ApiConstants.getEmployeeBranches)
   Future<BaseResponse<List<EmployeeBranch>?>> getEmployeeBranches();
   @POST("${ApiConstants.updatedSelectedBranch}/{branchId}")

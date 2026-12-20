@@ -1,9 +1,10 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
-import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
+import 'package:apex_restaurant/featchers/cart/data/models/cart_screen_args.dart';
 import 'package:apex_restaurant/featchers/orders/domain/mapper/restored_invoice_mapper.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/bloc/pos_bloc.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/bloc/pos_event.dart';
@@ -37,6 +38,7 @@ class _TableCardState extends State<TableCard> {
   OverlayEntry? _overlayEntry;
 
   bool _isOpen = false;
+  bool _waitingForRestore = false;
 
   void _openMenu(BuildContext context) {
     _overlayEntry = _createOverlayEntry();
@@ -102,6 +104,8 @@ class _TableCardState extends State<TableCard> {
                       TextButton(
                         onPressed: () {
                           _closeMenu();
+                          setState(() => _waitingForRestore = true);
+
                           context.read<CartBloc>().add(
                             SelectCartTableEvent(table: widget.table),
                           );
@@ -111,19 +115,6 @@ class _TableCardState extends State<TableCard> {
                               canEdite: widget.table.canEdit ?? true,
                             ),
                           );
-                          context.read<CartBloc>().add(
-                            ChangeOrderTypeEvent(CartOrderType.DINE_IN),
-                          );
-
-                          if (SizeHelper.isMobile) {
-                            context.pushReplacementNamed(Routes.cartScreen);
-                          } else {
-                            context.read<PosBloc>().add(
-                              SelectedNavIndexEvent(
-                                selectedNavIndex: PosBottomNavEnm.menu,
-                              ),
-                            );
-                          }
                         },
                         child: Text(S.of(parentContext).openInvoice),
                       ),
@@ -138,28 +129,28 @@ class _TableCardState extends State<TableCard> {
   }
 
   void _onTableStateChanged(BuildContext context, TablesState state) {
-    if (state.status == TablesStatus.success) {
-      if (state.restoredInvoiceModel == null) {
-        return;
-      } else {
-        final cartData = state.restoredInvoiceModel!.toRestoredCartData(
-          context,
-        );
+    setState(() => _waitingForRestore = false);
+    final model = state.restoredInvoiceModel!;
+    final canEdit = model.invoice?.canEdit ?? true;
 
-        context.read<CartBloc>().add(
-          SyncRestoredInvoiceEvent(
-            cartData,
-            canEdit: state.restoredInvoiceModel?.invoice?.canEdit ?? true,
-            isPending: true,
-          ),
-        );
-        context.read<TablesBloc>().add(const ClearRestoredInvoiceEvent());
-        if (SizeHelper.isTablet) {
-          context.read<PosBloc>().add(
-            SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
-          );
-        }
-      }
+    context.read<CartBloc>().add(
+      SyncRestoredInvoiceEvent(
+        model.toRestoredCartData(context),
+        canEdit: canEdit,
+        isPending: true,
+      ),
+    );
+    context.read<TablesBloc>().add(const ClearRestoredInvoiceEvent());
+
+    if (SizeHelper.isMobile) {
+      context.pushReplacementNamed(
+        Routes.cartScreen,
+        extra: CartScreenArgs(isRestored: true, canEdite: canEdit),
+      );
+    } else {
+      context.read<PosBloc>().add(
+        SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+      );
     }
   }
 
@@ -173,11 +164,19 @@ class _TableCardState extends State<TableCard> {
     final isAvailable = widget.table.status == TableStatus.available;
     final isBusy = widget.table.bookingTableInvoiceId != null;
     return BlocListener<TablesBloc, TablesState>(
+      listenWhen: (previous, current) =>
+          _waitingForRestore &&
+          (current.status == TablesStatus.success ||
+              current.restoreErrorInvoiceId != previous.restoreErrorInvoiceId),
       listener: (context, state) {
-        if (state.status == TablesStatus.success) {
+        if (state.status == TablesStatus.success &&
+            state.restoredInvoiceModel != null) {
           _onTableStateChanged(context, state);
+        } else if (state.restoreErrorInvoiceId == widget.table.bookingTableInvoiceId) {
+          setState(() => _waitingForRestore = false);
         }
       },
+
       child: GestureDetector(
         onTap: isAvailable
             ? () {
@@ -209,6 +208,40 @@ class _TableCardState extends State<TableCard> {
           ),
           child: Stack(
             children: [
+              if (context.select((TablesBloc bloc) => bloc.state.restoreErrorInvoiceId) == widget.table.bookingTableInvoiceId && widget.table.bookingTableInvoiceId != null)
+                Positioned.fill(
+                  child: Container(
+                    color: theme.colorScheme.surface.withValues(alpha: 0.96),
+                    padding: EdgeInsets.all(spacing.xs),
+                    child: Center(
+                      child: RetryStateView(
+                        message: context.select((TablesBloc bloc) => bloc.state.restoreErrorMessage),
+                        onRetry: () {
+                          setState(() => _waitingForRestore = true);
+                          context.read<TablesBloc>().add(RestoreOrderEvent(
+                            invoiceId: widget.table.bookingTableInvoiceId!,
+                            canEdite: widget.table.canEdit ?? true,
+                          ));
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              if (_waitingForRestore)
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.45),
+                      borderRadius: BorderRadius.circular(spacing.radiusSm),
+                    ),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 3,
+                      ),
+                    ),
+                  ),
+                ),
               Align(
                 alignment: AlignmentGeometry.topLeft,
                 child: Container(

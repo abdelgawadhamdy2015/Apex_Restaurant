@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 import 'package:apex_restaurant/core/service/api_error_handler.dart';
 import 'package:apex_restaurant/core/shared/usescase/shared_usescase.dart';
 import 'package:apex_restaurant/core/shared/model/return_response.dart';
@@ -202,6 +203,9 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
         );
       },
       failure: (error) {
+        log(
+          'PaymentBloc: Payment processed successfully. Result: ${error.apiErrorModel.errorMessageAr ?? 'No error message provided.'}',
+        );
         emit(
           state.copyWith(
             status: PaymentStatus.error,

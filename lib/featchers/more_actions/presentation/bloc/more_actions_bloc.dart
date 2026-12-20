@@ -57,7 +57,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     FetchInvoiceByIdEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loadingPartialReturn));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loadingPartialReturn));
     try {
       final response = await getPosInvoiceDataByIdUseCase(
         event.invoiceId,
@@ -73,6 +73,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
                 status: MoreActionsStatus.successPartialReturn,
                 isFullReturn: false,
                 clearErrorMessage: true,
+                clearFetchError: true,
+                clearFailedInvoiceId: true,
               ),
             );
           } else {
@@ -81,6 +83,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
                 errorMessage: data.errorMessageAr,
                 returnedInvoice: null,
                 status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.invoiceById,
+              failedInvoiceId: event.invoiceId,
               ),
             );
           }
@@ -90,6 +94,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
             state.copyWith(
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.invoiceById,
+              failedInvoiceId: event.invoiceId,
               isFullReturn: false,
             ),
           );
@@ -101,6 +107,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
           returnedInvoice: null,
           errorMessage: ErrorHandler.handle(e).apiErrorModel.errorMessageAr,
           status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.invoiceById,
+              failedInvoiceId: event.invoiceId,
           isFullReturn: false,
         ),
       );
@@ -111,7 +119,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     SaveRestaurantPosReturnInvoiceEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loadingFullReturn));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loadingFullReturn));
 
     try {
       final response = await saveRestaurantPosReturnInvoiceUseCase(
@@ -173,7 +181,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     FetchAllInvoicesEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
 
     try {
       final response = await getAllPOSInvoicesUseCase(request: event.request);
@@ -189,6 +197,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
 
                 isFullReturn: false,
                 clearErrorMessage: true,
+                clearFetchError: true,
+                clearFailedInvoiceId: true,
               ),
             );
           } else {
@@ -197,6 +207,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
                 errorMessage: data.errorMessageAr,
                 invoices: [],
                 status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.invoices,
                 isFullReturn: false,
               ),
             );
@@ -207,6 +218,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
             state.copyWith(
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.invoices,
               isFullReturn: false,
             ),
           );
@@ -218,6 +230,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
           invoices: const [],
           errorMessage: ErrorHandler.handle(e).apiErrorModel.errorMessageAr,
           status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.invoices,
           isFullReturn: false,
         ),
       );
@@ -228,7 +241,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     FetchAllInvoicesAcreditDataEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
 
     try {
       final response = await getInvoiceAccreditingDataUseCase(
@@ -244,6 +257,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
                 status: MoreActionsStatus.success,
                 isFullReturn: false,
                 clearErrorMessage: true,
+                clearFetchError: true,
+                clearFailedInvoiceId: true,
               ),
             );
           } else {
@@ -252,6 +267,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
                 errorMessage: data.errorMessageAr,
                 invoices: [],
                 status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.accreditingData,
                 isFullReturn: false,
               ),
             );
@@ -262,6 +278,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
             state.copyWith(
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.accreditingData,
               isFullReturn: false,
             ),
           );
@@ -273,6 +290,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
           invoices: const [],
           errorMessage: ErrorHandler.handle(e).apiErrorModel.errorMessageAr,
           status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.accreditingData,
           isFullReturn: false,
         ),
       );
@@ -283,7 +301,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     AddCashTransactionForSessionEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
     try {
       final response = await addCashTransactionForSessionUseCase(
         request: event.cashTransaction,
@@ -333,7 +351,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     FetchCashTransactionForSessionEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
     try {
       final response = await getCashTransactionForSessionUseCase(
         employeesId: event.employeeId,
@@ -346,6 +364,8 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
                 transactionsResponse: data.data,
                 status: MoreActionsStatus.success,
                 clearErrorMessage: true,
+                clearFetchError: true,
+                clearFailedInvoiceId: true,
                 isFullReturn: false,
               ),
             );
@@ -354,6 +374,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
               state.copyWith(
                 errorMessage: data.errorMessageAr,
                 status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.cashTransactions,
                 isFullReturn: false,
               ),
             );
@@ -364,6 +385,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
             state.copyWith(
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.cashTransactions,
               isFullReturn: false,
             ),
           );
@@ -374,6 +396,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
         state.copyWith(
           errorMessage: ErrorHandler.handle(e).apiErrorModel.errorMessageAr,
           status: MoreActionsStatus.failure,
+              fetchError: MoreActionsFetchError.cashTransactions,
           isFullReturn: false,
         ),
       );
@@ -384,7 +407,7 @@ class MoreActionsBloc extends Bloc<MoreActionsEvent, MoreActionsState> {
     AccreditePOSInvoicesEvent event,
     Emitter<MoreActionsState> emit,
   ) async {
-    emit(state.copyWith(status: MoreActionsStatus.loading));
+    emit(state.copyWith(clearFetchError: true, status: MoreActionsStatus.loading));
     try {
       final response = await accreditePOSInvoicesUseCase(
         request: event.request,

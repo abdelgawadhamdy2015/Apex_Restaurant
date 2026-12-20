@@ -1,3 +1,5 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
+
 import '../../../../core/service/api_service.dart';
 import '../../../../core/shared/model/base_response.dart';
 import '../../../../core/shared/model/settings_model.dart';
@@ -13,6 +15,10 @@ import '../../../tables/data/models/table_model.dart';
 
 abstract class PosRemoteDataSource {
   Future<BaseResponse<SettingsModel?>> getSettings();
+  Future<BaseResponse<UserSettingModel?>> getUserSettings({
+    required int userId,
+  });
+
   Future<BaseResponse<SessionModel?>> getCurrentSession();
 
   Future<BaseResponse<dynamic>> closeRestaurantPosSession({
@@ -97,6 +103,13 @@ class PosRemoteDataSourceImpl implements PosRemoteDataSource {
   @override
   Future<BaseResponse<SettingsModel?>> getSettings() async {
     return await _apiService.getSettings();
+  }
+
+  @override
+  Future<BaseResponse<UserSettingModel?>> getUserSettings({
+    required int userId,
+  }) async {
+    return await _apiService.getUserOtherSettings(userId);
   }
 
   @override

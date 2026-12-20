@@ -1,8 +1,13 @@
 import 'package:apex_restaurant/core/helpers/restaurant_constants.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/helpers/extensions.dart';
 import '../../../../generated/l10n.dart';
 import '../../domain/entities/reservation_entity.dart';
+import '../bloc/tables_bloc.dart';
+import '../bloc/tables_event.dart';
+import '../../../cart/presentation/bloc/cart_bloc.dart';
+import 'tablet-add_reservation.dart';
 
 class TabletReservationCardsList extends StatelessWidget {
   const TabletReservationCardsList({super.key, required this.reservations});
@@ -127,14 +132,73 @@ class TabletReservationCardsList extends StatelessWidget {
                             icon: Icons.edit_outlined,
                             color: const Color(0xFF0284C7),
                             bgColor: const Color(0xFFE0F2FE),
-                            onTap: () {},
+                            onTap:
+                                reservation.status ==
+                                    ReservationStatus.cancelled
+                                ? null
+                                : () {
+                                    final tables = context
+                                        .read<TablesBloc>()
+                                        .state
+                                        .tables;
+                                    final people = context
+                                        .read<CartBloc>()
+                                        .state
+                                        .persons;
+                                    TabletAddReservationDialog.show(
+                                      context,
+                                      tables,
+                                      people,
+                                      reservation: reservation,
+                                    );
+                                  },
                           ),
                           SizedBox(width: spacing.xs),
                           _buildActionButton(
                             icon: Icons.delete_outline,
                             color: const Color(0xFFDC2626),
                             bgColor: const Color(0xFFFEE2E2),
-                            onTap: () {},
+                            onTap:
+                                reservation.status ==
+                                    ReservationStatus.cancelled
+                                ? null
+                                : () async {
+                                    final confirmed = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dialogContext) => AlertDialog(
+                                        title: Text(
+                                          l10n.confirmCancelReservationTitle,
+                                        ),
+                                        content: Text(
+                                          l10n.confirmCancelReservation(
+                                            reservation.customerName,
+                                            reservation.tableNumber,
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              false,
+                                            ),
+                                            child: Text(l10n.cancel),
+                                          ),
+                                          ElevatedButton(
+                                            onPressed: () => Navigator.pop(
+                                              dialogContext,
+                                              true,
+                                            ),
+                                            child: Text(l10n.confirm),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirmed == true && context.mounted) {
+                                      context.read<TablesBloc>().add(
+                                        CancelReservationEvent(reservation.id),
+                                      );
+                                    }
+                                  },
                           ),
                         ],
                       ),
@@ -165,6 +229,7 @@ class TabletReservationCardsList extends StatelessWidget {
   }
 
   Widget _buildStatusBadge(BuildContext context, ReservationStatus status) {
+    final l10n = S.of(context);
     Color textColor;
     Color bgColor;
     String label;
@@ -173,17 +238,17 @@ class TabletReservationCardsList extends StatelessWidget {
       case ReservationStatus.pending:
         textColor = const Color(0xFFD97706);
         bgColor = const Color(0xFFFEF3C7);
-        label = 'في الانتظار';
+        label = l10n.pending;
         break;
       case ReservationStatus.confirmed:
         textColor = const Color(0xFF16A34A);
         bgColor = const Color(0xFFDCFCE7);
-        label = 'مؤكد';
+        label = l10n.confirmed;
         break;
       case ReservationStatus.cancelled:
         textColor = const Color(0xFFE11D48);
         bgColor = const Color(0xFFFFE4E6);
-        label = 'ملغي';
+        label = l10n.cancelled;
         break;
     }
 
@@ -215,7 +280,7 @@ class TabletReservationCardsList extends StatelessWidget {
     required IconData icon,
     required Color color,
     required Color bgColor,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     return InkWell(
       onTap: onTap,

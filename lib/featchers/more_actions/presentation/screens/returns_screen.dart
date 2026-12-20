@@ -19,6 +19,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,7 +35,22 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   final TextEditingController _dateController = TextEditingController();
 
   int? _expandedIndex = -1;
+  PersistentBottomSheetController? _returnBottomSheetController;
   DateTime? selectedInvoiceDate;
+  void _fetchInvoices() {
+    final request = GetAllPosInvoiceRequest(
+      pageNumber: 1,
+      pageSize: 20,
+      invoiceTypeId: 11,
+      financialYearId: 1,
+      isReturn: true,
+      invoiceDate: selectedInvoiceDate,
+      invoiceType: context.read<MoreActionsBloc>().state.invoiceType,
+    );
+    context.read<MoreActionsBloc>().add(
+      FetchAllInvoicesEvent(request: request),
+    );
+  }
 
   @override
   void dispose() {
@@ -73,15 +89,18 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             if (state.isFullReturn == false) {
               context.read<CartBloc>().add(SyncRestoredInvoiceEvent(restoresd));
               SizeHelper.isTablet
-                  ? showBottomSheet(
+                  ? (_returnBottomSheetController = showBottomSheet(
                       context: context,
                       enableDrag: true,
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       showDragHandle: true,
                       builder: (context) {
-                        return TabletCartPanel();
+                        return TabletCartPanel(
+                          onPartialReturnSuccess: () =>
+                              _returnBottomSheetController?.close(),
+                        );
                       },
-                    ).closed.whenComplete(() {
+                    )).closed.whenComplete(() {
                       if (context.mounted) {
                         context.read<CartBloc>().add(ClearCartEvent());
                       }
@@ -157,15 +176,17 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
   Widget _buildTabletLayout(BuildContext context, MoreActionsState state) {
     final spacing = context.spacing;
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 340, child: _buildSearchCard(context)),
-          SizedBox(width: spacing.md),
+    return SingleChildScrollView(
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 340, child: _buildSearchCard(context)),
+            SizedBox(width: spacing.md),
 
-          Expanded(child: _buildInvoicesPanel(context, state)),
-        ],
+            Expanded(child: _buildInvoicesPanel(context, state)),
+          ],
+        ),
       ),
     );
   }
@@ -208,9 +229,27 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     final spacing = context.spacing;
     final invoices = state.invoices;
 
+    if (invoices.isEmpty) {
+      return RetryStateView(
+        isEmpty: state.fetchError != MoreActionsFetchError.invoices,
+        message: state.fetchError == MoreActionsFetchError.invoices
+            ? state.message
+            : null,
+        onRetry: _fetchInvoices,
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (state.fetchError == MoreActionsFetchError.invoiceById &&
+            state.failedInvoiceId != null)
+          RetryStateView(
+            message: state.message,
+            onRetry: () => context.read<MoreActionsBloc>().add(
+              FetchInvoiceByIdEvent(invoiceId: state.failedInvoiceId!),
+            ),
+          ),
         for (var i = 0; i < invoices.length; i++) ...[
           if (i > 0) SizedBox(height: spacing.sm),
           _InvoiceCard(
@@ -219,11 +258,9 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
             time: RestaurantConstants.hoursFormat.format(
               invoices[i].invoiceDate,
             ),
-            itemsCountText: lang.itemsCount(5),
             totalAmount: "${invoices[i].totalPrice} ${lang.currencySarShort}",
             isExpanded: _expandedIndex == i,
 
-            // items: _expandedIndex == i ? _sampleItems : const [],
             onTap: () => setState(() {
               _expandedIndex = _expandedIndex == i ? null : i;
             }),
@@ -239,7 +276,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
     final colorScheme = theme.colorScheme;
     final spacing = context.spacing;
     final iconSizes = context.iconSizes;
-    final moreActionState = context.read<MoreActionsBloc>().state;
     final hintStyle = theme.textTheme.bodyMedium?.copyWith(
       color: colorScheme.onSecondary,
     );
@@ -299,21 +335,7 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
           SizedBox(height: spacing.md),
 
           ElevatedButton(
-            onPressed: () {
-              context.read<MoreActionsBloc>().add(
-                FetchAllInvoicesEvent(
-                  request: GetAllPosInvoiceRequest(
-                    pageNumber: 1,
-                    pageSize: 20,
-                    invoiceTypeId: 11,
-                    financialYearId: 1,
-                    isReturn: true,
-                    invoiceDate: selectedInvoiceDate,
-                    invoiceType: moreActionState.invoiceType,
-                  ),
-                ),
-              );
-            },
+            onPressed: _fetchInvoices,
             style: ElevatedButton.styleFrom(
               backgroundColor: colorScheme.primary,
               foregroundColor: colorScheme.onPrimary,
@@ -347,7 +369,6 @@ class _ReturnsScreenState extends State<ReturnsScreen> {
 class _InvoiceCard extends StatelessWidget {
   final String invoiceNumber;
   final String time;
-  final String itemsCountText;
   final String totalAmount;
   final bool isExpanded;
   final VoidCallback onTap;
@@ -355,7 +376,6 @@ class _InvoiceCard extends StatelessWidget {
   const _InvoiceCard({
     required this.invoiceNumber,
     required this.time,
-    required this.itemsCountText,
     required this.totalAmount,
     required this.isExpanded,
     required this.onTap,
@@ -413,21 +433,11 @@ class _InvoiceCard extends StatelessWidget {
                   ),
                   const Spacer(),
 
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        itemsCountText,
-                        style: theme.textTheme.bodySmall?.copyWith(),
-                      ),
-                      SizedBox(height: spacing.xxs),
-                      Text(
-                        totalAmount,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    totalAmount,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   SizedBox(width: spacing.lg),
@@ -576,16 +586,4 @@ class _InvoiceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OrderSubItem {
-  final String name;
-  final String quantity;
-  final String price;
-
-  const _OrderSubItem({
-    required this.name,
-    required this.quantity,
-    required this.price,
-  });
 }

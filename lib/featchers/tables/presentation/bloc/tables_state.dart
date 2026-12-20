@@ -29,6 +29,8 @@ class TablesState extends Equatable {
   final String? errorMessage;
   final List<PindingInvoiceModel>? pindingInvoices;
   final int? restoringInvoiceId;
+  final int? restoreErrorInvoiceId;
+  final String? restoreErrorMessage;
   final RestoredInvoiceModel? restoredInvoiceModel;
   final bool canEdit;
   TablesState({
@@ -40,6 +42,8 @@ class TablesState extends Equatable {
     this.floors = const [],
     this.pindingInvoices,
     this.restoringInvoiceId,
+    this.restoreErrorInvoiceId,
+    this.restoreErrorMessage,
     this.restoredInvoiceModel,
     this.canEdit = true,
     this.selectedTable,
@@ -60,6 +64,9 @@ class TablesState extends Equatable {
     List<PindingInvoiceModel>? pindingInvoices,
     String? errorMessage,
     int? restoringInvoiceId,
+    int? restoreErrorInvoiceId,
+    String? restoreErrorMessage,
+    bool clearRestoreError = false,
     RestoredInvoiceModel? restoredInvoiceModel,
     TextEditingController? fromDateController,
     TextEditingController? toDateController,
@@ -86,6 +93,12 @@ class TablesState extends Equatable {
       restoringInvoiceId: clearRestoringId == true
           ? null
           : restoringInvoiceId ?? this.restoringInvoiceId,
+      restoreErrorInvoiceId: clearRestoreError
+          ? null
+          : restoreErrorInvoiceId ?? this.restoreErrorInvoiceId,
+      restoreErrorMessage: clearRestoreError
+          ? null
+          : restoreErrorMessage ?? this.restoreErrorMessage,
       restoredInvoiceModel: clearRestoringId == true
           ? null
           : restoredInvoiceModel ?? this.restoredInvoiceModel,
@@ -107,6 +120,8 @@ class TablesState extends Equatable {
     errorMessage,
     pindingInvoices,
     restoringInvoiceId,
+    restoreErrorInvoiceId,
+    restoreErrorMessage,
     restoredInvoiceModel,
     fromDateController,
     toDateController,

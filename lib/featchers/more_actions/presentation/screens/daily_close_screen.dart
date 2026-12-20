@@ -3,6 +3,7 @@ import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
 import 'package:apex_restaurant/core/service/api_constants.dart';
 import 'package:apex_restaurant/core/shared/widgets/custom_app_bar.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/model/accredite_pos_invoices_request.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/model/get_invoice_accrediting_data_request.dart';
 import 'package:apex_restaurant/featchers/more_actions/data/model/restaurant_invoice_accrediting_data.dart';
@@ -21,7 +22,9 @@ import '../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DailyCloseScreen extends StatefulWidget {
-  const DailyCloseScreen({super.key});
+  const DailyCloseScreen({super.key, this.onSuccess});
+
+  final VoidCallback? onSuccess;
 
   @override
   State<DailyCloseScreen> createState() => _DailyCloseScreenState();
@@ -37,14 +40,18 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<MoreActionsBloc>().add(
-        FetchAllInvoicesAcreditDataEvent(
-          request: GetInvoiceAccreditingDataRequest(
-            employeesId: ApiConstants.empId,
-          ),
-        ),
-      );
+      if (mounted) _fetchAccreditingData();
     });
+  }
+
+  void _fetchAccreditingData() {
+    context.read<MoreActionsBloc>().add(
+      FetchAllInvoicesAcreditDataEvent(
+        request: GetInvoiceAccreditingDataRequest(
+          employeesId: ApiConstants.empId,
+        ),
+      ),
+    );
   }
 
   @override
@@ -88,6 +95,11 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
                   message: state.message ?? lang.savedSuccessfully,
                   isError: false,
                 );
+                context.read<PosBloc>().add(
+                  SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+                );
+                context.pop();
+                context.pushReplacementNamed(Routes.posScreen);
               }
 
               if (state.status == MoreActionsStatus.failure) {
@@ -102,12 +114,12 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
               if (state.status == MoreActionsStatus.loading) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (state.status == MoreActionsStatus.successAcredit) {
-                context.read<PosBloc>().add(
-                  SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+              if (state.fetchError == MoreActionsFetchError.accreditingData &&
+                  state.acreditData == null) {
+                return RetryStateView(
+                  message: state.message,
+                  onRetry: _fetchAccreditingData,
                 );
-                context.pop();
-                context.pushReplacementNamed(Routes.posScreen);
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,6 +216,10 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
             message: state.message ?? lang.savedSuccessfully,
             isError: false,
           );
+          context.read<PosBloc>().add(
+            SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+          );
+          widget.onSuccess?.call();
         }
 
         if (state.status == MoreActionsStatus.failure) {
@@ -218,12 +234,13 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
         if (state.status == MoreActionsStatus.loading) {
           return const Center(child: CircularProgressIndicator());
         }
-        if (state.status == MoreActionsStatus.successAcredit) {
-          context.read<PosBloc>().add(
-            SelectedNavIndexEvent(selectedNavIndex: PosBottomNavEnm.menu),
+        if (state.fetchError == MoreActionsFetchError.accreditingData &&
+            state.acreditData == null) {
+          return RetryStateView(
+            message: state.message,
+            onRetry: _fetchAccreditingData,
           );
         }
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -240,8 +257,10 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
 
             SizedBox(height: spacing.md),
 
-            IntrinsicHeight(
-              child: Row(
+            Expanded(
+              child: SingleChildScrollView(
+                child: IntrinsicHeight(
+                  child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
@@ -329,6 +348,8 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
 
                   SizedBox(width: spacing.md),
                 ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -381,8 +402,8 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
               drawerCash: drowerCashController.text.isNotEmpty
                   ? double.tryParse(drowerCashController.text)
                   : 0,
-              printRecsWithSaving: true,
-              createCashDeficitReceipt: true,
+              printRecsWithSaving: _printWithApproval,
+              createCashDeficitReceipt: _approveDeficitVoucher,
             ),
           ),
         );
@@ -533,7 +554,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.deliveryCompanyReceivables,
-                amount: data?.totalOfReturns.toString() ?? "0",
+                amount: data?.deliveryCompanies.toString() ?? "0",
                 icon: Icons.assignment_return_outlined,
                 color: AppColors.green,
               ),

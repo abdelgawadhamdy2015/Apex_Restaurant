@@ -1,7 +1,9 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_requests.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/enums/calculation_enums.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/item_line_preview.dart';
+import 'package:apex_restaurant/featchers/calculation/domain/return_invoice_calculator.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/check_voucher_response.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/save_table_data.dart';
 import 'package:apex_restaurant/featchers/orders/data/model/invoice_report_response.dart';
@@ -23,6 +25,7 @@ part 'cart_invoice_mode.dart';
 part '../../domain/extensions/cart_state_discounts.dart';
 part '../../domain/extensions/cart_state_calculation.dart';
 part '../../domain/extensions/cart_state_request.dart';
+part '../../domain/extensions/cart_state_return_calculation.dart';
 
 enum DiscountTypeEnum { coupon, direct }
 
@@ -48,6 +51,7 @@ enum DiscountSource { none, dynamic, customer, size, manualInvoice, manualItem }
 
 class CartState extends Equatable {
   final SettingsModel? settingsModel;
+  final UserSettingModel? userSettingModel;
   final CartOrderType selectedOrderType;
   final bool justRestored;
   final bool isPreviousInvoice;
@@ -60,6 +64,7 @@ class CartState extends Equatable {
   final DateTime? fromBranchDateTime;
   final List<OrderItem> items;
   final List<DynamicDiscountModel> activeDiscounts;
+  final String? dynamicDiscountsErrorMessage;
   final RestaurantPosDiscountRequest? restaurantPosDiscountRequest;
   final DynamicDiscountModel? activeDiscountModel;
   final RestaurantPosDiscountRequest? customerDiscount;
@@ -77,6 +82,9 @@ class CartState extends Equatable {
   final double discountAmount;
   final bool canEdit;
   final bool isLoading;
+  final bool isLoadingPersons;
+  final String? personsErrorMessage;
+  final String? cartDataErrorMessage;
   final bool isSubmitting;
   final String? errorMessage;
   final String? successMessage;
@@ -106,12 +114,16 @@ class CartState extends Equatable {
     this.selectedDeliveryMan,
     this.discountAmount = 0.0,
     this.isLoading = false,
+    this.isLoadingPersons = false,
+    this.personsErrorMessage,
+    this.cartDataErrorMessage,
     this.isSubmitting = false,
     this.errorMessage,
     this.successMessage,
     this.selectedAddress,
     this.selectedPerson,
     this.activeDiscounts = const [],
+    this.dynamicDiscountsErrorMessage,
     this.activeDiscountModel,
     this.restaurantPosDiscountRequest,
     this.customerDiscount,
@@ -133,6 +145,7 @@ class CartState extends Equatable {
     this.calculationCartId,
     this.calculationResult,
     this.returnInvoiceDiscountShares = const <String, double>{},
+    this.userSettingModel,
   });
 
   // ---------------------------------------------------------------------------
@@ -170,6 +183,7 @@ class CartState extends Equatable {
   CartState copyWith({
     int? invoiceId,
     SettingsModel? settingsModel,
+    UserSettingModel? userSettingModel,
     CartOrderType? selectedOrderType,
     DiscountTypeEnum? selectedDiscountType,
     bool? justRestored,
@@ -181,6 +195,8 @@ class CartState extends Equatable {
     CartStatus? status,
     List<OrderItem>? items,
     List<DynamicDiscountModel>? activeDiscounts,
+    String? dynamicDiscountsErrorMessage,
+    bool clearDynamicDiscountsError = false,
     DynamicDiscountModel? activeDiscountModel,
     List<WaiterModel>? waiters,
     List<WaiterModel>? deliveryAgents,
@@ -193,6 +209,12 @@ class CartState extends Equatable {
     WaiterModel? selectedDeliveryMan,
     double? discountAmount,
     bool? isLoading,
+    bool? isLoadingPersons,
+    String? personsErrorMessage,
+    bool clearPersonsError = false,
+    String? cartDataErrorMessage,
+    bool clearCartDataError = false,
+    bool clearSettings = false,
     bool? isSubmitting,
     String? errorMessage,
     String? successMessage,
@@ -231,7 +253,8 @@ class CartState extends Equatable {
     bool? priceIncludeVat,
   }) {
     return CartState(
-      settingsModel: settingsModel ?? this.settingsModel,
+      settingsModel: clearSettings ? null : settingsModel ?? this.settingsModel,
+      userSettingModel: userSettingModel ?? this.userSettingModel,
       selectedOrderType: clearCart
           ? CartOrderType.TAKEAWAY
           : selectedOrderType ?? this.selectedOrderType,
@@ -244,6 +267,9 @@ class CartState extends Equatable {
       status: status ?? this.status,
       items: items ?? this.items,
       activeDiscounts: activeDiscounts ?? this.activeDiscounts,
+      dynamicDiscountsErrorMessage: clearDynamicDiscountsError
+          ? null
+          : dynamicDiscountsErrorMessage ?? this.dynamicDiscountsErrorMessage,
       justRestored: clearCart ? false : justRestored ?? this.justRestored,
       canEdit: canEdit ?? this.canEdit,
       activeDiscountModel: clearActiveDiscountModel
@@ -270,6 +296,13 @@ class CartState extends Equatable {
           ? null
           : voucherData ?? this.voucherData,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingPersons: isLoadingPersons ?? this.isLoadingPersons,
+      personsErrorMessage: clearPersonsError
+          ? null
+          : personsErrorMessage ?? this.personsErrorMessage,
+      cartDataErrorMessage: clearCartDataError
+          ? null
+          : cartDataErrorMessage ?? this.cartDataErrorMessage,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearMessage ? null : errorMessage ?? this.errorMessage,
       successMessage: clearMessage
@@ -321,6 +354,7 @@ class CartState extends Equatable {
   @override
   List<Object?> get props => [
     settingsModel,
+    userSettingModel,
     selectedOrderType,
     selectedDiscountType,
     justRestored,
@@ -328,6 +362,7 @@ class CartState extends Equatable {
     status,
     items,
     activeDiscounts,
+    dynamicDiscountsErrorMessage,
     restaurantPosDiscountRequest,
     customerDiscount,
     activeDiscountModel,
@@ -342,6 +377,9 @@ class CartState extends Equatable {
     fromBranchDateTime,
     discountAmount,
     isLoading,
+    isLoadingPersons,
+    personsErrorMessage,
+    cartDataErrorMessage,
     isSubmitting,
     errorMessage,
     successMessage,

@@ -16,6 +16,9 @@ class ApiConstants {
   static const String updatedSelectedBranch =
       "api/Store/GeneralAPIs/updatedSelectedBranch";
   static const String getSettings = "api/Store/InvGeneralSettings/GetSettings";
+  static const String getUserOtherSettings =
+      "api/General/UsersManager/GetOtherSettings/";
+
   static const String openRestaurantPos =
       "api/Restaurants/RestaurantPos/OpenRestaurantPos";
   static const String openRestaurantPosSession =

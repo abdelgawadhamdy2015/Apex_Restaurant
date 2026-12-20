@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apex_restaurant/core/helpers/extensions.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
+import 'package:apex_restaurant/core/shared/widgets/change_language_dialog.dart';
 import 'package:apex_restaurant/core/themes/app_colors.dart';
 import 'package:apex_restaurant/featchers/home/presentation/bloc/home_bloc.dart';
 import 'package:apex_restaurant/featchers/orders/presentation/pages/tablet_orders_screen.dart';
@@ -36,6 +37,7 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
 
   Timer? _searchDebounce;
   String _currentSearchKey = '';
+  final Map<int, Widget> _tabCache = {};
 
   @override
   void initState() {
@@ -66,46 +68,10 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
     });
   }
 
-  /// Loads the next page for whatever search key is currently active.
-  /// Throttled so it can be safely called from a scroll listener without
-  /// worrying about duplicate calls near the end of the list.
-  // void loadNextPage(CartState cartSate) {
-  //   final now = DateTime.now();
-  //   if (_lastLoadMoreAt != null &&
-  //       now.difference(_lastLoadMoreAt!) < _loadMoreThrottleDuration) {
-  //     return;
-  //   }
-  //   _lastLoadMoreAt = now;
-
-  //   _currentPage += 1;
-  //   _fetchItems(
-  //     page: _currentPage,
-  //     searchKey: _currentSearchKey,
-  //     cartState: cartSate,
-  //   );
-  // }
-
-  // void _fetchItems({
-  //   required int page,
-  //   required String searchKey,
-  //   CartState? cartState,
-  // }) {
-  //   context.read<PosBloc>().add(
-  //     LoadItemsEvent(
-  //       GetItemsRequest(
-  //         pageNumber: page,
-  //         pageSize: _pageSize,
-  //         searchKey: searchKey.isEmpty ? null : searchKey,
-  //         companyId: cartState?.selectedDeliveryCompany?.id,
-  //       ),
-  //     ),
-  //   );
-  // }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final homeState = context.read<HomeBloc>().state;
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -113,6 +79,15 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
         automaticallyImplyLeading: false,
         title: TabletPosTopHeader(
           onSearchChanged: _onSearchChanged,
+          onLanguagePressed: () {
+            showDialog<void>(
+              context: context,
+              builder: (_) => ChangeLanguageDialog(
+                currentLocale: Localizations.localeOf(context),
+                changeLanguage: widget.changeLanguage,
+              ),
+            );
+          },
           branchName: homeState.selectedEmployeeBranch?.arabicName ?? "",
           userRole: homeState.userDataModel?.employees?.arabicName ?? "",
           onSettingsPressed: () {
@@ -122,13 +97,11 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
       ),
       body: BlocBuilder<PosBloc, PosState>(
         builder: (context, state) {
-          return Directionality(
-            textDirection: TextDirection.rtl,
-            child: Row(
+          return Row(
               children: [
                 Expanded(
                   flex: 1,
-                  child: _buildSideNavigationRail(theme, isDark, state),
+                  child: _buildSideNavigationRail(theme, state),
                 ),
                 VerticalDivider(
                   width: 1,
@@ -137,24 +110,40 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
                 ),
                 Expanded(
                   flex: 9,
-                  child: IndexedStack(
-                    index: state.selectedNavIndex.index,
-                    children: [
-                      PosTabletMenuTab(),
-                      OrdersTabletScreen(),
-                      CustomersTabletView(),
-                      TablesTabletScreen(
-                        inCartScreen: false,
-                        personList: context.read<CartBloc>().state.persons,
-                      ),
-                      SizedBox.shrink(),
-                      TabletMoreOptions(),
-                    ],
+                  child: Builder(
+                    builder: (context) {
+                      final selectedIndex = state.selectedNavIndex.index;
+                      _tabCache.putIfAbsent(selectedIndex, () {
+                        switch (selectedIndex) {
+                          case 0:
+                            return const PosTabletMenuTab();
+                          case 1:
+                            return const OrdersTabletScreen();
+                          case 2:
+                            return const CustomersTabletView();
+                          case 3:
+                            return TablesTabletScreen(
+                              inCartScreen: false,
+                              personList: context.read<CartBloc>().state.persons,
+                            );
+                          case 5:
+                            return const TabletMoreOptions();
+                          default:
+                            return const SizedBox.shrink();
+                        }
+                      });
+                      return IndexedStack(
+                        index: selectedIndex,
+                        children: List.generate(
+                          6,
+                          (index) => _tabCache[index] ?? const SizedBox.shrink(),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
-            ),
-          );
+            );
         },
       ),
     );
@@ -162,7 +151,6 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
 
   Widget _buildSideNavigationRail(
     ThemeData theme,
-    bool isDark,
     PosState posState,
   ) {
     final lang = S.of(context);
@@ -253,58 +241,6 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTabletHeader(ThemeData theme) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: theme.colorScheme.surface,
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
-            child: Icon(Icons.person, color: theme.colorScheme.primary),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'مدير المطعم',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                'الفرع الرئيسي',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Expanded(
-            flex: 2,
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'بحث عن منتج...',
-                prefixIcon: const Icon(Icons.search),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                fillColor: theme.colorScheme.surface,
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

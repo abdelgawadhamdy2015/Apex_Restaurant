@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../cart/data/models/invoice_request.dart';
 import '../../data/model/payment_request_model.dart';
 import '../bloc/payment_bloc.dart';
@@ -100,7 +101,23 @@ class _PaymentScreenState extends State<PaymentScreen> {
               child: Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
+                    child: state.status == PaymentStatus.error &&
+                            (state.paymentMethods?.isEmpty ?? true)
+                        ? RetryStateView(
+                            message: state.errorMessage,
+                            onRetry: () => context.read<PaymentBloc>().add(
+                              FetchPaymentMethodsEvent(),
+                            ),
+                          )
+                        : state.status == PaymentStatus.paymentMethodLoaded &&
+                              (state.paymentMethods?.isEmpty ?? true)
+                        ? RetryStateView(
+                            isEmpty: true,
+                            onRetry: () => context.read<PaymentBloc>().add(
+                              FetchPaymentMethodsEvent(),
+                            ),
+                          )
+                        : SingleChildScrollView(
                       padding: EdgeInsets.all(spacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

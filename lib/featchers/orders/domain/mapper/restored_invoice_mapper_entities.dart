@@ -27,8 +27,7 @@ _RestoredInvoiceEntities _mapRestoredInvoiceEntities(
       id: clientId,
       arabicName:
           invoice?.clientArabicName ?? invoice?.client?.arabicName ?? '',
-      latinName:
-          invoice?.clientLatinName ?? invoice?.client?.latinName ?? '',
+      latinName: invoice?.clientLatinName ?? invoice?.client?.latinName ?? '',
     );
   }
 
@@ -39,8 +38,7 @@ _RestoredInvoiceEntities _mapRestoredInvoiceEntities(
       id: waiterId,
       arabicName:
           invoice?.waiterArabicName ?? invoice?.waiter?.arabicName ?? '',
-      latinName:
-          invoice?.waiterLatinName ?? invoice?.waiter?.latinName ?? '',
+      latinName: invoice?.waiterLatinName ?? invoice?.waiter?.latinName ?? '',
     );
   }
 
@@ -61,8 +59,7 @@ _RestoredInvoiceEntities _mapRestoredInvoiceEntities(
   }
 
   DeliveryCompanyModel? deliveryCompany;
-  final companyId =
-      invoice?.deliveryCompanyId ?? invoice?.deliveryCompany?.id;
+  final companyId = invoice?.deliveryCompanyId ?? invoice?.deliveryCompany?.id;
   if (companyId != null && companyId != 0) {
     deliveryCompany = DeliveryCompanyModel(
       id: companyId,
@@ -87,6 +84,7 @@ _RestoredInvoiceEntities _mapRestoredInvoiceEntities(
           invoice?.foodTableArabicName ?? invoice?.foodTable?.arabicName ?? '',
       latinName:
           invoice?.foodTableLatinName ?? invoice?.foodTable?.latinName ?? '',
+      serviceRatio: invoice?.foodTable?.serviceRatio ?? 0.0,
     );
   }
 
@@ -108,8 +106,5 @@ RestaurantPosDiscountRequest? _mapRestoredInvoiceDiscount(
   if (value <= 0) return null;
 
   final isPercentage = discount.discountNatural == 1;
-  return RestaurantPosDiscountRequest(
-    type: isPercentage ? 1 : 2,
-    value: value,
-  );
+  return RestaurantPosDiscountRequest(type: isPercentage ? 1 : 2, value: value);
 }

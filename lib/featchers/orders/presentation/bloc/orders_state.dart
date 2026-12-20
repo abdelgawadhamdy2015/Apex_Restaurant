@@ -35,12 +35,18 @@ class OrdersState {
   final InvoiceReportResponse? invoiceReport;
   final PrintKitchenResponse? printKitchenResponse;
   final String? errorMessage;
+  final bool hasFetchError;
+  final bool hasPaginationError;
   final bool canEdite;
   final bool isPending;
 
   /// Set while a specific held order's restore call is in flight —
   /// lets the card for that exact invoice show a spinner / disable itself.
   final int? restoringInvoiceId;
+  final int? restoreErrorInvoiceId;
+  final String? restoreErrorMessage;
+  final int? invoiceReportErrorId;
+  final String? invoiceReportErrorMessage;
 
   /// Populated once a restore call succeeds. The listener (screen level)
   /// consumes this once, pushes it into CartBloc + navigates, then clears it.
@@ -69,7 +75,13 @@ class OrdersState {
     this.pindingInvoices = const [],
     this.status,
     this.errorMessage,
+    this.hasFetchError = false,
+    this.hasPaginationError = false,
     this.restoringInvoiceId,
+    this.restoreErrorInvoiceId,
+    this.restoreErrorMessage,
+    this.invoiceReportErrorId,
+    this.invoiceReportErrorMessage,
     this.restoredInvoice,
     this.canEdite = false,
     this.previousOrdersPage = 1,
@@ -98,7 +110,16 @@ class OrdersState {
     List<PreviousInvoiceModel>? previousOrders,
     List<PindingInvoiceModel>? pindingInvoices,
     String? errorMessage,
+    bool clearErrorMessage = false,
+    bool? hasFetchError,
+    bool? hasPaginationError,
     int? restoringInvoiceId,
+    int? restoreErrorInvoiceId,
+    String? restoreErrorMessage,
+    bool clearRestoreError = false,
+    int? invoiceReportErrorId,
+    String? invoiceReportErrorMessage,
+    bool clearInvoiceReportError = false,
     RestoredInvoiceModel? restoredInvoice,
     bool clearRestoringId = false,
     bool clearRestoredInvoice = false,
@@ -125,11 +146,25 @@ class OrdersState {
       isLoading: isLoading ?? this.isLoading,
       previousOrders: previousOrders ?? this.previousOrders,
       pindingInvoices: pindingInvoices ?? this.pindingInvoices,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
+      hasFetchError: hasFetchError ?? this.hasFetchError,
+      hasPaginationError: hasPaginationError ?? this.hasPaginationError,
       canEdite: canEdite ?? this.canEdite,
       restoringInvoiceId: clearRestoringId
           ? null
           : (restoringInvoiceId ?? this.restoringInvoiceId),
+      restoreErrorInvoiceId: clearRestoreError
+          ? null
+          : (restoreErrorInvoiceId ?? this.restoreErrorInvoiceId),
+      restoreErrorMessage: clearRestoreError
+          ? null
+          : (restoreErrorMessage ?? this.restoreErrorMessage),
+      invoiceReportErrorId: clearInvoiceReportError
+          ? null
+          : (invoiceReportErrorId ?? this.invoiceReportErrorId),
+      invoiceReportErrorMessage: clearInvoiceReportError
+          ? null
+          : (invoiceReportErrorMessage ?? this.invoiceReportErrorMessage),
       restoredInvoice: clearRestoredInvoice
           ? null
           : (restoredInvoice ?? this.restoredInvoice),

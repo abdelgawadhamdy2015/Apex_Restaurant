@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/pages/pos_page.dart';
 
 import '../../../../core/shared/contracts/errorable_state.dart';
@@ -12,6 +13,8 @@ import '../../domain/entities/get_items_request_model.dart';
 import '../../domain/entities/order_item.dart';
 import '../../../tables/data/models/table_model.dart';
 import 'package:equatable/equatable.dart';
+
+enum PosFetchError { session, settings, categories, foodAdditives, menuItems }
 
 enum PosStatus {
   initial,
@@ -28,7 +31,9 @@ enum PosStatus {
 
 class PosState extends Equatable implements ErrorableState {
   final PosStatus status;
+  final PosFetchError? fetchError;
   final SettingsModel? settings;
+  final UserSettingModel? userSettingModel;
   @override
   final BaseResponse? apiResponse;
   final PosBottomNavEnm selectedNavIndex;
@@ -64,6 +69,7 @@ class PosState extends Equatable implements ErrorableState {
   final int? currentSessionId;
   const PosState({
     this.status = PosStatus.initial,
+    this.fetchError,
     this.apiResponse,
     this.categories = const [],
     this.deliveryCompanies = const [],
@@ -87,6 +93,7 @@ class PosState extends Equatable implements ErrorableState {
     this.settings,
     this.currentSessionId,
     this.selectedNavIndex = PosBottomNavEnm.menu,
+    this.userSettingModel,
   });
 
   // ── ErrorableState contract ──
@@ -98,8 +105,11 @@ class PosState extends Equatable implements ErrorableState {
   PosState copyWith({
     PosBottomNavEnm? selectedNavIndex,
     SettingsModel? settings,
+    UserSettingModel? userSettingModel,
     BaseResponse? apiResponse,
     PosStatus? status,
+    PosFetchError? fetchError,
+    bool clearFetchError = false,
     List<FloorModel>? floors,
     List<TableModel>? tables,
     List<AdditiveModel>? additives,
@@ -126,8 +136,10 @@ class PosState extends Equatable implements ErrorableState {
     return PosState(
       selectedNavIndex: selectedNavIndex ?? this.selectedNavIndex,
       settings: settings ?? this.settings,
+      userSettingModel: userSettingModel ?? this.userSettingModel,
       apiResponse: apiResponse ?? this.apiResponse,
       status: status ?? this.status,
+      fetchError: clearFetchError ? null : fetchError ?? this.fetchError,
       categories: categories ?? this.categories,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       deliveryCompanies: deliveryCompanies ?? this.deliveryCompanies,
@@ -158,8 +170,10 @@ class PosState extends Equatable implements ErrorableState {
   List<Object?> get props => [
     selectedNavIndex,
     settings,
+    userSettingModel,
     apiResponse,
     status,
+    fetchError,
     categories,
     selectedCategory,
     deliveryCompanies,

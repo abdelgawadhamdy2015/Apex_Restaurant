@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_requests.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/check_voucher_request.dart';
 import 'package:apex_restaurant/featchers/orders/data/model/invoice_report_request.dart';
@@ -77,7 +78,8 @@ class UpdateItemsPriceWithCompanyEvent extends CartEvent {
 
 class UpdateSettingsEvent extends CartEvent {
   final SettingsModel? settings;
-  const UpdateSettingsEvent(this.settings);
+  final UserSettingModel? userSettingModel;
+  const UpdateSettingsEvent(this.settings, this.userSettingModel);
 
   @override
   List<Object?> get props => [settings];

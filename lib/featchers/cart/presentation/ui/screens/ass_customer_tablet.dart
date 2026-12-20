@@ -42,7 +42,9 @@ class AddCustomerDialog extends StatefulWidget {
           BlocProvider.value(value: homeBloc),
         ],
         child: Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Localizations.localeOf(context).languageCode == 'ar'
+              ? TextDirection.rtl
+              : TextDirection.ltr,
           child: AddCustomerDialog(selectedPerson: selectedPerson),
         ),
       ),
@@ -154,7 +156,7 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
         floor: a.floorController.text.trim(),
         apartmentNo: a.apartmentController.text.trim(),
         isDefault: a.isDefault,
-        landmark: '',
+        landmark: a.notesController.text.trim(),
       );
     }).toList();
 
@@ -193,17 +195,23 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
         if (state.status == CartStatus.success) {
           HelperMethods.showSnackBar(
             context: context,
-            message: state.successMessage ?? 'Saved successfully',
+            message: state.successMessage ?? lang.savedSuccessfully,
             isError: false,
           );
           context.read<CartBloc>().add(
-            LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+            LoadPersonsData(
+              request: GetClientsRequest(
+                pageNumber: 1,
+                pageSize: 1000,
+                isSupplier: false,
+              ),
+            ),
           );
           Navigator.of(context).pop(true);
         } else if (state.status == CartStatus.failure) {
           HelperMethods.showSnackBar(
             context: context,
-            message: state.errorMessage ?? 'An error occurred',
+            message: state.errorMessage ?? lang.somethingWentWrong,
             isError: true,
           );
         }
@@ -244,7 +252,7 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                             hintText: lang.fullName,
                             validator: (value) =>
                                 (value == null || value.trim().isEmpty)
-                                ? 'Please enter customer name'
+                                ? lang.enterCustomerNameHint
                                 : null,
                           ),
                           SizedBox(height: spacing.md),
@@ -265,12 +273,12 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                                     SizedBox(height: spacing.xxs),
                                     _DialogTextField(
                                       controller: _phoneController,
-                                      hintText: '05xxxxxxxx',
+                                      hintText: lang.searchCustomerHint,
                                       keyboardType: TextInputType.phone,
                                       validator: (value) =>
                                           (value == null ||
                                               value.trim().isEmpty)
-                                          ? 'Please enter phone number'
+                                          ? lang.phone
                                           : null,
                                     ),
                                   ],
@@ -345,6 +353,14 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                                     onRemove: _addresses.length > 1
                                         ? () => _removeAddress(i)
                                         : null,
+                                    onDefaultChanged: (value) {
+                                      setState(() {
+                                        for (final address in _addresses) {
+                                          address.isDefault = false;
+                                        }
+                                        _addresses[i].isDefault = value;
+                                      });
+                                    },
                                   ),
                                 ],
                                 SizedBox(height: spacing.sm),
@@ -359,10 +375,13 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                       ),
                     ),
                   ),
-                  _Footer(
-                    isEditMode: _isEditMode,
-                    onCancel: () => Navigator.of(context).pop(),
-                    onSave: _save,
+                  BlocBuilder<CartBloc, CartState>(
+                    builder: (context, state) => _Footer(
+                      isEditMode: _isEditMode,
+                      isLoading: state.status == CartStatus.loading,
+                      onCancel: () => Navigator.of(context).pop(),
+                      onSave: _save,
+                    ),
                   ),
                 ],
               ),
@@ -428,11 +447,13 @@ class _Header extends StatelessWidget {
 class _Footer extends StatelessWidget {
   const _Footer({
     required this.isEditMode,
+    required this.isLoading,
     required this.onCancel,
     required this.onSave,
   });
 
   final bool isEditMode;
+  final bool isLoading;
   final VoidCallback onCancel;
   final VoidCallback onSave;
 
@@ -475,7 +496,7 @@ class _Footer extends StatelessWidget {
           ),
           SizedBox(width: spacing.sm),
           ElevatedButton(
-            onPressed: onSave,
+            onPressed: isLoading ? null : onSave,
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.colorScheme.primary,
               foregroundColor: theme.colorScheme.onPrimary,
@@ -487,7 +508,13 @@ class _Footer extends StatelessWidget {
                 borderRadius: BorderRadius.circular(spacing.radiusMd),
               ),
             ),
-            child: Text(
+            child: isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
               lang.save,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: AppColors.white,
@@ -505,20 +532,27 @@ class _Footer extends StatelessWidget {
 // One address block (city / district / street / building / floor / apt / notes)
 // -----------------------------------------------------------------------------
 class _AddressSection extends StatelessWidget {
-  const _AddressSection({required this.data, this.onRemove});
+  const _AddressSection({required this.data, this.onRemove, this.onDefaultChanged});
 
   final _AddressData data;
   final VoidCallback? onRemove;
+  final ValueChanged<bool>? onDefaultChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final spacing = context.spacing;
     final lang = S.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        CheckboxListTile(
+          value: data.isDefault,
+          onChanged: onDefaultChanged == null ? null : (value) => onDefaultChanged!(value ?? false),
+          contentPadding: EdgeInsets.zero,
+          title: Text(lang.isDefaultAddress),
+          controlAffinity: ListTileControlAffinity.leading,
+        ),
         if (onRemove != null)
           Align(
             alignment: Alignment.centerLeft,
@@ -586,7 +620,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.buildingController,
-                    hintText: 'مثال: 1234',
+                    hintText: lang.buildingNumber,
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -608,7 +642,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.floorController,
-                    hintText: 'مثال: الثالث',
+                    hintText: lang.floor,
                   ),
                 ],
               ),
@@ -622,7 +656,7 @@ class _AddressSection extends StatelessWidget {
                   SizedBox(height: spacing.xxs),
                   _DialogTextField(
                     controller: data.apartmentController,
-                    hintText: 'مثال: 12',
+                    hintText: lang.apartmentNumber,
                     keyboardType: TextInputType.number,
                   ),
                 ],
@@ -632,11 +666,11 @@ class _AddressSection extends StatelessWidget {
         ),
         SizedBox(height: spacing.sm),
 
-        _FieldLabel(label: 'ملاحظات العنوان'),
+        _FieldLabel(label: lang.notes),
         SizedBox(height: spacing.xxs),
         _DialogTextField(
           controller: data.notesController,
-          hintText: 'أي ملاحظات إضافية...',
+          hintText: lang.addNotesHint,
           maxLines: 3,
         ),
       ],
@@ -645,18 +679,7 @@ class _AddressSection extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// City dropdown — replace `_kCities` with a real API-backed list when
-// available; kept static here to match the design shown.
-// -----------------------------------------------------------------------------
-const List<String> _kCities = [
-  'الرياض',
-  'جدة',
-  'مكة المكرمة',
-  'المدينة المنورة',
-  'الدمام',
-  'الخبر',
-];
-
+// City input
 class _CityDropdown extends StatelessWidget {
   const _CityDropdown({required this.controller});
 
@@ -666,11 +689,12 @@ class _CityDropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final spacing = context.spacing;
+    final lang = S.of(context);
 
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
-        hintText: 'اختر المدينة',
+        hintText: lang.city,
         filled: true,
         fillColor: theme.colorScheme.onSurface,
         contentPadding: EdgeInsets.symmetric(
@@ -811,6 +835,7 @@ class _AddressData {
       floor: address.floor,
       apartment: address.apartmentNo,
       isDefault: address.isDefault ?? false,
+      notes: address.landmark,
     );
   }
 

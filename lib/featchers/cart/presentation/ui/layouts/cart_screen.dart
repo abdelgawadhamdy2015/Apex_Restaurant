@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/helpers/extensions.dart';
+import '../../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../../core/helpers/helper_methods.dart';
 import '../../../../../core/helpers/restaurant_constants.dart';
 import '../../../data/enums/cart_enum.dart';
@@ -50,8 +51,11 @@ class _CartScreenState extends State<CartScreen> {
 
       cartBloc
         ..add(LoadCartDataEvent())
-        ..add(LoadDynamicDiscountsEvent())
         ..add(LoadPersonsData(request: GetClientsRequest(isSupplier: false)));
+
+      if (widget.args?.isRestored != true) {
+        cartBloc.add(LoadDynamicDiscountsEvent());
+      }
     });
   }
 
@@ -203,6 +207,18 @@ class _CartContentState extends State<_CartContent> {
 
         return Column(
           children: [
+            if (state.cartDataErrorMessage != null)
+              RetryStateView(
+                message: state.cartDataErrorMessage,
+                onRetry: () => context.read<CartBloc>().add(LoadCartDataEvent()),
+              ),
+            if (state.personsErrorMessage != null && state.persons.isEmpty)
+              RetryStateView(
+                message: state.personsErrorMessage,
+                onRetry: () => context.read<CartBloc>().add(
+                  LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+                ),
+              ),
             if (state.isCalculating)
               const LinearProgressIndicator(minHeight: 2),
 

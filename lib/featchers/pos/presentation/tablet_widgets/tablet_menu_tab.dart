@@ -1,5 +1,6 @@
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/widgets/pos_add_item_handler.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -84,6 +85,19 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                 return Column(
                   children: [
                     const SizedBox(height: 12),
+                    if (posState.fetchError == PosFetchError.settings ||
+                        posState.fetchError == PosFetchError.foodAdditives)
+                      RetryStateView(
+                        message: posState.errorMessage,
+                        onRetry: () {
+                          final bloc = context.read<PosBloc>();
+                          if (posState.fetchError == PosFetchError.settings) {
+                            bloc.add(LoadSettingsEvent());
+                          } else {
+                            bloc.add(const LoadFoodAdditivesEvent());
+                          }
+                        },
+                      ),
                     PosCategoriesBar(
                       categories: posState.categories,
                       selectedCategoryId: posState.selectedCategory?.id,
@@ -114,6 +128,20 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
                           posState.status == PosStatus.loading &&
                               posState.currentMenuItems.isEmpty
                           ? const Center(child: CircularProgressIndicator())
+                          : (posState.fetchError == PosFetchError.menuItems ||
+                                    posState.fetchError ==
+                                        PosFetchError.categories) &&
+                                posState.currentMenuItems.isEmpty
+                          ? RetryStateView(
+                              message: posState.errorMessage,
+                              onRetry: () {
+                                final bloc = context.read<PosBloc>();
+                                bloc.add(const LoadCategoriesEvent());
+                                bloc.add(
+                                  LoadItemsEvent(posState.currentItemsRequest),
+                                );
+                              },
+                            )
                           : _buildProductGrid(posState, cartState, theme),
                     ),
                   ],
@@ -143,7 +171,17 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
     final items = posState.currentMenuItems;
 
     if (items.isEmpty) {
-      return const Center(child: Text("No items found"));
+      return RetryStateView(
+        isEmpty: posState.fetchError != PosFetchError.menuItems,
+        message: posState.fetchError == PosFetchError.menuItems
+            ? posState.errorMessage
+            : null,
+        onRetry: () {
+          final bloc = context.read<PosBloc>();
+          bloc.add(const LoadCategoriesEvent());
+          bloc.add(LoadItemsEvent(posState.currentItemsRequest));
+        },
+      );
     }
 
     return CustomScrollView(
@@ -169,7 +207,19 @@ class _PosTabletMenuTabState extends State<PosTabletMenuTab> {
             }, childCount: items.length),
           ),
         ),
-        if (posState.isLoadingMoreItems)
+        if (posState.fetchError == PosFetchError.menuItems)
+          SliverToBoxAdapter(
+            child: RetryStateView(
+              message: posState.errorMessage,
+              onRetry: () => context.read<PosBloc>().add(
+                LoadItemsEvent(
+                  posState.currentItemsRequest,
+                  loadMore: items.isNotEmpty,
+                ),
+              ),
+            ),
+          )
+        else if (posState.isLoadingMoreItems)
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 16),

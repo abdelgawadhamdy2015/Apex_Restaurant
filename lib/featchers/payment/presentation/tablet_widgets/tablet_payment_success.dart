@@ -2,6 +2,9 @@
 
 import 'package:apex_restaurant/core/helpers/extensions.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
+import 'package:apex_restaurant/core/shared/model/print_kitchen_request.dart';
+import 'package:apex_restaurant/featchers/orders/presentation/bloc/orders_bloc.dart';
+import 'package:apex_restaurant/featchers/orders/presentation/bloc/orders_event.dart';
 import 'package:apex_restaurant/core/themes/app_colors.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
@@ -326,9 +329,20 @@ class _SuccessActionButtons extends StatelessWidget {
                 label: lang.btnPrintKitchen,
                 icon: Icons.soup_kitchen_outlined,
                 onTap: () {
-                  final fileUrl =
-                      state.successResponseModel?.printingCheque?.fileURL;
-                  HelperMethods.printDirectPdf(context, fileUrl, 'Receipt');
+                  final invoiceId = state.successResponseModel?.printingData?.id;
+                  if (invoiceId == null) {
+                    HelperMethods.showSnackBar(
+                      context: context,
+                      message: lang.somethingWentWrong,
+                      isError: true,
+                    );
+                    return;
+                  }
+                  context.read<OrdersBloc>().add(
+                    PrintKitchenReportEvent(
+                      request: PrintKitchenRequest(invoiceId: invoiceId),
+                    ),
+                  );
                 },
               ),
             ),
@@ -338,7 +352,8 @@ class _SuccessActionButtons extends StatelessWidget {
                 label: lang.btnPrintReceipt,
                 icon: Icons.print_outlined,
                 onTap: () {
-                  //context.read<PaymentBloc>().add(PrintKitchenPaymentEvent(request: PrintKitchenRequest(invoiceId: state.successResponseModel.)));
+                  final fileUrl = state.successResponseModel?.printingCheque?.fileURL;
+                  HelperMethods.printDirectPdf(context, fileUrl, 'Receipt');
                 },
               ),
             ),

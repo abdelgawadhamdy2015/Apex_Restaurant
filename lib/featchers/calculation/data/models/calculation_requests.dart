@@ -323,12 +323,10 @@ class SetDiscountOnTotalRequest {
   Map<String, dynamic> toQuery() => toJson();
 }
 
-@JsonSerializable(explicitToJson: true)
+@JsonSerializable()
 class EditListOfItemsRequest {
-  @JsonKey(name: 'CartID')
   final String cardId;
-
-  final List<CalculationItemModel> items;
+  final List<EditItemOfListCalculationRequest> items;
 
   const EditListOfItemsRequest({required this.cardId, required this.items});
 
@@ -337,11 +335,86 @@ class EditListOfItemsRequest {
 
   Map<String, dynamic> toJson() => _$EditListOfItemsRequestToJson(this);
 
-  /// Sends Items as a JSON string in the query parameters.
   Map<String, dynamic> toQuery() => {
     'CartID': cardId,
     'Items': jsonEncode(items.map((item) => item.toJson()).toList()),
   };
+}
+
+@JsonSerializable(explicitToJson: true)
+class EditItemOfListCalculationRequest {
+  @JsonKey(name: 'ItemId')
+  final int itemId;
+
+  @JsonKey(name: 'TransactionID')
+  final String transactionId;
+
+  @JsonKey(name: 'qty')
+  final double qty;
+
+  @JsonKey(name: 'unitPrice')
+  final double unitPrice;
+
+  @JsonKey(name: 'VATRatio')
+  final double vatRatio;
+
+  @JsonKey(name: 'isTobacco')
+  final bool isTobacco;
+
+  @JsonKey(name: 'Additives')
+  final List<dynamic> additives;
+
+  @JsonKey(name: 'DiscountOnItem')
+  final DiscountOnItemRequest discountOnItem;
+
+  const EditItemOfListCalculationRequest({
+    required this.itemId,
+    required this.transactionId,
+    required this.qty,
+    required this.unitPrice,
+    required this.vatRatio,
+    required this.isTobacco,
+    this.additives = const [],
+    required this.discountOnItem,
+  });
+
+  factory EditItemOfListCalculationRequest.fromJson(
+    Map<String, dynamic> json,
+  ) => _$EditItemOfListCalculationRequestFromJson(json);
+
+  Map<String, dynamic> toJson() =>
+      _$EditItemOfListCalculationRequestToJson(this);
+}
+
+@JsonSerializable()
+class DiscountOnItemRequest {
+  @JsonKey(name: 'discountNatural')
+  final int discountNatural;
+
+  @JsonKey(name: 'DiscountValue')
+  final double discountValue;
+
+  @JsonKey(name: 'isAutoDiscount')
+  final bool isAutoDiscount;
+
+  @JsonKey(name: 'MinimumCharge')
+  final double minimumCharge;
+
+  @JsonKey(name: 'MaximumDiscount')
+  final double maximumDiscount;
+
+  const DiscountOnItemRequest({
+    required this.discountNatural,
+    required this.discountValue,
+    required this.isAutoDiscount,
+    required this.minimumCharge,
+    required this.maximumDiscount,
+  });
+
+  factory DiscountOnItemRequest.fromJson(Map<String, dynamic> json) =>
+      _$DiscountOnItemRequestFromJson(json);
+
+  Map<String, dynamic> toJson() => _$DiscountOnItemRequestToJson(this);
 }
 
 @JsonSerializable(explicitToJson: true)

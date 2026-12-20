@@ -1,7 +1,9 @@
 import '../../../../../core/helpers/extensions.dart';
+import '../../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../../core/helpers/helper_methods.dart';
 import '../../../../../core/helpers/restaurant_constants.dart';
 import '../../../data/enums/cart_enum.dart';
+import '../../../data/models/get_client_request.dart';
 import '../../bloc/cart_bloc.dart';
 import '../../bloc/cart_event.dart';
 import '../../bloc/cart_state.dart';
@@ -20,22 +22,25 @@ import '../widgets/order_type_selector.dart';
 import '../widgets/takeaway_section.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../generated/l10n.dart';
 
 class TabletCartPanel extends StatelessWidget {
-  const TabletCartPanel({super.key});
+  const TabletCartPanel({super.key, this.onPartialReturnSuccess});
+
+  final VoidCallback? onPartialReturnSuccess;
 
   void _onCartStateChanged(BuildContext context, CartState state) {
     if (state.errorMessage != null) {
       HelperMethods.showSnackBar(
         context: context,
-        message: state.errorMessage ?? 'An error occurred',
+        message: state.errorMessage ?? S.of(context).somethingWentWrong,
         isError: true,
       );
     }
     if (state.successMessage != null) {
       HelperMethods.showSnackBar(
         context: context,
-        message: state.successMessage ?? 'Saved successfully',
+        message: state.successMessage ?? S.of(context).savedSuccessfully,
         isError: false,
       );
     }
@@ -44,6 +49,9 @@ class TabletCartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final canEditInvoice = context.select(
+      (CartBloc bloc) => bloc.state.canEditInvoice,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -54,17 +62,65 @@ class TabletCartPanel extends StatelessWidget {
       ),
       child: Column(
         children: [
-          CartTopBar(
-            onClearAll: () => context.read<CartBloc>().add(ClearCartEvent()),
+          IgnorePointer(
+            ignoring: !canEditInvoice,
+            child: CartTopBar(
+              onClearAll: () => context.read<CartBloc>().add(ClearCartEvent()),
+            ),
           ),
           Expanded(
             child: BlocConsumer<CartBloc, CartState>(
+              listenWhen: (previous, current) =>
+                  previous.errorMessage != current.errorMessage ||
+                  previous.successMessage != current.successMessage,
               listener: _onCartStateChanged,
               builder: (context, state) {
-                if (state.status == CartStatus.loading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return _PosTabletCartContent(state: state);
+                final lang = S.of(context);
+                return Column(
+                  children: [
+                    if (state.cartDataErrorMessage != null)
+                      RetryStateView(
+                        message: state.cartDataErrorMessage,
+                        onRetry: () => context.read<CartBloc>().add(
+                          LoadCartDataEvent(),
+                        ),
+                      ),
+                    if (state.personsErrorMessage != null &&
+                        state.persons.isEmpty)
+                      RetryStateView(
+                        message: state.personsErrorMessage,
+                        onRetry: () => context.read<CartBloc>().add(
+                          LoadPersonsData(
+                            request: GetClientsRequest(isSupplier: false),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: state.status == CartStatus.loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : IgnorePointer(
+                              ignoring: !state.canEditInvoice,
+                              child: _PosTabletCartContent(
+                                state: state,
+                                onPartialReturnSuccess: onPartialReturnSuccess,
+                              ),
+                            ),
+                    ),
+                    if (!state.canEditInvoice || state.isReturn)
+                      Padding(
+                        padding: EdgeInsets.all(context.spacing.sm),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                context.read<CartBloc>().add(ClearCartEvent()),
+                            icon: const Icon(Icons.add_shopping_cart),
+                            label: Text(lang.btnNewOrder),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
               },
             ),
           ),
@@ -75,9 +131,13 @@ class TabletCartPanel extends StatelessWidget {
 }
 
 class _PosTabletCartContent extends StatelessWidget {
-  const _PosTabletCartContent({required this.state});
+  const _PosTabletCartContent({
+    required this.state,
+    this.onPartialReturnSuccess,
+  });
 
   final CartState state;
+  final VoidCallback? onPartialReturnSuccess;
 
   Widget _orderTypeSpecificSection(CartState state) {
     switch (state.selectedOrderType) {
@@ -109,6 +169,13 @@ class _PosTabletCartContent extends StatelessWidget {
     final selectedPerson =
         state.selectedPerson ??
         (state.persons.isNotEmpty ? state.persons.first : null);
+    final saveButtonDisabled =
+        !state.canEditInvoice ||
+        state.status == CartStatus.saveDineInInvoiceSuccess ||
+        state.items.isEmpty ||
+        state.selectedOrderType != CartOrderType.DINE_IN;
+    final lang = S.of(context);
+
     return Column(
       children: [
         if (state.isCalculating) const LinearProgressIndicator(minHeight: 2),
@@ -140,11 +207,12 @@ class _PosTabletCartContent extends StatelessWidget {
                   (entry) => CartItemTile(index: entry.key, item: entry.value),
                 ),
                 SizedBox(height: spacing.md),
-                DiscountSection(
-                  selectedPerson: state.selectedPerson,
-                  dynamicIsActive: state.dynamicDiscountIsActive,
-                  dynamicDiscountModel: state.activeDiscountModel,
-                ),
+                if (state.manualDiscountSettingOn)
+                  DiscountSection(
+                    selectedPerson: state.selectedPerson,
+                    dynamicIsActive: state.dynamicDiscountIsActive,
+                    dynamicDiscountModel: state.activeDiscountModel,
+                  ),
 
                 SizedBox(height: spacing.xxs),
                 const OrderSummaryCard(),
@@ -152,7 +220,27 @@ class _PosTabletCartContent extends StatelessWidget {
             ),
           ),
         ),
-        if (state.canEditInvoice || state.isReturn) BottomActionBar(),
+        if (!saveButtonDisabled)
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.md,
+              vertical: spacing.xs,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => context.read<CartBloc>().add(
+                  SaveTableOrderEvent(
+                    request: state.toSaveRestaurantPosInvoiceRequest(true),
+                  ),
+                ),
+                icon: const Icon(Icons.save_outlined),
+                label: Text(lang.save),
+              ),
+            ),
+          ),
+        if (state.canEditInvoice || state.isReturn)
+          BottomActionBar(onPartialReturnSuccess: onPartialReturnSuccess),
       ],
     );
   }

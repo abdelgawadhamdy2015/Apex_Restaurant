@@ -14,9 +14,9 @@ class RestaurantItem {
   final bool isOffer;
   final int orderSerial;
   final int count;
-  final List<dynamic> posTypes;
+  final List<int> posTypes;
   final List<ItemSize> sizes;
-  final List<dynamic> offersItems;
+  final List<OfferItem> offersItems;
   final bool? isTobaccoTax;
   final int? itemTypeId;
 
@@ -42,6 +42,59 @@ class RestaurantItem {
       _$RestaurantItemFromJson(json);
 
   Map<String, dynamic> toJson() => _$RestaurantItemToJson(this);
+}
+
+@JsonSerializable()
+class OfferItem {
+  final int id;
+  final int ingredientItemId;
+
+  final String ingrediantNameAr;
+  final String ingrediantNameEn;
+
+  final int? sizeId;
+  final String? sizeNameAr;
+  final String? sizeNameEn;
+
+  final double quantity;
+  final double discount;
+  final int discountNatural;
+
+  @JsonKey(name: 'discount_val')
+  final double discountVal;
+
+  @JsonKey(name: 'discount_rat')
+  final double discountRat;
+
+  final String transactionCode;
+
+  final double priceBefore;
+  final double priceAfter;
+  final double total;
+
+  const OfferItem({
+    required this.id,
+    required this.ingredientItemId,
+    required this.ingrediantNameAr,
+    required this.ingrediantNameEn,
+    this.sizeId,
+    this.sizeNameAr,
+    this.sizeNameEn,
+    required this.quantity,
+    required this.discount,
+    required this.discountNatural,
+    required this.discountVal,
+    required this.discountRat,
+    required this.transactionCode,
+    required this.priceBefore,
+    required this.priceAfter,
+    required this.total,
+  });
+
+  factory OfferItem.fromJson(Map<String, dynamic> json) =>
+      _$OfferItemFromJson(json);
+
+  Map<String, dynamic> toJson() => _$OfferItemToJson(this);
 }
 
 @JsonSerializable()

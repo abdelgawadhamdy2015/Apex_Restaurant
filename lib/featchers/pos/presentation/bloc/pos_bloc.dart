@@ -1,3 +1,7 @@
+import 'package:apex_restaurant/core/service/api_constants.dart';
+import 'package:apex_restaurant/core/shared/model/settings_model.dart';
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
+
 import '../../../../core/service/api_error_handler.dart';
 import '../../../../core/service/api_result.dart';
 import '../../data/models/restaurant_item.dart';
@@ -9,6 +13,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PosBloc extends Bloc<PosEvent, PosState> {
   final GetSettingsUseCase _getSettingsUseCase;
+  final GetUserSettingsUseCase _getUserSettingsUseCase;
   final GetMenuCategoriesUseCase _getMenuCategories;
   final GetPosMenuItemsUseCase _itemsByCategoryUseCase;
   final GetFoodAdditivesUseCase _getfoodAdditivesUseCase;
@@ -26,6 +31,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     required this._getSettingsUseCase,
     required this._closeRestaurantPosSessionUseCase,
     required this._currentRestaurantPosSessionUseCase,
+    required this._getUserSettingsUseCase,
   }) : super(PosState.initial()) {
     on<LoadSettingsEvent>(_onLoadSettings);
     on<LoadCategoriesEvent>(_onLoadCategories);
@@ -54,7 +60,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     CurrentRestaurantPosSessionEvent event,
     Emitter<PosState> emit,
   ) async {
-    emit(state.copyWith(status: PosStatus.loading));
+    emit(state.copyWith(status: PosStatus.loading, clearFetchError: true));
 
     try {
       final response = await _currentRestaurantPosSessionUseCase();
@@ -66,7 +72,8 @@ class PosBloc extends Bloc<PosEvent, PosState> {
               state.copyWith(
                 status: event.openCloseDialog
                     ? PosStatus.closeSession
-                    : PosStatus.sessionLoaded, // أو حالة نجاح مخصصة عند الرغبة
+                    : PosStatus.sessionLoaded,
+                clearFetchError: true, // أو حالة نجاح مخصصة عند الرغبة
                 currentSessionId: data.id,
                 clear: true,
                 errorMessage: null,
@@ -76,6 +83,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.error,
+              fetchError: PosFetchError.session,
                 apiResponse: data,
                 errorMessage:
                     data.errorMessageAr ?? data.note ?? 'فشل في إغلاق الجلسة',
@@ -87,6 +95,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           emit(
             state.copyWith(
               status: PosStatus.error,
+              fetchError: PosFetchError.session,
               errorMessage:
                   errorHandler.apiErrorModel.errorMessageAr ??
                   'خطأ في الاتصال بالخادم عند إغلاق الجلسة',
@@ -98,6 +107,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       emit(
         state.copyWith(
           status: PosStatus.error,
+              fetchError: PosFetchError.session,
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
               'حدث خطأ غير متوقع عند إغلاق الجلسة',
@@ -167,47 +177,67 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     LoadSettingsEvent event,
     Emitter<PosState> emit,
   ) async {
-    emit(state.copyWith(status: PosStatus.loading));
+    emit(state.copyWith(status: PosStatus.loading, clearFetchError: true));
+
     try {
-      final response = await _getSettingsUseCase();
-      response.when(
+      final (settingsResponse, userSettingsResponse) = await (
+        _getSettingsUseCase(),
+        _getUserSettingsUseCase(userId: ApiConstants.userId ?? 0),
+      ).wait;
+
+      SettingsModel? settings;
+      UserSettingModel? userSettings;
+      String? errorMessage;
+
+      settingsResponse.when(
         success: (data) {
           if (data.result == 1) {
-            emit(
-              state.copyWith(
-                status: PosStatus.loaded,
-                settings: data.data,
-                errorMessage: null,
-              ),
-            );
+            settings = data.data;
           } else {
-            emit(
-              state.copyWith(
-                status: PosStatus.error,
-                apiResponse: data,
-                errorMessage: data.errorMessageAr ?? 'فشل في تحميل المنتجات',
-              ),
-            );
+            errorMessage = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
           }
         },
-        failure: (errorHandler) {
-          emit(
-            state.copyWith(
-              status: PosStatus.error,
-              errorMessage:
-                  errorHandler.apiErrorModel.errorMessageAr ??
-                  'خطأ في الاتصال بالخادم',
-            ),
-          );
+        failure: (error) {
+          errorMessage =
+              error.apiErrorModel.errorMessageAr ?? 'خطأ في الاتصال بالخادم';
         },
+      );
+
+      userSettingsResponse.when(
+        success: (data) {
+          if (data.result == 1) {
+            userSettings = data.data;
+          } else {
+            errorMessage ??=
+                data.errorMessageAr ?? 'فشل في تحميل إعدادات المستخدم';
+          }
+        },
+        failure: (error) {
+          errorMessage ??=
+              error.apiErrorModel.errorMessageAr ??
+              'خطأ في تحميل إعدادات المستخدم';
+        },
+      );
+
+      final isSuccess = settings != null && userSettings != null;
+
+      emit(
+        state.copyWith(
+          status: isSuccess ? PosStatus.loaded : PosStatus.error,
+                clearFetchError: true,
+          settings: settings,
+          userSettingModel: userSettings,
+          errorMessage: errorMessage,
+        ),
       );
     } catch (e) {
       emit(
         state.copyWith(
           status: PosStatus.error,
+              fetchError: PosFetchError.settings,
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
-              'حدث خطأ غير متوقع عند تحميل المنتجات',
+              'حدث خطأ غير متوقع عند تحميل الإعدادات',
         ),
       );
     }
@@ -217,7 +247,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     LoadCategoriesEvent event,
     Emitter<PosState> emit,
   ) async {
-    emit(state.copyWith(status: PosStatus.loading));
+    emit(state.copyWith(status: PosStatus.loading, clearFetchError: true));
 
     try {
       final response = await _getMenuCategories();
@@ -233,6 +263,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.loaded,
+                clearFetchError: true,
                 categories: categoriesList,
                 selectedCategory: firstCategory,
                 errorMessage: null,
@@ -249,6 +280,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.error,
+              fetchError: PosFetchError.categories,
                 apiResponse: data,
                 errorMessage: data.errorMessageAr ?? 'فشل في تحميل الأقسام',
               ),
@@ -259,6 +291,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           emit(
             state.copyWith(
               status: PosStatus.error,
+              fetchError: PosFetchError.categories,
               errorMessage:
                   errorHandler.apiErrorModel.errorMessageAr ??
                   'خطأ في الاتصال بالخادم',
@@ -270,6 +303,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       emit(
         state.copyWith(
           status: PosStatus.error,
+              fetchError: PosFetchError.categories,
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
               'حدث خطأ غير متوقع عند تحميل الأقسام',
@@ -282,7 +316,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     LoadFoodAdditivesEvent event,
     Emitter<PosState> emit,
   ) async {
-    emit(state.copyWith(status: PosStatus.loading));
+    emit(state.copyWith(status: PosStatus.loading, clearFetchError: true));
 
     try {
       final response = await _getfoodAdditivesUseCase(event.requestModel);
@@ -292,6 +326,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.loaded,
+                clearFetchError: true,
                 additives: data.data ?? [],
                 errorMessage: null,
               ),
@@ -300,6 +335,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.error,
+              fetchError: PosFetchError.foodAdditives,
                 apiResponse: data,
                 errorMessage: data.errorMessageAr ?? 'فشل في تحميل الإضافات',
               ),
@@ -310,6 +346,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           emit(
             state.copyWith(
               status: PosStatus.error,
+              fetchError: PosFetchError.foodAdditives,
               errorMessage:
                   errorHandler.apiErrorModel.errorMessageAr ??
                   'خطأ في الاتصال بالخادم',
@@ -321,6 +358,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       emit(
         state.copyWith(
           status: PosStatus.error,
+              fetchError: PosFetchError.foodAdditives,
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
               'حدث خطأ غير متوقع عند تحميل الإضافات',
@@ -334,23 +372,11 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     Emitter<PosState> emit,
   ) async {
     final isFirstPage = !event.loadMore;
-
-    if (isFirstPage) {
-      emit(
-        state.copyWith(
-          status: PosStatus.loading,
-          currentMenuItems: const [],
-          itemsPageNumber: 1,
-          hasMoreItems: true,
-          isLoadingMoreItems: false,
-        ),
-      );
-    } else {
-      if (!state.hasMoreItems || state.isLoadingMoreItems) return;
-      emit(state.copyWith(isLoadingMoreItems: true));
+    if (!isFirstPage &&
+        (!state.hasMoreItems || state.isLoadingMoreItems)) {
+      return;
     }
 
-    final requestId = isFirstPage ? ++_itemsRequestId : _itemsRequestId;
     final nextPage = isFirstPage ? 1 : state.itemsPageNumber + 1;
     final baseRequest = event.requestModel ?? state.currentItemsRequest;
     final requestWithPaging = GetItemsRequest(
@@ -361,7 +387,37 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       categoryId: baseRequest?.categoryId,
       companyId: baseRequest?.companyId,
       searchKey: baseRequest?.searchKey,
+      itemIds: baseRequest?.itemIds,
     );
+
+    // Keep the currently displayed items when retrying the same filters.
+    // A genuinely different search/category still starts with a clean list.
+    final previousRequest = state.currentItemsRequest;
+    final isSameFilter = previousRequest != null &&
+        previousRequest.statues == requestWithPaging.statues &&
+        previousRequest.name == requestWithPaging.name &&
+        previousRequest.categoryId == requestWithPaging.categoryId &&
+        previousRequest.companyId == requestWithPaging.companyId &&
+        previousRequest.searchKey == requestWithPaging.searchKey &&
+        _sameItemIds(previousRequest.itemIds, requestWithPaging.itemIds);
+
+    if (isFirstPage) {
+      emit(
+        state.copyWith(
+          status: PosStatus.loading,
+          currentMenuItems: isSameFilter
+              ? state.currentMenuItems
+              : const [],
+          itemsPageNumber: 1,
+          hasMoreItems: true,
+          isLoadingMoreItems: false,
+        ),
+      );
+    } else {
+      emit(state.copyWith(isLoadingMoreItems: true));
+    }
+
+    final requestId = isFirstPage ? ++_itemsRequestId : _itemsRequestId;
 
     try {
       final response = await _itemsByCategoryUseCase(requestWithPaging);
@@ -374,6 +430,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.loaded,
+                clearFetchError: true,
                 currentMenuItems: isFirstPage
                     ? newItems
                     : [...state.currentMenuItems, ...newItems],
@@ -388,8 +445,10 @@ class PosBloc extends Bloc<PosEvent, PosState> {
             emit(
               state.copyWith(
                 status: PosStatus.error,
+              fetchError: PosFetchError.menuItems,
                 apiResponse: data,
                 errorMessage: data.errorMessageAr ?? 'فشل في تحميل المنتجات',
+                currentItemsRequest: requestWithPaging,
                 isLoadingMoreItems: false,
               ),
             );
@@ -399,9 +458,11 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           emit(
             state.copyWith(
               status: PosStatus.error,
+              fetchError: PosFetchError.menuItems,
               errorMessage:
                   errorHandler.apiErrorModel.errorMessageAr ??
                   'خطأ في الاتصال بالخادم',
+              currentItemsRequest: requestWithPaging,
               isLoadingMoreItems: false,
             ),
           );
@@ -412,13 +473,25 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       emit(
         state.copyWith(
           status: PosStatus.error,
+              fetchError: PosFetchError.menuItems,
           errorMessage:
               ErrorHandler.handle(e).apiErrorModel.errorMessageAr ??
               'حدث خطأ غير متوقع عند تحميل المنتجات',
+          currentItemsRequest: requestWithPaging,
           isLoadingMoreItems: false,
         ),
       );
     }
+  }
+
+  bool _sameItemIds(List<int>? first, List<int>? second) {
+    if (identical(first, second)) return true;
+    if (first == null || second == null) return first == second;
+    if (first.length != second.length) return false;
+    for (var index = 0; index < first.length; index++) {
+      if (first[index] != second[index]) return false;
+    }
+    return true;
   }
 
   void _onLoadMoreItems(LoadMoreItemsEvent event, Emitter<PosState> emit) {

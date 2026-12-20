@@ -1,9 +1,16 @@
 import 'package:apex_restaurant/core/helpers/restaurant_constants.dart';
 import 'package:apex_restaurant/featchers/more_actions/presentation/screens/responsibility_shared_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/themes/app_colors.dart';
 import '../../../../core/themes/app_extra_theme.dart';
 import '../../../../generated/l10n.dart';
@@ -23,6 +30,7 @@ class CustodyLogMobileView extends StatefulWidget {
 
 class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
   CustodyFilter _filter = CustodyFilter.all;
+  final GlobalKey _printKey = GlobalKey();
 
   @override
   void initState() {
@@ -39,20 +47,70 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
   List<TransactionItem> _getFilteredItems(List<TransactionItem> items) {
     switch (_filter) {
       case CustodyFilter.additions:
-        return items.where((e) => (e.signal ?? 0) >= 0).toList();
+        return items.where((e) => (e.signal ?? 0) == -1).toList();
       case CustodyFilter.withdrawals:
-        return items.where((e) => (e.signal ?? 0) < 0).toList();
+        return items.where((e) => (e.signal ?? 0) != -1).toList();
       case CustodyFilter.all:
         return items;
     }
   }
 
-  void _exportCsv() {
-    // TODO: Connect CSV export service
+  List<List<String>> _exportRows(S lang) {
+    final items =
+        context.read<MoreActionsBloc>().state.transactionsResponse?.items ?? [];
+    return [
+      [lang.date, lang.type, lang.amount, lang.additionalNotes, lang.user],
+      ...items.map(
+        (item) => [
+          item.date?.toIso8601String() ?? '',
+          (item.signal ?? 0) == -1 ? lang.addCustody : lang.withdrawCustody,
+          (item.amount ?? 0).toStringAsFixed(2),
+          item.notes ?? '',
+          item.userAr ?? item.userEn ?? '',
+        ],
+      ),
+    ];
   }
 
-  void _print() {
-    // TODO: Connect Print service
+  String _csvCell(String value) => '"${value.replaceAll('"', '""')}"';
+
+  Future<void> _exportCsv() async {
+    final lang = S.of(context);
+    final csv = _exportRows(
+      lang,
+    ).map((row) => row.map(_csvCell).join(',')).join('\r\n');
+    await Clipboard.setData(ClipboardData(text: csv));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(lang.savedSuccessfully)));
+  }
+
+  Future<void> _print() async {
+    final renderObject = _printKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderRepaintBoundary) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(S.of(context).noDataFound)));
+      return;
+    }
+    final image = await renderObject.toImage(pixelRatio: 2);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (byteData == null) return;
+    final pdf = pw.Document();
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4.landscape,
+        build: (_) => pw.Center(
+          child: pw.Image(
+            pw.MemoryImage(byteData.buffer.asUint8List()),
+            fit: pw.BoxFit.contain,
+          ),
+        ),
+      ),
+    );
+    await Printing.layoutPdf(onLayout: (_) => pdf.save());
   }
 
   @override
@@ -68,24 +126,10 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (state.status == MoreActionsStatus.failure) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  state.message ?? 'حدث خطأ أثناء جلب البيانات',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.error,
-                  ),
-                ),
-                SizedBox(height: spacing.md),
-                ElevatedButton(
-                  onPressed: _fetchTransactions,
-                  child: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
+        if (state.fetchError == MoreActionsFetchError.cashTransactions) {
+          return RetryStateView(
+            message: state.message,
+            onRetry: _fetchTransactions,
           );
         }
 
@@ -96,17 +140,17 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
         final totalAdditions =
             res?.totalAdds ??
             allItems
-                .where((e) => (e.signal ?? 0) >= 0)
-                .fold(0.0, (sum, e) => sum ?? 0 + (e.amount ?? 0.0));
+                .where((e) => (e.signal ?? 0) == -1)
+                .fold<double>(0.0, (sum, e) => sum + (e.amount ?? 0.0));
 
         final totalWithdrawals =
             res?.totalRemoves ??
             allItems
-                .where((e) => (e.signal ?? 0) < 0)
-                .fold(0.0, (sum, e) => sum ?? 0 + (e.amount ?? 0.0));
+                .where((e) => (e.signal ?? 0) != -1)
+                .fold(0.0, (sum, e) => sum! + (e.amount ?? 0.0));
 
         final currentBalance =
-            res?.fund ?? (totalAdditions ?? 0 - (totalWithdrawals ?? 0.0));
+            res?.fund ?? ((totalAdditions) - (totalWithdrawals ?? 0.0));
 
         return SingleChildScrollView(
           child: Padding(
@@ -116,7 +160,7 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
               children: [
                 _BalanceSummaryCard(
                   balance: currentBalance,
-                  totalAdditions: totalAdditions ?? 0.0,
+                  totalAdditions: totalAdditions,
                   totalWithdrawals: totalWithdrawals ?? 0.0,
                 ),
                 SizedBox(height: spacing.xxs),
@@ -205,25 +249,24 @@ class _CustodyLogMobileViewState extends State<CustodyLogMobileView> {
                 if (filteredList.isEmpty)
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: spacing.xl),
-                    child: Center(
-                      child: Text(
-                        'لا توجد معاملات مسجلة',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSecondary,
-                        ),
-                      ),
+                    child: RetryStateView(
+                      isEmpty: true,
+                      onRetry: _fetchTransactions,
                     ),
                   )
                 else
-                  Column(
-                    children: filteredList
-                        .map(
-                          (item) => Padding(
-                            padding: EdgeInsets.only(bottom: spacing.sm),
-                            child: _TransactionEntryCard(item: item),
-                          ),
-                        )
-                        .toList(),
+                  RepaintBoundary(
+                    key: _printKey,
+                    child: Column(
+                      children: filteredList
+                          .map(
+                            (item) => Padding(
+                              padding: EdgeInsets.only(bottom: spacing.sm),
+                              child: _TransactionEntryCard(item: item),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
               ],
             ),

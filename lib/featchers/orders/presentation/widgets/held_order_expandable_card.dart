@@ -1,4 +1,5 @@
 import 'package:apex_restaurant/core/shared/widgets/setup_dialog.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 
 import '../../../../core/helpers/extensions.dart';
 import '../../../../core/themes/app_colors.dart';
@@ -94,7 +95,9 @@ class _HeldOrderExpandableCardState extends State<HeldOrderExpandableCard> {
                           children: [
                             Text(
                               invoiceDate != null
-                                  ? ' ${invoiceDate.hour}:${invoiceDate.minute.toString().padLeft(2, '0')}  ص'
+                                  ? MaterialLocalizations.of(context).formatTimeOfDay(
+                                      TimeOfDay.fromDateTime(invoiceDate),
+                                    )
                                   : '',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSecondary,
@@ -205,6 +208,31 @@ class _HeldOrderExpandableCardState extends State<HeldOrderExpandableCard> {
                       );
                     }),
                     SizedBox(height: spacing.md),
+                    BlocBuilder<OrdersBloc, OrdersState>(
+                      buildWhen: (previous, current) =>
+                          previous.restoreErrorInvoiceId != current.restoreErrorInvoiceId ||
+                          previous.restoreErrorMessage != current.restoreErrorMessage ||
+                          previous.restoringInvoiceId != current.restoringInvoiceId,
+                      builder: (context, state) {
+                        if (invoiceId == null ||
+                            state.restoreErrorInvoiceId != invoiceId) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: spacing.sm),
+                          child: RetryStateView(
+                            message: state.restoreErrorMessage,
+                            onRetry: () => context.read<OrdersBloc>().add(
+                              RestoreOrderEvent(
+                                invoiceId: invoiceId,
+                                canEdite: false,
+                                isPending: true,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     Row(
                       children: [
                         Expanded(

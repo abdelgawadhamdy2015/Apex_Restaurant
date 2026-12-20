@@ -11,8 +11,7 @@ class TabletPosTopHeader extends StatelessWidget
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onSettingsPressed;
-  final VoidCallback? onNotificationsPressed;
-  final bool hasNotificationDot;
+  final VoidCallback? onLanguagePressed;
 
   const TabletPosTopHeader({
     super.key,
@@ -21,8 +20,7 @@ class TabletPosTopHeader extends StatelessWidget
     this.searchController,
     this.onSearchChanged,
     this.onSettingsPressed,
-    this.onNotificationsPressed,
-    this.hasNotificationDot = true,
+    this.onLanguagePressed,
   });
 
   @override
@@ -100,6 +98,12 @@ class TabletPosTopHeader extends StatelessWidget
 
           // Action Buttons: Settings & Notifications
           IconButton(
+            onPressed: onLanguagePressed,
+            tooltip: lang.language,
+            icon: Icon(Icons.language, color: colorScheme.onPrimary, size: context.iconSizes.md),
+            splashRadius: spacing.radiusLg,
+          ),
+          IconButton(
             onPressed: onSettingsPressed,
             icon: Icon(
               Icons.settings_outlined,
@@ -107,34 +111,6 @@ class TabletPosTopHeader extends StatelessWidget
               size: context.iconSizes.md,
             ),
             splashRadius: spacing.radiusLg,
-          ),
-          SizedBox(width: spacing.xs),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                onPressed: onNotificationsPressed,
-                icon: Icon(
-                  Icons.notifications_none_outlined,
-                  color: colorScheme.onPrimary,
-                  size: context.iconSizes.md,
-                ),
-                splashRadius: spacing.radiusLg,
-              ),
-              if (hasNotificationDot)
-                Positioned(
-                  top: spacing.xs,
-                  right: spacing.xs,
-                  child: Container(
-                    width: spacing.xs,
-                    height: spacing.xs,
-                    decoration: BoxDecoration(
-                      color: colorScheme.error,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
           ),
           SizedBox(width: spacing.md),
 

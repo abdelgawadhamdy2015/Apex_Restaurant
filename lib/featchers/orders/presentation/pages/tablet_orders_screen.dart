@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/helpers/extensions.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../generated/l10n.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../cart/presentation/bloc/cart_event.dart';
@@ -26,10 +27,6 @@ class OrdersTabletScreen extends StatefulWidget {
 }
 
 class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
-  final TextEditingController _invoiceController = TextEditingController();
-  final TextEditingController _customerController = TextEditingController();
-  final TextEditingController _fromDateController = TextEditingController();
-  final TextEditingController _toDateController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -54,14 +51,12 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
     if (position.pixels < position.maxScrollExtent - 200) return;
 
     final state = context.read<OrdersBloc>().state;
-    if (state.activeTab == OrderTab.previous) {
-      if (!state.isLoadingMorePrevious && state.previousOrdersHasMore) {
-        context.read<OrdersBloc>().add(LoadMorePreviousInvoicesEvent());
-      }
-    } else {
-      if (!state.isLoadingMorePinding && state.pindingInvoicesHasMore) {
-        context.read<OrdersBloc>().add(LoadMorePindingInvoicesEvent());
-      }
+    // Previous orders use numbered pagination in PreviousOrdersTabletView.
+    // Infinite scrolling is reserved for pending/held orders.
+    if (state.activeTab == OrderTab.previous) return;
+
+    if (!state.isLoadingMorePinding && state.pindingInvoicesHasMore) {
+      context.read<OrdersBloc>().add(LoadMorePindingInvoicesEvent());
     }
   }
 
@@ -69,10 +64,6 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    _invoiceController.dispose();
-    _customerController.dispose();
-    _fromDateController.dispose();
-    _toDateController.dispose();
     super.dispose();
   }
 
@@ -129,43 +120,81 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                               return PreviousOrdersTabletView();
                             },
                           ),
-                          if (state.isLoadingMorePrevious)
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                vertical: spacing.md,
-                              ),
-                              child: const Center(
-                                child: CircularProgressIndicator(),
+                          if (state.hasPaginationError &&
+                              state.previousOrders.isNotEmpty)
+                            RetryStateView(
+                              message: state.errorMessage,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                const LoadMorePreviousInvoicesEvent(),
                               ),
                             ),
                         ] else ...[
-                          // 2-Column Responsive Grid View for Pending/Held Orders
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final crossAxisCount = constraints.maxWidth > 900
-                                  ? 3
-                                  : 2;
-                              return GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: crossAxisCount,
-                                      crossAxisSpacing: spacing.md,
-                                      mainAxisSpacing: spacing.md,
-                                      mainAxisExtent: 310,
-                                    ),
-                                itemCount: state.pindingInvoices.length,
-                                itemBuilder: (context, index) {
-                                  final order = state.pindingInvoices[index];
-                                  return HeldOrderExpandableCard(
-                                    order: order,
-                                    l10n: lang,
-                                  );
-                                },
-                              );
-                            },
+                          _HeldOrdersSummaryCard(
+                            count: state.pindingInvoices.length,
+                            total: state.pindingInvoices.fold(
+                              0.0,
+                              (sum, order) => sum + (order.invoiceTotal ?? 0.0),
+                            ),
                           ),
+                          SizedBox(height: spacing.md),
+                          // Responsive Grid View for Pending/Held Orders
+                          if (state.status == OrdersStatus.loading &&
+                              state.pindingInvoices.isEmpty)
+                            const Center(child: CircularProgressIndicator())
+                          else if (state.hasFetchError)
+                            RetryStateView(
+                              message: state.errorMessage,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                FetchPindingInvoicesEvent(
+                                  request: state.pindingInvoicesFilter,
+                                ),
+                              ),
+                            )
+                          else if (state.pindingInvoices.isEmpty &&
+                              state.status != OrdersStatus.loading)
+                            RetryStateView(
+                              isEmpty: true,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                FetchPindingInvoicesEvent(
+                                  request: state.pindingInvoicesFilter,
+                                ),
+                              ),
+                            )
+                          else
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final crossAxisCount = constraints.maxWidth > 900
+                                    ? 3
+                                    : 2;
+                                return GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: crossAxisCount,
+                                        crossAxisSpacing: spacing.md,
+                                        mainAxisSpacing: spacing.md,
+                                        mainAxisExtent: 310,
+                                      ),
+                                  itemCount: state.pindingInvoices.length,
+                                  itemBuilder: (context, index) {
+                                    final order = state.pindingInvoices[index];
+                                    return HeldOrderExpandableCard(
+                                      order: order,
+                                      l10n: lang,
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          if (state.hasPaginationError &&
+                              state.pindingInvoices.isNotEmpty)
+                            RetryStateView(
+                              message: state.errorMessage,
+                              onRetry: () => context.read<OrdersBloc>().add(
+                                const LoadMorePindingInvoicesEvent(),
+                              ),
+                            ),
                           if (state.isLoadingMorePinding)
                             Padding(
                               padding: EdgeInsets.symmetric(
@@ -185,6 +214,54 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _HeldOrdersSummaryCard extends StatelessWidget {
+  const _HeldOrdersSummaryCard({
+    required this.count,
+    required this.total,
+  });
+
+  final int count;
+  final double total;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = S.of(context);
+    final theme = Theme.of(context);
+    final spacing = context.spacing;
+    final colorScheme = theme.colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(spacing.md),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(spacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.receipt_long_outlined, color: colorScheme.primary),
+          SizedBox(width: spacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(lang.totalHeldOrders, style: theme.textTheme.bodyMedium),
+                Text(lang.ordersCount(count), style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          Text(
+            lang.priceWithCurrency(total.toStringAsFixed(2)),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

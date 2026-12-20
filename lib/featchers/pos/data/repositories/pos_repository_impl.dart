@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/service/api_error_handler.dart';
@@ -125,6 +126,20 @@ class PosRepositoryImpl implements PosRepository {
   Future<ApiResult<BaseResponse<SettingsModel?>>> getSettings() async {
     try {
       final response = await _remoteDataSource.getSettings();
+      return ApiResult.success(response);
+    } catch (e, s) {
+      debugPrint("$e\n$s");
+
+      return ApiResult.failure(ErrorHandler.handle(e));
+    }
+  }
+
+  @override
+  Future<ApiResult<BaseResponse<UserSettingModel?>>> getUserSettings({
+    required int userId,
+  }) async {
+    try {
+      final response = await _remoteDataSource.getUserSettings(userId: userId);
       return ApiResult.success(response);
     } catch (e, s) {
       debugPrint("$e\n$s");

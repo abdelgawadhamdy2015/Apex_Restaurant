@@ -10,6 +10,7 @@ import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/size_helper.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/shared/widgets/custom_app_bar.dart';
+import '../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../core/themes/app_colors.dart';
 import '../../../../generated/l10n.dart';
 import '../bloc/more_actions_bloc.dart';
@@ -28,14 +29,32 @@ class CashierCustodyScreen extends StatefulWidget {
 
 class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
   int _selectedTypeIndex = 0; // 0: Add Custody, 1: Withdraw Custody
+  bool _isSubmittingTransaction = false;
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<MoreActionsBloc>().add(
+        FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+      );
+    });
+  }
 
   @override
   void dispose() {
     _amountController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  void _fetchTransactions() {
+    context.read<MoreActionsBloc>().add(
+      FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+    );
   }
 
   void _onConfirm() {
@@ -54,6 +73,7 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
     final amount = double.parse(amountText);
     final isAdd = _selectedTypeIndex == 0;
 
+    _isSubmittingTransaction = true;
     context.read<MoreActionsBloc>().add(
       AddCashTransactionForSessionEvent(
         cashTransaction: AddCashTransactionRequest(
@@ -109,7 +129,10 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _RecentTransactionsCard(onViewFullLog: _openFullLog),
+          _RecentTransactionsCard(
+            onViewFullLog: _openFullLog,
+            onRetry: _fetchTransactions,
+          ),
           SizedBox(height: spacing.lg),
           _CustodyTypeToggle(
             selectedIndex: _selectedTypeIndex,
@@ -120,18 +143,23 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
           SizedBox(height: spacing.lg),
           BlocConsumer<MoreActionsBloc, MoreActionsState>(
             listener: (context, state) {
-              if (state.status == MoreActionsStatus.failure) {
+              if (_isSubmittingTransaction && state.status == MoreActionsStatus.failure) {
+                _isSubmittingTransaction = false;
                 HelperMethods.showSnackBar(
                   context: context,
-                  message: state.message ?? 'Unknown error',
+                  message: state.message ?? lang.somethingWentWrong,
                   isError: true,
                 );
               }
 
-              if (state.status == MoreActionsStatus.success) {
+              if (_isSubmittingTransaction && state.status == MoreActionsStatus.success) {
+                _isSubmittingTransaction = false;
                 _amountController.clear();
                 _notesController.clear();
 
+                context.read<MoreActionsBloc>().add(
+                  FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+                );
                 HelperMethods.showSnackBar(
                   context: context,
                   message: lang.transactionAddedSuccessfully,
@@ -197,8 +225,33 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
 
   Widget _buildCashierCustodyFormTablet(BuildContext context) {
     final spacing = context.spacing;
+    final lang = S.of(context);
 
-    return Row(
+    return BlocConsumer<MoreActionsBloc, MoreActionsState>(
+      listenWhen: (previous, current) => previous.status != current.status,
+      listener: (context, state) {
+        if (_isSubmittingTransaction && state.status == MoreActionsStatus.success) {
+          _isSubmittingTransaction = false;
+          _amountController.clear();
+          _notesController.clear();
+          context.read<MoreActionsBloc>().add(
+            FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+          );
+          HelperMethods.showSnackBar(
+            context: context,
+            message: lang.transactionAddedSuccessfully,
+            isError: false,
+          );
+        } else if (_isSubmittingTransaction && state.status == MoreActionsStatus.failure) {
+          _isSubmittingTransaction = false;
+          HelperMethods.showSnackBar(
+            context: context,
+            message: state.message ?? lang.somethingWentWrong,
+            isError: true,
+          );
+        }
+      },
+      builder: (context, state) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
@@ -213,22 +266,29 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
               SizedBox(height: spacing.lg),
               _buildFormFields(context),
               SizedBox(height: spacing.lg),
-              _ActionButtons(
-                onConfirm: _onConfirm,
-                onCancel: () => setState(() {
-                  _amountController.clear();
-                  _notesController.clear();
-                }),
-              ),
+              if (state.status == MoreActionsStatus.loading)
+                const Center(child: CircularProgressIndicator())
+              else
+                _ActionButtons(
+                  onConfirm: _onConfirm,
+                  onCancel: () => setState(() {
+                    _amountController.clear();
+                    _notesController.clear();
+                  }),
+                ),
             ],
           ),
         ),
         SizedBox(width: spacing.lg),
         Expanded(
           flex: 2,
-          child: _RecentTransactionsCard(onViewFullLog: _openFullLog),
+          child: _RecentTransactionsCard(
+            onViewFullLog: _openFullLog,
+            onRetry: _fetchTransactions,
+          ),
         ),
       ],
+    ),
     );
   }
 
@@ -251,358 +311,7 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
   }
 }
 
-// ===========================================================================
-// Tablet Custody Log Table Component (Matches screenshot layout & themes)
-// ===========================================================================
 
-class _CustodyLogTableTablet extends StatelessWidget {
-  const _CustodyLogTableTablet();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final extraTheme = theme.extension<AppExtraTheme>();
-    final spacing = context.spacing;
-
-    return Column(
-      children: [
-        // Top Bar: Export CSV, Print, and Filter Chips
-        Row(
-          children: [
-            ElevatedButton.icon(
-              onPressed: () {},
-              icon: Icon(Icons.download, size: context.iconSizes.sm),
-              label: const Text('تصدير CSV'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: extraTheme?.greenBackground ?? AppColors.green,
-                foregroundColor: AppColors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(spacing.radiusSm),
-                ),
-              ),
-            ),
-            SizedBox(width: spacing.sm),
-            OutlinedButton.icon(
-              onPressed: () {},
-              icon: Icon(Icons.print, size: context.iconSizes.sm),
-              label: const Text('طباعة'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colorScheme.primary,
-                side: BorderSide(color: colorScheme.primary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(spacing.radiusSm),
-                ),
-              ),
-            ),
-            const Spacer(),
-            // Segmented Filter Chips (الكل, إضافات, سحوبات)
-            Container(
-              padding: EdgeInsets.all(spacing.xxs),
-              decoration: BoxDecoration(
-                color: colorScheme.onSurface.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(spacing.radiusPill),
-              ),
-              child: Row(
-                children: [
-                  _FilterChip(title: 'الكل', isSelected: true, onTap: () {}),
-                  _FilterChip(title: 'إضافات', isSelected: false, onTap: () {}),
-                  _FilterChip(title: 'سحوبات', isSelected: false, onTap: () {}),
-                ],
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: spacing.md),
-
-        // Transactions Table Container
-        Container(
-          decoration: BoxDecoration(
-            color: colorScheme.onSurface,
-            borderRadius: BorderRadius.circular(spacing.radiusMd),
-            border: Border.all(color: colorScheme.outlineVariant),
-          ),
-          child: Column(
-            children: [
-              // Table Header
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: spacing.md,
-                  vertical: spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: colorScheme.outlineVariant),
-                  ),
-                ),
-                child: Row(
-                  children: const [
-                    Expanded(flex: 2, child: _TableHeaderCell('التاريخ')),
-                    Expanded(
-                      flex: 1,
-                      child: _TableHeaderCell('النوع', align: TextAlign.center),
-                    ),
-                    Expanded(
-                      flex: 1,
-                      child: _TableHeaderCell(
-                        'المبلغ',
-                        align: TextAlign.center,
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: _TableHeaderCell('السبب', align: TextAlign.center),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: _TableHeaderCell(
-                        'ملاحظات',
-                        align: TextAlign.center,
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: _TableHeaderCell(
-                        'المرفق',
-                        align: TextAlign.center,
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: _TableHeaderCell(
-                        'المستخدم',
-                        align: TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TableHeaderCell extends StatelessWidget {
-  final String title;
-  final TextAlign align;
-
-  const _TableHeaderCell(this.title, {this.align = TextAlign.start});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      textAlign: align,
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: Theme.of(context).colorScheme.onSecondary,
-      ),
-    );
-  }
-}
-
-class _TableDataRow extends StatelessWidget {
-  final String date;
-  final String typeLabel;
-  final bool isAdd;
-  final String amount;
-  final String reason;
-  final String notes;
-  final String attachment;
-  final String user;
-
-  const _TableDataRow({
-    required this.date,
-    required this.typeLabel,
-    required this.isAdd,
-    required this.amount,
-    required this.reason,
-    required this.notes,
-    required this.attachment,
-    required this.user,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final extraTheme = theme.extension<AppExtraTheme>();
-    final spacing = context.spacing;
-
-    final badgeColor = isAdd
-        ? (extraTheme?.greenBackground ?? AppColors.green)
-        : colorScheme.error;
-    final badgeBg = isAdd
-        ? AppColors.successLightTranslucent
-        : colorScheme.error.withValues(alpha: 0.12);
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: spacing.md,
-        vertical: spacing.sm,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(date, style: theme.textTheme.bodySmall),
-          ),
-          Expanded(
-            flex: 1,
-            child: Center(
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: spacing.xs,
-                  vertical: spacing.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(spacing.radiusSm),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isAdd ? Icons.north_west : Icons.south_east,
-                      size: context.iconSizes.xs,
-                      color: badgeColor,
-                    ),
-                    SizedBox(width: spacing.xxs),
-                    Text(
-                      typeLabel,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: badgeColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 1,
-            child: Text(
-              amount,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: badgeColor,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              reason,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              notes,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Center(
-              child: attachment == '--'
-                  ? Text('--', style: theme.textTheme.bodySmall)
-                  : InkWell(
-                      onTap: () {},
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.attach_file,
-                            size: context.iconSizes.xs,
-                            color: colorScheme.primary,
-                          ),
-                          SizedBox(width: spacing.xxs),
-                          Flexible(
-                            child: Text(
-                              attachment,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.primary,
-                                textBaseline: TextBaseline.alphabetic,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Text(
-              user,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  final String title;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.title,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final spacing = context.spacing;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: spacing.md,
-          vertical: spacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? colorScheme.onSurface : Colors.transparent,
-          borderRadius: BorderRadius.circular(spacing.radiusPill),
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? colorScheme.surface : colorScheme.onSecondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ===========================================================================
-// Shared building blocks — used by both the mobile and wide layouts.
-// ===========================================================================
 
 class _SectionTitle extends StatelessWidget {
   final String title;
@@ -845,8 +554,12 @@ class _ActionButtons extends StatelessWidget {
 
 class _RecentTransactionsCard extends StatelessWidget {
   final VoidCallback onViewFullLog;
+  final VoidCallback onRetry;
 
-  const _RecentTransactionsCard({required this.onViewFullLog});
+  const _RecentTransactionsCard({
+    required this.onViewFullLog,
+    required this.onRetry,
+  });
 
   String _getTimeAgo(DateTime? date, S lang) {
     if (date == null) {
@@ -902,6 +615,14 @@ class _RecentTransactionsCard extends StatelessWidget {
 
     final lastAddTime = _getLastTransactionTime(state, -1);
     final lastRemoveTime = _getLastTransactionTime(state, 1);
+
+    if (state.transactionsResponse == null &&
+        state.fetchError == MoreActionsFetchError.cashTransactions) {
+      return RetryStateView(
+        message: state.message,
+        onRetry: onRetry,
+      );
+    }
 
     return Container(
       padding: EdgeInsets.all(spacing.md),

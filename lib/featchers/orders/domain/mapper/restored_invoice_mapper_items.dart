@@ -216,27 +216,35 @@ _RestoredItemDiscount _mapRestoredNormalItemDiscount(
 
   return (value: 0.0, isPercentage: false, isAutoDiscount: false);
 }
+
 // -----------------------------------------------------------------------------
 // Return discount - keep existing behavior unchanged
 // -----------------------------------------------------------------------------
-
 _RestoredItemDiscount _mapRestoredReturnItemDiscount(RestoredInvoiceItem item) {
-  final itemDiscount = item.itemDiscount;
-  final discountValue = itemDiscount?.discountValue ?? 0.0;
-  final isPercentage = itemDiscount?.discountNatural == 1;
-  final invoiceDiscountShare = item.splitedDiscountValue ?? 0.0;
-
-  // A percentage discount cannot safely be combined with a fixed amount.
-  if (isPercentage) {
-    return (value: discountValue, isPercentage: true, isAutoDiscount: false);
-  }
-
+  final d = item.itemDiscount;
   return (
-    value: discountValue + invoiceDiscountShare,
-    isPercentage: false,
+    value: d?.discountValue ?? 0.0,
+    isPercentage: d?.discountNatural == 1,
     isAutoDiscount: false,
   );
 }
+// _RestoredItemDiscount _mapRestoredReturnItemDiscount(RestoredInvoiceItem item) {
+//   final itemDiscount = item.itemDiscount;
+//   final discountValue = itemDiscount?.discountValue ?? 0.0;
+//   final isPercentage = itemDiscount?.discountNatural == 1;
+//   final invoiceDiscountShare = item.splitedDiscountValue ?? 0.0;
+
+//   // A percentage discount cannot safely be combined with a fixed amount.
+//   if (isPercentage) {
+//     return (value: discountValue, isPercentage: true, isAutoDiscount: false);
+//   }
+
+//   return (
+//     value: discountValue + invoiceDiscountShare,
+//     isPercentage: false,
+//     isAutoDiscount: false,
+//   );
+// }
 
 // -----------------------------------------------------------------------------
 // Detect restored item changes

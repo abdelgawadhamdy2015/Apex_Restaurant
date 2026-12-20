@@ -1,11 +1,9 @@
 import 'package:apex_restaurant/core/helpers/extensions.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
+import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/themes/app_colors.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Width (shortest side) from which the device is treated as a tablet.
-const double _kTabletBreakpoint = 600;
 
 class ChangeLanguageDialog extends StatefulWidget {
   final Locale currentLocale;
@@ -68,7 +66,7 @@ class _ChangeLanguageDialogState extends State<ChangeLanguageDialog> {
     final iconSizes = context.iconSizes;
 
     final size = MediaQuery.sizeOf(context);
-    final isTablet = size.shortestSide >= _kTabletBreakpoint;
+    final isTablet = SizeHelper.isTablet;
 
     final maxWidth = isTablet ? 480.0 : 400.0;
     // Keep the dialog inside the screen, also in landscape / with keyboard.

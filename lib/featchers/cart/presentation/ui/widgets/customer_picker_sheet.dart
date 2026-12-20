@@ -3,11 +3,14 @@
 //
 
 import 'package:apex_restaurant/core/helpers/extensions.dart';
+import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/router/routes.dart';
+import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/pos_client_model.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/ass_customer_tablet.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +26,7 @@ class CustomerPickerSheet extends StatefulWidget {
 
 class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   final _searchController = TextEditingController();
-  late List<PosClientModel> _filtered = widget.persons;
+
 
   @override
   void initState() {
@@ -45,16 +48,7 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   }
 
   void _onSearchChanged(String query) {
-    final normalized = query.trim().toLowerCase();
-    setState(() {
-      _filtered = normalized.isEmpty
-          ? widget.persons
-          : widget.persons.where((p) {
-              final name = (p.arabicName ?? "").toLowerCase();
-              final phone = (p.phone ?? '').toLowerCase();
-              return name.contains(normalized) || phone.contains(normalized);
-            }).toList();
-    });
+    setState(() {});
   }
 
   @override
@@ -64,6 +58,19 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
     final icons = context.iconSizes;
     final lang = S.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final cartState = context.watch<CartBloc>().state;
+    final sourcePersons = cartState.persons.isNotEmpty
+        ? cartState.persons
+        : widget.persons;
+    final normalizedQuery = _searchController.text.trim().toLowerCase();
+    final filteredPersons = normalizedQuery.isEmpty
+        ? sourcePersons
+        : sourcePersons.where((person) {
+            final name = (person.arabicName ?? '').toLowerCase();
+            final phone = (person.phone ?? '').toLowerCase();
+            return name.contains(normalizedQuery) ||
+                phone.contains(normalizedQuery);
+          }).toList();
 
     return DraggableScrollableSheet(
       initialChildSize: 0.75,
@@ -143,8 +150,12 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                           ),
                         ),
                         onPressed: () {
-                          Navigator.pop(context);
-                          context.pushNamed(Routes.addCustomerScreen);
+                          if (SizeHelper.isTablet) {
+                            AddCustomerDialog.show(context);
+                          } else {
+                            Navigator.pop(context);
+                            context.pushNamed(Routes.addCustomerScreen);
+                          }
                         },
                         icon: Icon(Icons.person_add_alt_1, size: icons.sm),
                         label: Text(
@@ -161,29 +172,37 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                 ),
               ),
               Expanded(
-                child: _filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: spacing.lg),
-                          child: Text(
-                            lang.noResultsFound,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onPrimary,
-                            ),
+                child: cartState.isLoadingPersons && sourcePersons.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : cartState.personsErrorMessage != null &&
+                          sourcePersons.isEmpty
+                    ? RetryStateView(
+                        message: cartState.personsErrorMessage,
+                        onRetry: () => context.read<CartBloc>().add(
+                          LoadPersonsData(
+                            request: GetClientsRequest(isSupplier: false),
+                          ),
+                        ),
+                      )
+                    : filteredPersons.isEmpty
+                    ? RetryStateView(
+                        isEmpty: true,
+                        onRetry: () => context.read<CartBloc>().add(
+                          LoadPersonsData(
+                            request: GetClientsRequest(isSupplier: false),
                           ),
                         ),
                       )
                     : ListView.separated(
                         controller: scrollController,
                         padding: EdgeInsets.symmetric(horizontal: spacing.md),
-                        itemCount: _filtered.length,
+                        itemCount: filteredPersons.length,
                         separatorBuilder: (_, _) => Divider(
                           height: 1,
                           color: theme.colorScheme.outlineVariant,
                         ),
                         itemBuilder: (context, index) {
-                          final person = _filtered[index];
+                          final person = filteredPersons[index];
                           return _CustomerPickerRow(
                             person: person,
                             onTap: () => Navigator.pop(context, person),

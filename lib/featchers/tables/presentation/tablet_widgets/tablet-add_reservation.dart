@@ -2,8 +2,14 @@ import '../../../../core/helpers/extensions.dart';
 import '../../../../core/helpers/helper_methods.dart';
 import '../../../../core/shared/widgets/date_text_field.dart';
 import '../../../cart/data/models/pos_client_model.dart';
+import '../../../cart/data/models/get_client_request.dart';
+import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../cart/presentation/bloc/cart_event.dart';
 import '../../data/models/reservation_requests.dart';
 import '../../domain/entities/table_entity.dart';
+import '../../domain/entities/reservation_entity.dart';
+import '../../data/models/get_reservations_request.dart';
+import '../../data/models/get_table_request.dart';
 import '../bloc/tables_bloc.dart';
 import '../bloc/tables_event.dart';
 import '../bloc/tables_state.dart';
@@ -16,7 +22,10 @@ class TabletAddReservationDialog extends StatefulWidget {
     super.key,
     required this.tables,
     required this.personList,
+    this.reservation,
   });
+
+  final ReservationEntity? reservation;
 
   final List<TableEntity> tables;
   final List<PosClientModel> personList;
@@ -24,9 +33,27 @@ class TabletAddReservationDialog extends StatefulWidget {
   static Future<void> show(
     BuildContext context,
     List<TableEntity> tables,
-    List<PosClientModel> personList,
-  ) {
-    return showDialog(
+    List<PosClientModel> personList, {
+    ReservationEntity? reservation,
+  }) async {
+    final selectedFloor = context.read<TablesBloc>().state.selectedFloor;
+    context.read<TablesBloc>().add(
+      const FetchTablesEvent(
+        GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false),
+      ),
+    );
+    if (context.read<CartBloc>().state.persons.isEmpty) {
+      context.read<CartBloc>().add(
+        LoadPersonsData(
+          request: GetClientsRequest(
+            pageNumber: 1,
+            pageSize: 1000,
+            isSupplier: false,
+          ),
+        ),
+      );
+    }
+    await showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (dialogContext) => BlocProvider.value(
@@ -41,11 +68,24 @@ class TabletAddReservationDialog extends StatefulWidget {
             child: TabletAddReservationDialog(
               tables: tables,
               personList: personList,
+              reservation: reservation,
             ),
           ),
         ),
       ),
     );
+    if (context.mounted && selectedFloor != null) {
+      context.read<TablesBloc>().add(
+        FetchTablesEvent(
+          GetTablesRequest(
+            pageNumber: 1,
+            pageSize: 100,
+            floorID: selectedFloor.id,
+            forPOS: false,
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -70,11 +110,31 @@ class _TabletAddReservationDialogState
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.tables.isNotEmpty) {
-        setState(() => _selectedTable = widget.tables.first);
-      }
-    });
+    final reservation = widget.reservation;
+    if (reservation == null) {
+      if (widget.tables.isNotEmpty) _selectedTable = widget.tables.first;
+      return;
+    }
+
+    final tableIndex = widget.tables.indexWhere(
+      (t) => t.id == reservation.tableId,
+    );
+    if (tableIndex >= 0) _selectedTable = widget.tables[tableIndex];
+    final personIndex = widget.personList.indexWhere(
+      (p) => p.id.toString() == reservation.customerId,
+    );
+    if (personIndex >= 0) {
+      _selectedPerson = widget.personList[personIndex];
+      _customerNameController.text = _selectedPerson?.arabicName ?? '';
+    }
+    _seatsController.text = reservation.seatsCount.toString();
+    _periodController.text = reservation.durationMinutes.toString();
+    _notesController.text = reservation.notes ?? '';
+    _selectedDate = reservation.dateTime;
+    _selectedTime = TimeOfDay.fromDateTime(reservation.dateTime);
+    _dateController.text =
+        '${reservation.dateTime.year}-${reservation.dateTime.month.toString().padLeft(2, '0')}-${reservation.dateTime.day.toString().padLeft(2, '0')}';
+    _timeController.text = _selectedTime!.format(context);
   }
 
   @override
@@ -119,6 +179,40 @@ class _TabletAddReservationDialogState
   }
 
   void _submit(S lang) {
+    if (_selectedPerson == null) {
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.pleaseSelectValidCustomer,
+        isError: true,
+      );
+      return;
+    }
+    if (_selectedTable == null) {
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.selectTableHint,
+        isError: true,
+      );
+      return;
+    }
+    final seatsCount = int.tryParse(_seatsController.text);
+    if (seatsCount == null || seatsCount <= 0) {
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.guestsCountError,
+        isError: true,
+      );
+      return;
+    }
+    final period = int.tryParse(_periodController.text);
+    if (period == null || period <= 0) {
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.reservationPeriodError,
+        isError: true,
+      );
+      return;
+    }
     if (_selectedDate == null || _selectedTime == null) {
       HelperMethods.showSnackBar(
         context: context,
@@ -136,15 +230,30 @@ class _TabletAddReservationDialogState
       _selectedTime!.minute,
     );
 
-    final newReservation = ReserveFoodTableRequest(
-      foodTablesId: _selectedTable?.id,
-      customerId: _selectedPerson?.id,
+    if (reservationDateTime.isBefore(DateTime.now())) {
+      HelperMethods.showSnackBar(
+        context: context,
+        message: lang.reservationDateTimeMustBeFuture,
+        isError: true,
+      );
+      return;
+    }
+
+    final request = ReserveFoodTableRequest(
+      foodTablesId: _selectedTable!.id,
+      customerId: _selectedPerson!.id,
       reservationDate: reservationDateTime.toIso8601String(),
-      seatsCount: int.tryParse(_seatsController.text) ?? 1,
-      reservationPeriod: int.tryParse(_periodController.text) ?? 60,
+      seatsCount: seatsCount,
+      reservationPeriod: period,
+      notes: _notesController.text.trim(),
+      reservationId: widget.reservation?.id,
     );
 
-    context.read<TablesBloc>().add(AddReservationEvent(newReservation));
+    if (widget.reservation == null) {
+      context.read<TablesBloc>().add(AddReservationEvent(request));
+    } else {
+      context.read<TablesBloc>().add(EditReservationEvent(request));
+    }
   }
 
   InputDecoration _decoration(ThemeData theme, String hint) {
@@ -204,7 +313,9 @@ class _TabletAddReservationDialogState
             constraints: const BoxConstraints(),
           ),
           Text(
-            lang.addNewReservation,
+            widget.reservation == null
+                ? lang.addNewReservation
+                : lang.editReservation,
             style: Theme.of(
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -216,14 +327,15 @@ class _TabletAddReservationDialogState
   }
 
   Widget _buildCustomerField(ThemeData theme, dynamic spacing, S lang) {
+    final persons = context.watch<CartBloc>().state.persons;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Autocomplete<PosClientModel>(
           displayStringForOption: (person) => person.arabicName ?? "",
           optionsBuilder: (textEditingValue) {
             final query = textEditingValue.text.toLowerCase();
-            if (query.isEmpty) return widget.personList;
-            return widget.personList.where(
+            if (query.isEmpty) return persons;
+            return persons.where(
               (person) =>
                   (person.arabicName ?? "").toLowerCase().contains(query),
             );
@@ -233,12 +345,16 @@ class _TabletAddReservationDialogState
             _customerNameController.text = selection.arabicName ?? "";
           },
           fieldViewBuilder: (context, textController, focusNode, _) {
-            textController.addListener(() {
-              _customerNameController.text = textController.text;
-            });
             return TextField(
               controller: textController,
               focusNode: focusNode,
+              onChanged: (value) {
+                _customerNameController.text = value;
+                if (_selectedPerson != null &&
+                    _selectedPerson!.arabicName != value) {
+                  _selectedPerson = null;
+                }
+              },
               decoration: _decoration(theme, lang.enterCustomerNameHint),
             );
           },
@@ -282,22 +398,37 @@ class _TabletAddReservationDialogState
   }
 
   Widget _buildTableDropdown(ThemeData theme, S lang) {
+    final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
+        ? context.watch<TablesBloc>().state.tables
+        : widget.tables;
+    TableEntity? selectedValue;
+    final targetTableId = _selectedTable?.id ?? widget.reservation?.tableId;
+    if (targetTableId != null) {
+      final index = tables.indexWhere((table) => table.id == targetTableId);
+      if (index >= 0) selectedValue = tables[index];
+      if (index >= 0 && !identical(_selectedTable, tables[index])) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _selectedTable = tables[index]);
+        });
+      }
+    }
+
     return DropdownButtonFormField<TableEntity>(
-      initialValue: _selectedTable,
+      initialValue: selectedValue,
       decoration: _decoration(theme, lang.selectTableHint),
       icon: const Icon(Icons.keyboard_arrow_down),
-      items: widget.tables
+      items: tables
           .map(
-            (t) => DropdownMenuItem(
-              value: t,
+            (table) => DropdownMenuItem(
+              value: table,
               child: Text(
-                t.arabicName ?? "",
+                table.arabicName ?? '',
                 style: theme.textTheme.bodyMedium,
               ),
             ),
           )
           .toList(),
-      onChanged: (val) => setState(() => _selectedTable = val),
+      onChanged: (value) => setState(() => _selectedTable = value),
     );
   }
 
@@ -380,12 +511,19 @@ class _TabletAddReservationDialogState
           previous.status != current.status ||
           previous.errorMessage != current.errorMessage,
       listener: (context, state) {
-        if (state.status == TablesStatus.success) {
+        if (state.status == TablesStatus.reservationSuccess) {
           Navigator.pop(context);
           HelperMethods.showSnackBar(
             context: context,
-            message: lang.reservationSuccess,
+            message: widget.reservation == null
+                ? lang.reservationSuccess
+                : lang.reservationUpdateSuccess,
             isError: false,
+          );
+          context.read<TablesBloc>().add(
+            const FetchReservationsEvent(
+              GetReservationRequest(pageNumber: 1, pageSize: 20),
+            ),
           );
         } else if (state.status == TablesStatus.failure) {
           HelperMethods.showSnackBar(
@@ -414,6 +552,22 @@ class _TabletAddReservationDialogState
                 SizedBox(height: spacing.sm),
                 Row(
                   children: [
+                    Expanded(
+                      child: _labeledField(
+                        theme: theme,
+                        spacing: spacing,
+                        label: lang.reservationPeriod,
+                        field: TextField(
+                          controller: _periodController,
+                          keyboardType: TextInputType.number,
+                          decoration: _decoration(
+                            theme,
+                            lang.selectReservationPeriod,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: spacing.md),
                     Expanded(
                       child: _labeledField(
                         theme: theme,

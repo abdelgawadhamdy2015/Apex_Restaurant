@@ -171,17 +171,66 @@ Map<String, dynamic> _$SetDiscountOnTotalRequestToJson(
 EditListOfItemsRequest _$EditListOfItemsRequestFromJson(
   Map<String, dynamic> json,
 ) => EditListOfItemsRequest(
-  cardId: json['CartID'] as String,
+  cardId: json['cardId'] as String,
   items: (json['items'] as List<dynamic>)
-      .map((e) => CalculationItemModel.fromJson(e as Map<String, dynamic>))
+      .map(
+        (e) => EditItemOfListCalculationRequest.fromJson(
+          e as Map<String, dynamic>,
+        ),
+      )
       .toList(),
 );
 
 Map<String, dynamic> _$EditListOfItemsRequestToJson(
   EditListOfItemsRequest instance,
+) => <String, dynamic>{'cardId': instance.cardId, 'items': instance.items};
+
+EditItemOfListCalculationRequest _$EditItemOfListCalculationRequestFromJson(
+  Map<String, dynamic> json,
+) => EditItemOfListCalculationRequest(
+  itemId: (json['ItemId'] as num).toInt(),
+  transactionId: json['TransactionID'] as String,
+  qty: (json['qty'] as num).toDouble(),
+  unitPrice: (json['unitPrice'] as num).toDouble(),
+  vatRatio: (json['VATRatio'] as num).toDouble(),
+  isTobacco: json['isTobacco'] as bool,
+  additives: json['Additives'] as List<dynamic>? ?? const [],
+  discountOnItem: DiscountOnItemRequest.fromJson(
+    json['DiscountOnItem'] as Map<String, dynamic>,
+  ),
+);
+
+Map<String, dynamic> _$EditItemOfListCalculationRequestToJson(
+  EditItemOfListCalculationRequest instance,
 ) => <String, dynamic>{
-  'CartID': instance.cardId,
-  'items': instance.items.map((e) => e.toJson()).toList(),
+  'ItemId': instance.itemId,
+  'TransactionID': instance.transactionId,
+  'qty': instance.qty,
+  'unitPrice': instance.unitPrice,
+  'VATRatio': instance.vatRatio,
+  'isTobacco': instance.isTobacco,
+  'Additives': instance.additives,
+  'DiscountOnItem': instance.discountOnItem.toJson(),
+};
+
+DiscountOnItemRequest _$DiscountOnItemRequestFromJson(
+  Map<String, dynamic> json,
+) => DiscountOnItemRequest(
+  discountNatural: (json['discountNatural'] as num).toInt(),
+  discountValue: (json['DiscountValue'] as num).toDouble(),
+  isAutoDiscount: json['isAutoDiscount'] as bool,
+  minimumCharge: (json['MinimumCharge'] as num).toDouble(),
+  maximumDiscount: (json['MaximumDiscount'] as num).toDouble(),
+);
+
+Map<String, dynamic> _$DiscountOnItemRequestToJson(
+  DiscountOnItemRequest instance,
+) => <String, dynamic>{
+  'discountNatural': instance.discountNatural,
+  'DiscountValue': instance.discountValue,
+  'isAutoDiscount': instance.isAutoDiscount,
+  'MinimumCharge': instance.minimumCharge,
+  'MaximumDiscount': instance.maximumDiscount,
 };
 
 CalculationItemModel _$CalculationItemModelFromJson(

@@ -20,6 +20,8 @@ enum MoreActionsStatus {
   successPrint,
 }
 
+enum MoreActionsFetchError { invoices, accreditingData, invoiceById, cashTransactions }
+
 /// Shared page size for both paginated lists on this screen.
 const int kOrdersPageSize = 10;
 
@@ -37,6 +39,8 @@ class MoreActionsState extends Equatable {
   final RestaurantInvoiceAccreditingData? acreditData;
   final ReturnResponseData? returnResponseData;
   final PrintResponseData? printResponseData;
+  final MoreActionsFetchError? fetchError;
+  final int? failedInvoiceId;
   const MoreActionsState({
     this.status,
     this.invoices = const [],
@@ -51,6 +55,8 @@ class MoreActionsState extends Equatable {
     this.acreditData,
     this.returnResponseData,
     this.printResponseData,
+    this.fetchError,
+    this.failedInvoiceId,
   });
 
   MoreActionsState copyWith({
@@ -69,6 +75,10 @@ class MoreActionsState extends Equatable {
     ReturnResponseData? returnResponseData,
     PrintResponseData? printResponseData,
     bool clearErrorMessage = false,
+    MoreActionsFetchError? fetchError,
+    bool clearFetchError = false,
+    int? failedInvoiceId,
+    bool clearFailedInvoiceId = false,
   }) {
     return MoreActionsState(
       status: status ?? this.status,
@@ -88,6 +98,8 @@ class MoreActionsState extends Equatable {
           : invoiceReturnResponse ?? this.invoiceReturnResponse,
       returnResponseData: returnResponseData ?? this.returnResponseData,
       printResponseData: printResponseData ?? this.printResponseData,
+      fetchError: clearFetchError ? null : fetchError ?? this.fetchError,
+      failedInvoiceId: clearFailedInvoiceId ? null : failedInvoiceId ?? this.failedInvoiceId,
     );
   }
 
@@ -101,5 +113,9 @@ class MoreActionsState extends Equatable {
     returnedInvoice,
     invoiceReturnResponse,
     activeTab,
+    transactionsResponse,
+    acreditData,
+    fetchError,
+    failedInvoiceId,
   ];
 }

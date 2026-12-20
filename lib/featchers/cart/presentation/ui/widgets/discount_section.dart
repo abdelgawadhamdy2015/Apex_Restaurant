@@ -3,6 +3,7 @@ import 'package:apex_restaurant/featchers/cart/data/models/check_voucher_request
 
 import '../../../../../core/helpers/extensions.dart';
 import '../../../../../core/shared/widgets/app_radio_group.dart';
+import '../../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../data/models/dynamic_discount.dart';
 import '../../../data/models/invoice_request.dart';
 import '../../../data/models/pos_client_model.dart';
@@ -127,6 +128,13 @@ class _DiscountSectionState extends State<DiscountSection> {
       ),
       child: Column(
         children: [
+          if (state.dynamicDiscountsErrorMessage != null)
+            RetryStateView(
+              message: state.dynamicDiscountsErrorMessage,
+              onRetry: () => context.read<CartBloc>().add(
+                LoadDynamicDiscountsEvent(),
+              ),
+            ),
           Wrap(
             children: [
               AppRadioGroup<DiscountTypeEnum>(

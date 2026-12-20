@@ -1,3 +1,6 @@
+import 'package:apex_restaurant/core/helpers/size_helper.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/ass_customer_tablet.dart';
+
 import '../../../../../core/helpers/extensions.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/shared/widgets/app_radio_group.dart';
@@ -110,11 +113,15 @@ class _AddNewAddressButton extends StatelessWidget {
                   .read<CartBloc>()
                   .state
                   .selectedPerson;
-              Navigator.pop(context);
-              context.pushNamed(
-                Routes.addCustomerScreen,
-                extra: selectedPerson,
-              );
+              if (SizeHelper.isTablet) {
+                AddCustomerDialog.show(context, selectedPerson: selectedPerson);
+              } else {
+                Navigator.pop(context);
+                context.pushNamed(
+                  Routes.addCustomerScreen,
+                  extra: selectedPerson,
+                );
+              }
             }
           : null,
       borderRadius: BorderRadius.circular(spacing.radiusMd),

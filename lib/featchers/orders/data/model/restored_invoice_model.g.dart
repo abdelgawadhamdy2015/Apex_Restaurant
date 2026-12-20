@@ -21,6 +21,9 @@ RestoredInvoiceModel _$RestoredInvoiceModelFromJson(
   posFullItemsData: (json['posFullItemsData'] as List<dynamic>?)
       ?.map((e) => RestaurantItem.fromJson(e as Map<String, dynamic>))
       .toList(),
+  generalSettings: json['generalSettings'] == null
+      ? null
+      : SettingsModel.fromJson(json['generalSettings'] as Map<String, dynamic>),
   invoiceDiscounts: (json['invoiceDiscount'] as List<dynamic>?)
       ?.map((e) => DynamicDiscountModel.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -33,6 +36,7 @@ Map<String, dynamic> _$RestoredInvoiceModelToJson(
   'items': instance.items,
   'payments': instance.payments,
   'posFullItemsData': instance.posFullItemsData,
+  'generalSettings': instance.generalSettings,
   'invoiceDiscount': instance.invoiceDiscounts,
 };
 
@@ -595,6 +599,7 @@ RestoredFoodTable _$RestoredFoodTableFromJson(Map<String, dynamic> json) =>
       invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
       vatRatio: (json['vatRatio'] as num?)?.toDouble(),
       itemTypeId: (json['itemTypeId'] as num?)?.toInt(),
+      serviceRatio: (json['serviceRatio'] as num?)?.toDouble(),
     );
 
 Map<String, dynamic> _$RestoredFoodTableToJson(RestoredFoodTable instance) =>
@@ -610,6 +615,7 @@ Map<String, dynamic> _$RestoredFoodTableToJson(RestoredFoodTable instance) =>
       'invoiceDetailsId': instance.invoiceDetailsId,
       'vatRatio': instance.vatRatio,
       'itemTypeId': instance.itemTypeId,
+      'serviceRatio': instance.serviceRatio,
     };
 
 RestoredInvoiceItem _$RestoredInvoiceItemFromJson(Map<String, dynamic> json) =>
