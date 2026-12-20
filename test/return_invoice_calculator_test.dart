@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const calculator = ReturnInvoiceCalculator();
-  const context = ReturnInvoiceContext(
-      invoiceDiscountIsVoucher: false,
-  );
+  const context = ReturnInvoiceContext(invoiceDiscountIsVoucher: false);
 
-  test('does not redistribute a removed item original invoice discount share', () {
+  test(
+    'does not redistribute a removed item original invoice discount share',
+    () {
     final result = calculator.calculate(
       lines: const [
         ReturnLineInput(
@@ -22,13 +22,16 @@ void main() {
       priceIncludesVat: false,
     );
 
-    // Item A's original share (10) is not reassigned to item B.
-    expect(result.invoiceDiscount, 20);
-    expect(result.totalDiscount, 20);
-    expect(result.net, 80);
-  });
+      // Item A's original share (10) is not reassigned to item B.
+      expect(result.invoiceDiscount, 20);
+      expect(result.totalDiscount, 20);
+      expect(result.net, 80);
+    },
+  );
 
-  test('returns only the proportional original share for a partial quantity', () {
+  test(
+    'returns only the proportional original share for a partial quantity',
+    () {
     final result = calculator.calculate(
       lines: const [
         ReturnLineInput(
@@ -43,12 +46,15 @@ void main() {
       priceIncludesVat: false,
     );
 
-    expect(result.invoiceDiscount, 20);
-    expect(result.totalDiscount, 20);
-    expect(result.net, 180);
-  });
+      expect(result.invoiceDiscount, 20);
+      expect(result.totalDiscount, 20);
+      expect(result.net, 180);
+    },
+  );
 
-  test('keeps item discount separate from original invoice discount share', () {
+  test(
+    'keeps item discount separate from original invoice discount share',
+    () {
     final result = calculator.calculate(
       lines: const [
         ReturnLineInput(
@@ -64,9 +70,10 @@ void main() {
       priceIncludesVat: false,
     );
 
-    expect(result.totalItemDiscount, 10);
-    expect(result.invoiceDiscount, 5);
-    expect(result.totalDiscount, 15);
-    expect(result.net, 85);
-  });
+      expect(result.totalItemDiscount, 10);
+      expect(result.invoiceDiscount, 5);
+      expect(result.totalDiscount, 15);
+      expect(result.net, 85);
+    },
+  );
 }
