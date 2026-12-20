@@ -518,7 +518,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _addonReturnLimits.clear();
 
     final isReturn = data.isReturnInvoice == true;
-
     final hasInvoiceDiscount =
         data.restaurantPosDiscountRequest != null &&
         data.restaurantPosDiscountRequest!.value > 0;
@@ -656,7 +655,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         returnInvoiceDiscountShares: data.returnInvoiceDiscountShares,
 
         // Pending recalculation starts with a clean result.
-        settingsModel: data.generalSettings,
+        settingsModel: isReturn ? null : data.generalSettings,
 
         activeDiscounts: activeDiscounts,
         clearCalculationResult: shouldRecalculatePending,
@@ -669,7 +668,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         errorMessage: null,
         successMessage: null,
         clearMessage: true,
-        isReturnInvoice: data.isReturnInvoice,
+        isReturnInvoice: isReturn,
         priceIncludeVat: data.priceIncludeVat,
       ),
     );
@@ -737,115 +736,123 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     var waitersList = state.waiters;
     var agentsList = state.deliveryAgents;
     var companiesList = state.companiesList;
-    String? errorMessage;
 
-    try {
-      final results = await Future.wait<dynamic>([
-        if (needsWaiters) getWaitersUseCase(),
-        if (needsDeliveryAgents) getDeliveryAgentsUseCase(),
-        if (needsCompanies) getAllDeliveryCompanyUseCase(),
-      ]);
+    final errors = <String>[];
 
-      var resultIndex = 0;
+    Future<void> loadWaiters() async {
+      try {
+        final result = await getWaitersUseCase();
 
-      if (needsWaiters) {
-        final result = results[resultIndex++];
         result.when(
           success: (data) {
             if (data.result == 1) {
               waitersList = data.data ?? [];
             } else {
-              errorMessage ??= data.errorMessageAr ?? 'فشل في تحميل الموظفين';
+              errors.add(data.errorMessageAr ?? 'فشل في تحميل الموظفين');
             }
           },
           failure: (error) {
-            errorMessage ??=
-                error.apiErrorModel.errorMessageAr ?? 'خطأ في تحميل الموظفين';
+            errors.add(
+              error.apiErrorModel.errorMessageAr ?? 'خطأ في تحميل الموظفين',
+            );
           },
         );
+      } catch (e) {
+        errors.add('خطأ في تحميل الموظفين: $e');
       }
+    }
 
-      if (needsDeliveryAgents) {
-        final result = results[resultIndex++];
+    Future<void> loadDeliveryAgents() async {
+      try {
+        final result = await getDeliveryAgentsUseCase();
+
         result.when(
           success: (data) {
             if (data.result == 1) {
               agentsList = data.data ?? [];
             } else {
-              errorMessage ??=
-                  data.errorMessageAr ?? 'فشل في تحميل مندوبي التوصيل';
+              errors.add(data.errorMessageAr ?? 'فشل في تحميل مندوبي التوصيل');
             }
           },
           failure: (error) {
-            errorMessage ??=
-                error.apiErrorModel.errorMessageAr ??
-                'خطأ في تحميل مندوبي التوصيل';
+            errors.add(
+              error.apiErrorModel.errorMessageAr ??
+                  'خطأ في تحميل مندوبي التوصيل',
+            );
           },
         );
+      } catch (e) {
+        errors.add('خطأ في تحميل مندوبي التوصيل: $e');
       }
+    }
 
-      if (needsCompanies) {
-        final result = results[resultIndex++];
+    Future<void> loadCompanies() async {
+      try {
+        final result = await getAllDeliveryCompanyUseCase();
+
         result.when(
           success: (data) {
             if (data.result == 1) {
               companiesList = data.data ?? [];
             } else {
-              errorMessage ??=
-                  data.errorMessageAr ?? 'فشل في تحميل شركات التوصيل';
+              errors.add(data.errorMessageAr ?? 'فشل في تحميل شركات التوصيل');
             }
           },
           failure: (error) {
-            errorMessage ??=
-                error.apiErrorModel.errorMessageAr ??
-                'خطأ في تحميل شركات التوصيل';
+            errors.add(
+              error.apiErrorModel.errorMessageAr ??
+                  'خطأ في تحميل شركات التوصيل',
+            );
           },
         );
+      } catch (e) {
+        errors.add('خطأ في تحميل شركات التوصيل: $e');
       }
-
-      final selectedWaiter = waitersList
-          .where((item) => item.id == state.selectedWaiter?.id)
-          .firstOrNull;
-      final selectedAgent = agentsList
-          .where((item) => item.id == state.selectedDeliveryMan?.id)
-          .firstOrNull;
-      final selectedCompany = companiesList
-          .where((item) => item.id == state.selectedDeliveryCompany?.id)
-          .firstOrNull;
-
-      emit(
-        state.copyWith(
-          isLoading: false,
-          waiters: waitersList,
-          selectedWaiter:
-              selectedWaiter ??
-              (state.selectedWaiter == null && waitersList.isNotEmpty
-                  ? waitersList.first
-                  : state.selectedWaiter),
-          deliveryAgents: agentsList,
-          selectedDeliveryMan:
-              selectedAgent ??
-              (state.selectedDeliveryMan == null && agentsList.isNotEmpty
-                  ? agentsList.first
-                  : state.selectedDeliveryMan),
-          companiesList: companiesList,
-          selectedDeliveryCompany:
-              selectedCompany ??
-              (state.selectedDeliveryCompany == null && companiesList.isNotEmpty
-                  ? companiesList.first
-                  : state.selectedDeliveryCompany),
-          cartDataErrorMessage: errorMessage,
-          clearCartDataError: errorMessage == null,
-        ),
-      );
-    } catch (error) {
-      emit(
-        state.copyWith(
-          isLoading: false,
-          cartDataErrorMessage: error.toString(),
-        ),
-      );
     }
+
+    await Future.wait([
+      if (needsWaiters) loadWaiters(),
+      if (needsDeliveryAgents) loadDeliveryAgents(),
+      if (needsCompanies) loadCompanies(),
+    ]);
+
+    final selectedWaiter = waitersList
+        .where((item) => item.id == state.selectedWaiter?.id)
+        .firstOrNull;
+
+    final selectedAgent = agentsList
+        .where((item) => item.id == state.selectedDeliveryMan?.id)
+        .firstOrNull;
+
+    final selectedCompany = companiesList
+        .where((item) => item.id == state.selectedDeliveryCompany?.id)
+        .firstOrNull;
+
+    emit(
+      state.copyWith(
+        isLoading: false,
+        waiters: waitersList,
+        selectedWaiter:
+            selectedWaiter ??
+            (state.selectedWaiter == null && waitersList.isNotEmpty
+                ? waitersList.first
+                : state.selectedWaiter),
+        deliveryAgents: agentsList,
+        selectedDeliveryMan:
+            selectedAgent ??
+            (state.selectedDeliveryMan == null && agentsList.isNotEmpty
+                ? agentsList.first
+                : state.selectedDeliveryMan),
+        companiesList: companiesList,
+        selectedDeliveryCompany:
+            selectedCompany ??
+            (state.selectedDeliveryCompany == null && companiesList.isNotEmpty
+                ? companiesList.first
+                : state.selectedDeliveryCompany),
+        cartDataErrorMessage: errors.isEmpty ? null : errors.join('\n'),
+        clearCartDataError: errors.isEmpty,
+      ),
+    );
   }
 
   Future<void> _onLoadPersonData(

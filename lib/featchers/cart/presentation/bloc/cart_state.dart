@@ -212,6 +212,7 @@ class CartState extends Equatable {
     bool clearPersonsError = false,
     String? cartDataErrorMessage,
     bool clearCartDataError = false,
+    bool clearSettings = false,
     bool? isSubmitting,
     String? errorMessage,
     String? successMessage,
@@ -250,7 +251,7 @@ class CartState extends Equatable {
     bool? priceIncludeVat,
   }) {
     return CartState(
-      settingsModel: settingsModel ?? this.settingsModel,
+      settingsModel: clearSettings ? null : settingsModel ?? this.settingsModel,
       userSettingModel: userSettingModel ?? this.userSettingModel,
       selectedOrderType: clearCart
           ? CartOrderType.TAKEAWAY
