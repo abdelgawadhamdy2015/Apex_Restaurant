@@ -33,8 +33,6 @@ class ReturnLineInput {
 
 /// بيانات الفاتورة الأصلية (بتتحسب مرة واحدة وقت الاسترجاع).
 class ReturnInvoiceContext {
-  /// إجمالي خصم الفاتورة الأصلية (كوبون/ديناميكي/يدوي) كمبلغ ثابت للكميات الأصلية.
-  final double invoiceDiscountAmount;
   final bool invoiceDiscountIsVoucher;
 
   /// تكلفة التوصيل الأصلية (بترجع فقط لو رجّعنا كل شيء).
@@ -48,7 +46,6 @@ class ReturnInvoiceContext {
   final int decimals;
 
   const ReturnInvoiceContext({
-    this.invoiceDiscountAmount = 0.0,
     this.invoiceDiscountIsVoucher = false,
     this.deliveryCost = 0.0,
     this.dineInRatio = 0.0,
