@@ -114,28 +114,125 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
       calculationResult: calculationResult,
       generalSettings: generalSettings,
       returnInvoiceDiscountShares: isReturn == true
-          ? _mapReturnInvoiceDiscountShares(rawItems)
+          ? _allocateReturnInvoiceDiscountShares(
+              rawItems,
+              totalInvoiceDiscount: _originalInvoiceDiscountAmount(inv),
+              decimals: generalSettings?.other?.decimals ?? 2,
+            )
           : const <String, double>{},
     );
   }
 }
 
 
-/// Keeps the invoice-discount share assigned by the original invoice API.
-/// These values belong to the sold quantity and must never be reallocated
-/// after a line is removed from the return cart.
-Map<String, double> _mapReturnInvoiceDiscountShares(
-  List<RestoredInvoiceItem> rawItems,
-) {
-  final shares = <String, double>{};
+/// Gets the actual invoice-level discount amount, excluding item discounts.
+/// The split values returned by the API are intentionally not used because
+/// their sum may differ from the invoice's effective discount.
+double _originalInvoiceDiscountAmount(RestoredInvoiceInfo? invoice) {
+  if (invoice == null) return 0.0;
 
-  for (final item in rawItems) {
-    final transactionId = item.transactionId;
-    final share = item.splitedDiscountValue ?? 0.0;
+  final totalDiscount = invoice.totalDiscount;
+  final totalItemDiscount = invoice.totalItemDiscount;
 
-    if (transactionId == null || transactionId == 0 || share <= 0) continue;
-    shares[transactionId.toString()] = share;
+  if (totalDiscount != null && totalItemDiscount != null) {
+    return (totalDiscount - totalItemDiscount)
+        .clamp(0.0, double.infinity)
+        .toDouble();
   }
 
-  return shares;
+  return (invoice.invoiceDiscount?.appliedDiscountValue ?? 0.0)
+      .clamp(0.0, double.infinity)
+      .toDouble();
+}
+
+/// Allocates the original invoice discount over the original invoice lines
+/// according to each line's gross value. The result is fixed for the lifetime
+/// of this return session; removed lines do not donate their share.
+Map<String, double> _allocateReturnInvoiceDiscountShares(
+  List<RestoredInvoiceItem> rawItems, {
+  required double totalInvoiceDiscount,
+  required int decimals,
+}) {
+  if (totalInvoiceDiscount <= 0 || rawItems.isEmpty) {
+    return const <String, double>{};
+  }
+
+  final weights = <String, double>{};
+
+  void addLine({
+    required int? transactionId,
+    required double? price,
+    required double? quantity,
+  }) {
+    if (transactionId == null || transactionId == 0) return;
+
+    final gross = (price ?? 0.0) * (quantity ?? 1.0);
+    if (gross <= 0) return;
+
+    final key = transactionId.toString();
+    weights[key] = (weights[key] ?? 0.0) + gross;
+  }
+
+  final nestedAddonIds = <int>{};
+
+  for (final item in rawItems) {
+    final parentId = item.parentTransactionId;
+    if (parentId == null || parentId == 0) {
+      addLine(
+        transactionId: item.transactionId,
+        price: item.price ?? item.size?.price ?? item.item?.price,
+        quantity: item.quantity,
+      );
+
+      for (final addon in item.additives ?? const <RestoredInvoiceAdditive>[]) {
+        final txId = addon.transactionId;
+        if (txId != null) nestedAddonIds.add(txId);
+
+        addLine(
+          transactionId: txId,
+          price: addon.price ?? addon.additive?.price,
+          quantity: addon.quantity,
+        );
+      }
+    } else if (!nestedAddonIds.contains(item.transactionId)) {
+      // Flat additive rows are included when the API returns them separately.
+      addLine(
+        transactionId: item.transactionId,
+        price: item.price ?? item.item?.price,
+        quantity: item.quantity,
+      );
+    }
+  }
+
+  final totalWeight = weights.values.fold<double>(0.0, (sum, v) => sum + v);
+  if (totalWeight <= 0) return const <String, double>{};
+
+  final factor = _decimalFactor(decimals);
+  final discount = totalInvoiceDiscount.clamp(0.0, totalWeight).toDouble();
+  final entries = weights.entries.toList(growable: false);
+  final result = <String, double>{};
+  var allocated = 0.0;
+
+  for (var i = 0; i < entries.length; i++) {
+    final entry = entries[i];
+    final isLast = i == entries.length - 1;
+    final share = isLast
+        ? (discount - allocated)
+        : ((discount * entry.value / totalWeight) * factor).roundToDouble() /
+              factor;
+
+    final safeShare = share.clamp(0.0, entry.value).toDouble();
+    result[entry.key] = safeShare;
+    allocated += safeShare;
+  }
+
+  return result;
+}
+
+double _decimalFactor(int decimals) {
+  var factor = 1.0;
+  for (var i = 0; i < decimals.clamp(0, 6); i++) {
+    factor *= 10;
+  }
+  return factor;
 }
