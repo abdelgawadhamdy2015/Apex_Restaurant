@@ -173,7 +173,12 @@ Map<String, double> _allocateReturnInvoiceDiscountShares(
     weights[key] = (weights[key] ?? 0.0) + gross;
   }
 
-  final nestedAddonIds = <int>{};
+  final nestedAddonIds = <int>{
+    for (final item in rawItems)
+      if (item.parentTransactionId == null || item.parentTransactionId == 0)
+        for (final addon in item.additives ?? const <RestoredInvoiceAdditive>[])
+          if (addon.transactionId != null) addon.transactionId!,
+  };
 
   for (final item in rawItems) {
     final parentId = item.parentTransactionId;
@@ -186,7 +191,6 @@ Map<String, double> _allocateReturnInvoiceDiscountShares(
 
       for (final addon in item.additives ?? const <RestoredInvoiceAdditive>[]) {
         final txId = addon.transactionId;
-        if (txId != null) nestedAddonIds.add(txId);
 
         addLine(
           transactionId: txId,
