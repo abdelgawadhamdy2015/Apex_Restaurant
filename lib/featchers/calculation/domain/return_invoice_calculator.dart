@@ -1,5 +1,4 @@
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
-import 'package:apex_restaurant/featchers/cart/presentation/bloc/return_discount_allocator.dart';
 
 /// سطر واحد في المرتجع (صنف أساسي أو إضافة).
 class ReturnLineInput {
@@ -17,6 +16,9 @@ class ReturnLineInput {
   final bool ownDiscountIsPercentage;
   final bool isTobacco;
 
+  /// Original invoice-discount share for the full sold quantity.
+  final double invoiceDiscountShare;
+
   const ReturnLineInput({
     required this.transactionId,
     required this.unitPrice,
@@ -25,6 +27,7 @@ class ReturnLineInput {
     this.ownDiscountValue = 0.0,
     this.ownDiscountIsPercentage = false,
     this.isTobacco = false,
+    this.invoiceDiscountShare = 0.0,
   });
 }
 
@@ -75,21 +78,8 @@ class ReturnInvoiceCalculator {
       return (v * f).roundToDouble() / f;
     }
 
-    // 1) توزيع الخصم على الفاتورة الأصلية كاملة (بالكميات المباعة)
-    final allocation = const ReturnDiscountAllocator().allocate(
-      lines: [
-        for (final l in lines)
-          ReturnDiscountLine(
-            key: l.transactionId,
-            unitPrice: l.unitPrice,
-            soldQuantity: l.soldQuantity,
-            ownDiscountValue: l.ownDiscountValue,
-            ownDiscountIsPercentage: l.ownDiscountIsPercentage,
-          ),
-      ],
-      invoiceDiscountValue: context.invoiceDiscountAmount,
-      invoiceDiscountIsPercentage: false,
-    );
+    // 1) Use the original per-line invoice-discount share. Never
+    // redistribute a removed line's share among the remaining return lines.
 
     // 2) حساب كل سطر مرتجع
     final itemResults = <CalculationItemResult>[];
@@ -102,15 +92,18 @@ class ReturnInvoiceCalculator {
     for (final l in lines) {
       if (l.returnedQuantity <= 0) continue;
 
-      final a = allocation[l.transactionId] ?? ReturnLineDiscount.none;
       final ratio = l.soldQuantity <= 0
           ? 1.0
           : (l.returnedQuantity / l.soldQuantity).clamp(0.0, 1.0).toDouble();
-
       final gross = r(l.unitPrice * l.returnedQuantity);
-      final own = r(a.ownDiscount * ratio).clamp(0.0, gross).toDouble();
+      final ownRaw = l.ownDiscountValue <= 0
+          ? 0.0
+          : (l.ownDiscountIsPercentage
+                ? gross * l.ownDiscountValue / 100
+                : l.ownDiscountValue * ratio);
+      final own = r(ownRaw).clamp(0.0, gross).toDouble();
       final share = r(
-        a.invoiceShare * ratio,
+        l.invoiceDiscountShare * ratio,
       ).clamp(0.0, gross - own).toDouble();
 
       final net = gross - own - share;
