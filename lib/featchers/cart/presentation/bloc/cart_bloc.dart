@@ -2257,12 +2257,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   // helpers
   ReturnInvoiceContext _buildReturnContext(RestoredCartData data) {
     final o = data.calculationResult;
-    final itemsDiscount = o?.totalItemDiscount ?? 0.0;
-    final invoiceDiscount = ((o?.totalDiscount ?? 0.0) - itemsDiscount).clamp(
-      0.0,
-      double.infinity,
-    );
-
     final s = state.settingsModel;
     var vatRatio = (s?.vat?.vatActive ?? false)
         ? (s?.vat?.vatDefaultValue ?? 0).toDouble()
@@ -2280,7 +2274,6 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         : 0.0;
 
     return ReturnInvoiceContext(
-      invoiceDiscountAmount: invoiceDiscount.toDouble(),
       invoiceDiscountIsVoucher: (data.voucherCode ?? '').isNotEmpty,
       deliveryCost: data.deliveryCost ?? o?.deliveryCost ?? 0.0,
       dineInRatio: dineInRatio,
