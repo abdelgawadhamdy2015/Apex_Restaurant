@@ -537,16 +537,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           discount.posTypeId == data.orderType.apiValue,
     );
 
-    // final shouldRecalculatePending =
-    //     (event.isPending && !isReturn) ||
-    //     hasChangedItems ||
-    //     hasDiscountForCurrentPosType;
     final shouldRecalculatePending =
         !isReturn &&
         ((event.isPending && !isReturn) ||
             hasChangedItems ||
             hasDiscountForCurrentPosType);
-    // Keep Return invoice limits and behavior unchanged.
     if (isReturn) {
       for (final item in data.items) {
         final id = item.invoiceDetailsId;
@@ -2274,8 +2269,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         : 0.0;
 
     final invoiceDiscount = data.invoiceDiscount;
-    final invoiceDiscountIsPercentage =
-        invoiceDiscount?.discountNatural == 1;
+    final invoiceDiscountIsPercentage = invoiceDiscount?.discountNatural == 1;
 
     return ReturnInvoiceContext(
       invoiceDiscountIsVoucher: (data.voucherCode ?? '').isNotEmpty,

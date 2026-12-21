@@ -205,15 +205,19 @@ class _PreviousOrderCardState extends State<PreviousOrderCard> {
             SizedBox(height: spacing.md),
             BlocBuilder<OrdersBloc, OrdersState>(
               buildWhen: (previous, current) =>
-                  previous.restoreErrorInvoiceId != current.restoreErrorInvoiceId ||
+                  previous.restoreErrorInvoiceId !=
+                      current.restoreErrorInvoiceId ||
                   previous.restoreErrorMessage != current.restoreErrorMessage ||
                   previous.restoringInvoiceId != current.restoringInvoiceId ||
-                  previous.invoiceReportErrorId != current.invoiceReportErrorId ||
-                  previous.invoiceReportErrorMessage != current.invoiceReportErrorMessage,
+                  previous.invoiceReportErrorId !=
+                      current.invoiceReportErrorId ||
+                  previous.invoiceReportErrorMessage !=
+                      current.invoiceReportErrorMessage,
               builder: (context, state) {
                 if (state.restoreErrorInvoiceId == order.invoiceId ||
                     state.invoiceReportErrorId == order.invoiceId) {
-                  final isReportError = state.invoiceReportErrorId == order.invoiceId;
+                  final isReportError =
+                      state.invoiceReportErrorId == order.invoiceId;
                   return Padding(
                     padding: EdgeInsets.only(bottom: spacing.sm),
                     child: RetryStateView(
@@ -223,15 +227,21 @@ class _PreviousOrderCardState extends State<PreviousOrderCard> {
                       onRetry: () {
                         if (isReportError) {
                           setState(() => _waitingForReport = true);
-                          context.read<OrdersBloc>().add(GetInvoiceReportEvent(
-                            request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),
-                          ));
+                          context.read<OrdersBloc>().add(
+                            GetInvoiceReportEvent(
+                              request: InvoiceReportRequest(
+                                invoiceId: order.invoiceId ?? 0,
+                              ),
+                            ),
+                          );
                         } else {
-                          context.read<OrdersBloc>().add(RestoreOrderEvent(
-                            invoiceId: order.invoiceId ?? 0,
-                            canEdite: false,
-                            isPending: false,
-                          ));
+                          context.read<OrdersBloc>().add(
+                            RestoreOrderEvent(
+                              invoiceId: order.invoiceId ?? 0,
+                              canEdite: false,
+                              isPending: false,
+                            ),
+                          );
                         }
                       },
                     ),
@@ -249,6 +259,7 @@ class _PreviousOrderCardState extends State<PreviousOrderCard> {
                         RestoreOrderEvent(
                           invoiceId: order.invoiceId ?? 0,
                           canEdite: false,
+                          isPending: false,
                         ),
                       );
                     },

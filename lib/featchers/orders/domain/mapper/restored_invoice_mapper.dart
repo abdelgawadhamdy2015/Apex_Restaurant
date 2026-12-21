@@ -125,7 +125,6 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
   }
 }
 
-
 /// Gets the actual invoice-level discount amount, excluding item discounts.
 /// The split values returned by the API are intentionally not used because
 /// their sum may differ from the invoice's effective discount.

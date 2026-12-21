@@ -93,9 +93,7 @@ class ReturnInvoiceCalculator {
         context.invoiceDiscountIsPercentage &&
         context.maxDiscountValue > 0 &&
         context.originalInvoiceItemsTotal > 0 &&
-        context.originalInvoiceItemsTotal *
-                context.invoiceDiscountValue /
-                100 >
+        context.originalInvoiceItemsTotal * context.invoiceDiscountValue / 100 >
             context.maxDiscountValue;
 
     // 1) حساب كل سطر مرتجع
@@ -122,13 +120,11 @@ class ReturnInvoiceCalculator {
       // Uncapped percentage discounts are recalculated against the
       // currently returnable gross amount. Fixed discounts and percentages
       // capped on the original invoice keep their original line allocation.
-      final invoiceDiscountRaw = context.invoiceDiscountIsPercentage &&
-              !isOriginalPercentageCapped
+      final invoiceDiscountRaw =
+          context.invoiceDiscountIsPercentage && !isOriginalPercentageCapped
           ? gross * context.invoiceDiscountValue / 100
           : l.invoiceDiscountShare * ratio;
-      final share = r(
-        invoiceDiscountRaw,
-      ).clamp(0.0, gross - own).toDouble();
+      final share = r(invoiceDiscountRaw).clamp(0.0, gross - own).toDouble();
 
       final net = gross - own - share;
 
@@ -162,9 +158,12 @@ class ReturnInvoiceCalculator {
     }
 
     // 3) الإجماليات
-    final totalDiscount = totalItemDiscount + totalInvoiceDiscount;
-    var netAfterDiscount = totalOfItems - totalDiscount;
-    if (netAfterDiscount < 0) netAfterDiscount = 0;
+    final totalDiscount = totalInvoiceDiscount;
+    var netAfterDiscount = totalOfItems - totalItemDiscount - totalDiscount;
+
+    if (netAfterDiscount < 0) {
+      netAfterDiscount = 0;
+    }
 
     final dineIn = context.dineInRatio > 0
         ? r(netAfterDiscount * context.dineInRatio / 100)

@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -204,19 +206,22 @@ class _CartContentState extends State<_CartContent> {
             state.selectedOrderType != CartOrderType.DINE_IN;
 
         final showBottomActionBar = canEdit || state.isReturn;
-
+        log(" canEdit: $canEdit, isReturn: ${state.isReturn}");
         return Column(
           children: [
             if (state.cartDataErrorMessage != null)
               RetryStateView(
                 message: state.cartDataErrorMessage,
-                onRetry: () => context.read<CartBloc>().add(LoadCartDataEvent()),
+                onRetry: () =>
+                    context.read<CartBloc>().add(LoadCartDataEvent()),
               ),
             if (state.personsErrorMessage != null && state.persons.isEmpty)
               RetryStateView(
                 message: state.personsErrorMessage,
                 onRetry: () => context.read<CartBloc>().add(
-                  LoadPersonsData(request: GetClientsRequest(isSupplier: false)),
+                  LoadPersonsData(
+                    request: GetClientsRequest(isSupplier: false),
+                  ),
                 ),
               ),
             if (state.isCalculating)

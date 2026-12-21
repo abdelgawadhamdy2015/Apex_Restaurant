@@ -82,21 +82,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
   void _onOrdersStateChanged(BuildContext context, OrdersState state) {
     final restored = state.restoredInvoice;
     if (restored == null) return;
-    // context.read<CartBloc>().add(ClearCartEvent());
 
     final restoredCart = restored.toRestoredCartData(context, isReturn: false);
     context.read<CartBloc>().add(
       SyncRestoredInvoiceEvent(
         restoredCart,
-        canEdit: state.restoredInvoice?.invoice?.canEdit ?? true,
+        canEdit: state.canEdite,
         isPending: state.isPending,
       ),
     );
-    context.read<OrdersBloc>().add(ClearRestoredInvoiceEvent());
     context.pushNamed(
       Routes.cartScreen,
       extra: CartScreenArgs(isRestored: true, canEdite: state.canEdite),
     );
+    context.read<OrdersBloc>().add(ClearRestoredInvoiceEvent());
   }
 
   @override
@@ -146,7 +145,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         message: state.errorMessage,
                         onRetry: () => context.read<OrdersBloc>().add(
                           FetchPreviousInvoicesEvent(
-                            request: state.previousOrdersFilter ??
+                            request:
+                                state.previousOrdersFilter ??
                                 GetPreviousInvoiceRequest(
                                   pageNumber: 1,
                                   pageSize: kOrdersPageSize,
@@ -160,7 +160,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         isEmpty: true,
                         onRetry: () => context.read<OrdersBloc>().add(
                           FetchPreviousInvoicesEvent(
-                            request: state.previousOrdersFilter ??
+                            request:
+                                state.previousOrdersFilter ??
                                 GetPreviousInvoiceRequest(
                                   pageNumber: 1,
                                   pageSize: kOrdersPageSize,
