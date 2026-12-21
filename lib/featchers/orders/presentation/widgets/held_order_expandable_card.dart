@@ -225,7 +225,7 @@ class _HeldOrderExpandableCardState extends State<HeldOrderExpandableCard> {
                             onRetry: () => context.read<OrdersBloc>().add(
                               RestoreOrderEvent(
                                 invoiceId: invoiceId,
-                                canEdite: false,
+                                canEdite: true,
                                 isPending: true,
                               ),
                             ),
@@ -252,12 +252,7 @@ class _HeldOrderExpandableCardState extends State<HeldOrderExpandableCard> {
                                         context.read<OrdersBloc>().add(
                                           RestoreOrderEvent(
                                             invoiceId: invoiceId,
-                                            canEdite:
-                                                state
-                                                    .restoredInvoice
-                                                    ?.invoice
-                                                    ?.canEdit ??
-                                                false,
+                                            canEdite: true,
                                             isPending: true,
                                           ),
                                         );
