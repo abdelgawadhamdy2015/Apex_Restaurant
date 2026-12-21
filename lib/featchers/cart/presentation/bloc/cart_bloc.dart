@@ -2273,8 +2273,16 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         ? o!.dineInCost / base * 100
         : 0.0;
 
+    final invoiceDiscount = data.invoiceDiscount;
+    final invoiceDiscountIsPercentage =
+        invoiceDiscount?.discountNatural == 1;
+
     return ReturnInvoiceContext(
       invoiceDiscountIsVoucher: (data.voucherCode ?? '').isNotEmpty,
+      invoiceDiscountValue: invoiceDiscount?.discountValue ?? 0.0,
+      invoiceDiscountIsPercentage: invoiceDiscountIsPercentage,
+      maxDiscountValue: invoiceDiscount?.maxDiscountValue ?? 0.0,
+      originalInvoiceItemsTotal: o?.totalOfItems ?? 0.0,
       deliveryCost: data.deliveryCost ?? o?.deliveryCost ?? 0.0,
       dineInRatio: dineInRatio,
       applyVat: originalVat > 0,
