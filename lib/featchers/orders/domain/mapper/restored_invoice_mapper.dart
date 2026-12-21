@@ -117,6 +117,7 @@ extension RestoredInvoiceMapper on RestoredInvoiceModel {
           ? _allocateReturnInvoiceDiscountShares(
               rawItems,
               totalInvoiceDiscount: _originalInvoiceDiscountAmount(inv),
+              originalInvoiceItemsTotal: inv?.totalOfItems ?? 0.0,
               decimals: generalSettings?.other?.decimals ?? 2,
             )
           : const <String, double>{},
@@ -145,12 +146,17 @@ double _originalInvoiceDiscountAmount(RestoredInvoiceInfo? invoice) {
       .toDouble();
 }
 
-/// Allocates the original invoice discount over the original invoice lines
-/// according to each line's gross value. The result is fixed for the lifetime
-/// of this return session; removed lines do not donate their share.
+/// Calculates each returned line's share from the ORIGINAL invoice base.
+///
+/// The API may return only the still-returnable lines when a return invoice is
+/// reopened. Therefore, the denominator must remain the original invoice
+/// [totalOfItems], not the sum of the currently returned lines. This prevents
+/// the full historical invoice discount from being redistributed over the
+/// remaining items on every reopen.
 Map<String, double> _allocateReturnInvoiceDiscountShares(
   List<RestoredInvoiceItem> rawItems, {
   required double totalInvoiceDiscount,
+  required double originalInvoiceItemsTotal,
   required int decimals,
 }) {
   if (totalInvoiceDiscount <= 0 || rawItems.isEmpty) {
@@ -211,23 +217,28 @@ Map<String, double> _allocateReturnInvoiceDiscountShares(
   final totalWeight = weights.values.fold<double>(0.0, (sum, v) => sum + v);
   if (totalWeight <= 0) return const <String, double>{};
 
+  // Prefer the original invoice subtotal. If it is unavailable, fall back to
+  // the returned rows (legacy behavior for incomplete invoice responses).
+  // max() also protects against inconsistent API totals that are lower than
+  // the rows supplied in the same response.
+  final originalBase = originalInvoiceItemsTotal > totalWeight
+      ? originalInvoiceItemsTotal
+      : totalWeight;
+  if (originalBase <= 0) return const <String, double>{};
+
   final factor = _decimalFactor(decimals);
-  final discount = totalInvoiceDiscount.clamp(0.0, totalWeight).toDouble();
+  final discount = totalInvoiceDiscount.clamp(0.0, originalBase).toDouble();
   final entries = weights.entries.toList(growable: false);
   final result = <String, double>{};
-  var allocated = 0.0;
 
-  for (var i = 0; i < entries.length; i++) {
-    final entry = entries[i];
-    final isLast = i == entries.length - 1;
-    final share = isLast
-        ? (discount - allocated)
-        : ((discount * entry.value / totalWeight) * factor).roundToDouble() /
-              factor;
-
-    final safeShare = share.clamp(0.0, entry.value).toDouble();
-    result[entry.key] = safeShare;
-    allocated += safeShare;
+  for (final entry in entries) {
+    // Do not give the final remaining line the unallocated historical balance:
+    // only its proportional share of the ORIGINAL invoice discount belongs
+    // to it. The return calculator later prorates this share by returned qty.
+    final share =
+        ((discount * entry.value / originalBase) * factor).roundToDouble() /
+        factor;
+    result[entry.key] = share.clamp(0.0, entry.value).toDouble();
   }
 
   return result;
