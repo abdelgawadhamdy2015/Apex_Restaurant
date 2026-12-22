@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 class ApiConstants {
   static const String baseUsrl = resturantUrl;
 
-  static const String localUrl = "http://192.168.1.253:2222/";
+  static const String localUrl = "http://192.168.1.253:1313/";
   static const String url = "https://taifback.apex-program.com/";
   static const String hamadaUrl = "https://j4wl8h2z-65417.euw.devtunnels.ms/";
   static const String hamadaUrl2 = "http://192.168.1.62:1414/";
