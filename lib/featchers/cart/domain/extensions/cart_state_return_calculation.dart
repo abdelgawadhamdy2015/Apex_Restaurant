@@ -7,14 +7,23 @@ extension CartStateReturnCalculation on CartState {
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
       final parentTx = _parentTxIdFor(item, i);
+      final originalQuantity = item.quantity.toDouble();
+      final availableQuantity = mode
+          .quantityOf(item)
+          .clamp(0.0, originalQuantity)
+          .toDouble();
 
-      // الصنف الأساسي: الأصلي = quantity ، المرتجع = availableQuantity
+      // Main item:
+      // - quantity is the original sold quantity and the discount-share base.
+      // - availableQuantity is the remaining quantity eligible for return.
+      // ReturnInvoiceCalculator prorates both item and invoice discounts by
+      // availableQuantity / originalQuantity.
       lines.add(
         ReturnLineInput(
           transactionId: parentTx,
           unitPrice: _unitPriceOf(item),
-          soldQuantity: item.quantity.toDouble(),
-          returnedQuantity: mode.quantityOf(item),
+          soldQuantity: originalQuantity,
+          returnedQuantity: availableQuantity,
           ownDiscountValue: item.discount,
           ownDiscountIsPercentage: item.isPercentageDiscount,
           isTobacco: item.menuItem.isTobaccoTax ?? false,
@@ -23,21 +32,28 @@ extension CartStateReturnCalculation on CartState {
         ),
       );
 
-      // الإضافات: نفس تجميع الكالكيوليشن الحالي (حسب id)
+      // Additives are expanded into one entry per original unit when restored.
+      // Therefore group.length is the original sold quantity, while
+      // availableQuantity is the remaining quantity eligible for return.
       final grouped = <String, List<AdditiveModel>>{};
-      for (final a in item.addons) {
-        grouped.putIfAbsent(a.id, () => []).add(a);
+      for (final addon in item.addons) {
+        grouped.putIfAbsent(addon.id, () => []).add(addon);
       }
+
       for (final group in grouped.values) {
         final first = group.first;
-        final returned = group.length.toDouble();
-        final avail = first.availableQuantity ?? returned;
+        final originalAddonQuantity = group.length.toDouble();
+        final availableAddonQuantity = (first.availableQuantity ??
+                originalAddonQuantity)
+            .clamp(0.0, originalAddonQuantity)
+            .toDouble();
+
         lines.add(
           ReturnLineInput(
             transactionId: _addonTxId(first, parentTx),
             unitPrice: first.price,
-            soldQuantity: avail > returned ? avail : returned,
-            returnedQuantity: returned,
+            soldQuantity: originalAddonQuantity,
+            returnedQuantity: availableAddonQuantity,
             invoiceDiscountShare:
                 returnInvoiceDiscountShares[_addonTxId(first, parentTx)] ?? 0.0,
           ),

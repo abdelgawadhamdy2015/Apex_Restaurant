@@ -78,7 +78,7 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
     context.read<CartBloc>().add(
       SyncRestoredInvoiceEvent(
         cartData,
-        canEdit: state.restoredInvoice?.invoice?.canEdit ?? true,
+        canEdit: state.canEdite,
         isPending: state.isPending,
       ),
     );
@@ -163,9 +163,8 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
                           else
                             LayoutBuilder(
                               builder: (context, constraints) {
-                                final crossAxisCount = constraints.maxWidth > 900
-                                    ? 3
-                                    : 2;
+                                final crossAxisCount =
+                                    constraints.maxWidth > 900 ? 3 : 2;
                                 return GridView.builder(
                                   shrinkWrap: true,
                                   physics: const NeverScrollableScrollPhysics(),
@@ -219,10 +218,7 @@ class _OrdersTabletScreenState extends State<OrdersTabletScreen> {
 }
 
 class _HeldOrdersSummaryCard extends StatelessWidget {
-  const _HeldOrdersSummaryCard({
-    required this.count,
-    required this.total,
-  });
+  const _HeldOrdersSummaryCard({required this.count, required this.total});
 
   final int count;
   final double total;

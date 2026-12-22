@@ -35,6 +35,14 @@ class ReturnLineInput {
 class ReturnInvoiceContext {
   final bool invoiceDiscountIsVoucher;
 
+  /// Original invoice discount definition. discountNatural == 1 means percentage.
+  final double invoiceDiscountValue;
+  final bool invoiceDiscountIsPercentage;
+  final double maxDiscountValue;
+
+  /// Original invoice items subtotal, before discounts.
+  final double originalInvoiceItemsTotal;
+
   /// تكلفة التوصيل الأصلية (بترجع فقط لو رجّعنا كل شيء).
   final double deliveryCost;
 
@@ -47,6 +55,10 @@ class ReturnInvoiceContext {
 
   const ReturnInvoiceContext({
     this.invoiceDiscountIsVoucher = false,
+    this.invoiceDiscountValue = 0.0,
+    this.invoiceDiscountIsPercentage = false,
+    this.maxDiscountValue = 0.0,
+    this.originalInvoiceItemsTotal = 0.0,
     this.deliveryCost = 0.0,
     this.dineInRatio = 0.0,
     this.applyVat = false,
@@ -75,10 +87,16 @@ class ReturnInvoiceCalculator {
       return (v * f).roundToDouble() / f;
     }
 
-    // 1) Use the original per-line invoice-discount share. Never
-    // redistribute a removed line's share among the remaining return lines.
+    // A capped percentage keeps the original capped allocation so removing
+    // one line never redistributes its share to the other lines.
+    final isOriginalPercentageCapped =
+        context.invoiceDiscountIsPercentage &&
+        context.maxDiscountValue > 0 &&
+        context.originalInvoiceItemsTotal > 0 &&
+        context.originalInvoiceItemsTotal * context.invoiceDiscountValue / 100 >
+            context.maxDiscountValue;
 
-    // 2) حساب كل سطر مرتجع
+    // 1) حساب كل سطر مرتجع
     final itemResults = <CalculationItemResult>[];
     var totalOfItems = 0.0;
     var totalItemDiscount = 0.0;
@@ -99,9 +117,14 @@ class ReturnInvoiceCalculator {
                 ? gross * l.ownDiscountValue / 100
                 : l.ownDiscountValue * ratio);
       final own = r(ownRaw).clamp(0.0, gross).toDouble();
-      final share = r(
-        l.invoiceDiscountShare * ratio,
-      ).clamp(0.0, gross - own).toDouble();
+      // Uncapped percentage discounts are recalculated against the
+      // currently returnable gross amount. Fixed discounts and percentages
+      // capped on the original invoice keep their original line allocation.
+      final invoiceDiscountRaw =
+          context.invoiceDiscountIsPercentage && !isOriginalPercentageCapped
+          ? gross * context.invoiceDiscountValue / 100
+          : l.invoiceDiscountShare * ratio;
+      final share = r(invoiceDiscountRaw).clamp(0.0, gross - own).toDouble();
 
       final net = gross - own - share;
 
@@ -135,9 +158,12 @@ class ReturnInvoiceCalculator {
     }
 
     // 3) الإجماليات
-    final totalDiscount = totalItemDiscount + totalInvoiceDiscount;
-    var netAfterDiscount = totalOfItems - totalDiscount;
-    if (netAfterDiscount < 0) netAfterDiscount = 0;
+    final totalDiscount = totalInvoiceDiscount;
+    var netAfterDiscount = totalOfItems - totalItemDiscount - totalDiscount;
+
+    if (netAfterDiscount < 0) {
+      netAfterDiscount = 0;
+    }
 
     final dineIn = context.dineInRatio > 0
         ? r(netAfterDiscount * context.dineInRatio / 100)

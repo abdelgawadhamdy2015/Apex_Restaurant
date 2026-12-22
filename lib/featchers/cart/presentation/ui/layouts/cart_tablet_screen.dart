@@ -49,10 +49,9 @@ class TabletCartPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final canEditInvoice = context.select(
-      (CartBloc bloc) => bloc.state.canEditInvoice,
+    final canInteractWithCart = context.select(
+      (CartBloc bloc) => bloc.state.canEdit || bloc.state.isReturn,
     );
-
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -63,7 +62,7 @@ class TabletCartPanel extends StatelessWidget {
       child: Column(
         children: [
           IgnorePointer(
-            ignoring: !canEditInvoice,
+            ignoring: !canInteractWithCart,
             child: CartTopBar(
               onClearAll: () => context.read<CartBloc>().add(ClearCartEvent()),
             ),
@@ -76,14 +75,14 @@ class TabletCartPanel extends StatelessWidget {
               listener: _onCartStateChanged,
               builder: (context, state) {
                 final lang = S.of(context);
+                final canInteractWithCart = state.canEdit || state.isReturn;
                 return Column(
                   children: [
                     if (state.cartDataErrorMessage != null)
                       RetryStateView(
                         message: state.cartDataErrorMessage,
-                        onRetry: () => context.read<CartBloc>().add(
-                          LoadCartDataEvent(),
-                        ),
+                        onRetry: () =>
+                            context.read<CartBloc>().add(LoadCartDataEvent()),
                       ),
                     if (state.personsErrorMessage != null &&
                         state.persons.isEmpty)
@@ -99,14 +98,14 @@ class TabletCartPanel extends StatelessWidget {
                       child: state.status == CartStatus.loading
                           ? const Center(child: CircularProgressIndicator())
                           : IgnorePointer(
-                              ignoring: !state.canEditInvoice,
+                              ignoring: !canInteractWithCart,
                               child: _PosTabletCartContent(
                                 state: state,
                                 onPartialReturnSuccess: onPartialReturnSuccess,
                               ),
                             ),
                     ),
-                    if (!state.canEditInvoice || state.isReturn)
+                    if (!state.canEdit || state.isReturn)
                       Padding(
                         padding: EdgeInsets.all(context.spacing.sm),
                         child: SizedBox(
@@ -170,7 +169,7 @@ class _PosTabletCartContent extends StatelessWidget {
         state.selectedPerson ??
         (state.persons.isNotEmpty ? state.persons.first : null);
     final saveButtonDisabled =
-        !state.canEditInvoice ||
+        !state.canEdit ||
         state.status == CartStatus.saveDineInInvoiceSuccess ||
         state.items.isEmpty ||
         state.selectedOrderType != CartOrderType.DINE_IN;
@@ -239,7 +238,7 @@ class _PosTabletCartContent extends StatelessWidget {
               ),
             ),
           ),
-        if (state.canEditInvoice || state.isReturn)
+        if (state.canEdit || state.isReturn)
           BottomActionBar(onPartialReturnSuccess: onPartialReturnSuccess),
       ],
     );
