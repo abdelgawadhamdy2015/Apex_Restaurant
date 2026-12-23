@@ -160,7 +160,9 @@ class ReturnInvoiceCalculator {
     // 3) الإجماليات: كل الإجماليات الصافية لازم تخصم خصم الصنف وخصم الفاتورة.
     final totalDiscount = totalInvoiceDiscount;
     final totalDiscounts = totalItemDiscount + totalDiscount;
-    final netAfterDiscount = (totalOfItems - totalDiscounts).clamp(0.0, double.infinity);
+    final netAfterDiscount = (totalOfItems - totalDiscounts)
+        .clamp(0.0, double.infinity)
+        .toDouble();
 
     final dineIn = context.dineInRatio > 0
         ? r(netAfterDiscount * context.dineInRatio / 100)
