@@ -74,6 +74,9 @@ void main() {
       expect(result.invoiceDiscount, 5);
       expect(result.totalDiscount, 15);
       expect(result.net, 85);
+      expect(result.totalInvoice, 85);
+      expect(result.totalWithoutVAT, 85);
+      expect(result.totalWithVAT, 85);
     },
   );
 }
