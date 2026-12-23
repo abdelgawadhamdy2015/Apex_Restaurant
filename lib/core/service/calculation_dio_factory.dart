@@ -18,7 +18,7 @@ class CalculationDioFactory {
 
     final dio = Dio(
       BaseOptions(
-        baseUrl: upBaseUrl,
+        baseUrl: resolvedBaseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 30),
         sendTimeout: const Duration(seconds: 15),
@@ -41,13 +41,14 @@ class CalculationDioFactory {
       );
     }
 
-    // Keep verbose logging in debug mode only.
+    // Verbose request/response bodies are available in debug only.
+    // Headers are intentionally omitted to avoid logging authorization data.
     if (kDebugMode) {
       dio.interceptors.add(
         PrettyDioLogger(
-          requestHeader: true,
+          requestHeader: false,
           requestBody: true,
-          responseHeader: true,
+          responseHeader: false,
           responseBody: true,
         ),
       );
