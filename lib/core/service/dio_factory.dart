@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../helpers/restaurant_constants.dart';
 import '../helpers/shared_prf_helper.dart';
@@ -19,7 +20,7 @@ class DioFactory {
       ),
     );
 
-    // 1. Auto-convert models to JSON Maps before logger runs
+    // 1. Auto-convert models to JSON Maps before logger runs.
     dioInstance.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -31,15 +32,17 @@ class DioFactory {
       ),
     );
 
-    // 2. Add PrettyDioLogger ONLY ONCE
-    dioInstance.interceptors.add(
-      PrettyDioLogger(
-        requestHeader: true,
-        requestBody: true,
-        responseHeader: true,
-        responseBody: true,
-      ),
-    );
+    // 2. Never log request/response data or authorization headers in release.
+    if (kDebugMode) {
+      dioInstance.interceptors.add(
+        PrettyDioLogger(
+          requestHeader: false,
+          requestBody: true,
+          responseHeader: false,
+          responseBody: true,
+        ),
+      );
+    }
 
     return dioInstance;
   }
@@ -64,24 +67,20 @@ class DioFactory {
     dio.options.headers.remove('Authorization');
   }
 
-  /// Recursively converts request objects or Maps containing models to json
+  /// Recursively converts request objects or Maps containing models to json.
   static dynamic _serializeData(dynamic data) {
     if (data == null) return null;
 
-    // 1. Handle Map
     if (data is Map) {
       return data.map((key, value) => MapEntry(key, _serializeData(value)));
     }
 
-    // 2. Handle List
     if (data is List) {
       return data.map((e) => _serializeData(e)).toList();
     }
 
-    // 3. Handle custom object with toJson()
     try {
       final json = (data as dynamic).toJson();
-      // Recursively serialize the resulting Map/List to catch nested model lists like Additives
       return _serializeData(json);
     } catch (_) {}
 
