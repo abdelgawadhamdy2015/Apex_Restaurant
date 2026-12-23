@@ -157,13 +157,10 @@ class ReturnInvoiceCalculator {
       );
     }
 
-    // 3) الإجماليات
+    // 3) الإجماليات: كل الإجماليات الصافية لازم تخصم خصم الصنف وخصم الفاتورة.
     final totalDiscount = totalInvoiceDiscount;
-    var netAfterDiscount = totalOfItems - totalItemDiscount - totalDiscount;
-
-    if (netAfterDiscount < 0) {
-      netAfterDiscount = 0;
-    }
+    final totalDiscounts = totalItemDiscount + totalDiscount;
+    final netAfterDiscount = (totalOfItems - totalDiscounts).clamp(0.0, double.infinity);
 
     final dineIn = context.dineInRatio > 0
         ? r(netAfterDiscount * context.dineInRatio / 100)
@@ -175,13 +172,21 @@ class ReturnInvoiceCalculator {
     final delivery = allReturned ? context.deliveryCost : 0.0;
 
     final vatOnTop = priceIncludesVat ? 0.0 : totalVat;
-
     final net =
-        totalOfItems -
-        totalDiscount +
+        netAfterDiscount +
         totalTobacco +
         dineIn +
         delivery +
+        vatOnTop;
+
+    final totalWithoutVat =
+        totalOfItems -
+        totalDiscounts -
+        (priceIncludesVat ? totalVat : 0.0);
+    final totalWithVat =
+        totalOfItems -
+        totalDiscounts +
+        totalTobacco +
         vatOnTop;
 
     return CalculationResult(
@@ -200,9 +205,8 @@ class ReturnInvoiceCalculator {
       deliveryCost: delivery,
       dineInCost: dineIn,
       totalInvoice: net,
-      totalWithoutVAT:
-          totalOfItems - totalDiscount - (priceIncludesVat ? totalVat : 0.0),
-      totalWithVAT: totalOfItems - totalDiscount + totalTobacco + vatOnTop,
+      totalWithoutVAT: totalWithoutVat,
+      totalWithVAT: totalWithVat,
       net: net,
     );
   }
