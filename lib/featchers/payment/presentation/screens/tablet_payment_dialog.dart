@@ -25,15 +25,18 @@ class TabletPaymentDialog extends StatelessWidget {
     super.key,
     required this.invoiceRequestModel,
     this.onPartialReturnSuccess,
+    required this.isReturnInvoice,
   });
 
   final SaveRestaurantPosInvoiceRequest invoiceRequestModel;
   final VoidCallback? onPartialReturnSuccess;
+  final bool isReturnInvoice;
 
   static Future<void> show(
     BuildContext context, {
     required SaveRestaurantPosInvoiceRequest invoiceRequestModel,
     VoidCallback? onPartialReturnSuccess,
+    required bool isReturnInvoice,
   }) {
     context.read<PaymentBloc>().add(
       InitializePaymentEvent(
@@ -48,6 +51,7 @@ class TabletPaymentDialog extends StatelessWidget {
       builder: (_) => TabletPaymentDialog(
         invoiceRequestModel: invoiceRequestModel,
         onPartialReturnSuccess: onPartialReturnSuccess,
+        isReturnInvoice: isReturnInvoice,
       ),
     );
   }
@@ -145,7 +149,8 @@ class TabletPaymentDialog extends StatelessWidget {
 
                   // Content
                   Flexible(
-                    child: state.status == PaymentStatus.error &&
+                    child:
+                        state.status == PaymentStatus.error &&
                             (state.paymentMethods?.isEmpty ?? true)
                         ? RetryStateView(
                             message: state.errorMessage,
@@ -162,36 +167,37 @@ class TabletPaymentDialog extends StatelessWidget {
                             ),
                           )
                         : SingleChildScrollView(
-                      padding: EdgeInsets.all(spacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const PaymentMethodTabs(),
-                          SizedBox(height: spacing.md),
-                          const TotalAmountCard(),
-                          SizedBox(height: spacing.md),
-                          if (state.selectedMethod ==
-                              PaymentMethodType.split) ...[
-                            SplitPaymentGrid(
-                              paymentMethods: state.paymentMethods ?? [],
+                            padding: EdgeInsets.all(spacing.md),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const PaymentMethodTabs(),
+                                SizedBox(height: spacing.md),
+                                const TotalAmountCard(),
+                                SizedBox(height: spacing.md),
+                                if (state.selectedMethod ==
+                                    PaymentMethodType.split) ...[
+                                  SplitPaymentGrid(
+                                    paymentMethods: state.paymentMethods ?? [],
+                                  ),
+                                ] else ...[
+                                  const AmountSummaryRow(),
+                                  if (state.selectedMethod ==
+                                      PaymentMethodType.card) ...[
+                                    SizedBox(height: spacing.md),
+                                    const ReferenceNumberInputField(),
+                                  ],
+                                ],
+                              ],
                             ),
-                          ] else ...[
-                            const AmountSummaryRow(),
-                            if (state.selectedMethod ==
-                                PaymentMethodType.card) ...[
-                              SizedBox(height: spacing.md),
-                              const ReferenceNumberInputField(),
-                            ],
-                          ],
-                        ],
-                      ),
-                    ),
+                          ),
                   ),
 
                   // Footer
                   BottomActionButtons(
                     state: state,
                     invoiceRequestModel: invoiceRequestModel,
+                    isReturnInvoice: isReturnInvoice,
                   ),
                 ],
               ),
