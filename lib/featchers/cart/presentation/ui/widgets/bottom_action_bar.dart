@@ -120,13 +120,22 @@ class BottomActionBar extends StatelessWidget {
         .read<CartBloc>()
         .state
         .toSaveRestaurantPosInvoiceRequest(false);
+    final isReturnInvoice = cart.isReturnInvoice == true;
+
     if (SizeHelper.isMobile == true) {
-      context.pushNamed(Routes.paymentScreen, extra: invoiceRequestModel);
+      context.pushNamed(
+        Routes.paymentScreen,
+        extra: {
+          'invoiceRequestModel': invoiceRequestModel,
+          'isReturnInvoice': isReturnInvoice,
+        },
+      );
     } else {
       TabletPaymentDialog.show(
         context,
         invoiceRequestModel: invoiceRequestModel,
         onPartialReturnSuccess: onPartialReturnSuccess,
+        isReturnInvoice: isReturnInvoice,
       );
     }
   }

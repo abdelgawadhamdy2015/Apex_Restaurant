@@ -109,10 +109,16 @@ class AppRouter {
         path: Routes.paymentScreen,
         name: Routes.paymentScreen,
         builder: (context, state) {
-          final saveRestaurantPosInvoiceRequest =
-              state.extra as SaveRestaurantPosInvoiceRequest;
+          final extra = state.extra as Map<String, dynamic>;
+
+          final invoiceRequest =
+              extra['invoiceRequestModel'] as SaveRestaurantPosInvoiceRequest;
+
+          final isReturnInvoice = extra['isReturnInvoice'] as bool? ?? false;
+
           return PaymentScreen(
-            invoiceRequestModel: saveRestaurantPosInvoiceRequest,
+            invoiceRequestModel: invoiceRequest,
+            isReturnInvoice: isReturnInvoice,
           );
         },
       ),

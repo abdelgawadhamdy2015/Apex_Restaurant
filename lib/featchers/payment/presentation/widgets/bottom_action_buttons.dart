@@ -1,4 +1,4 @@
-import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
+import 'dart:developer';
 
 import '../../../../core/helpers/extensions.dart';
 import '../../../cart/data/models/invoice_request.dart';
@@ -13,11 +13,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class BottomActionButtons extends StatelessWidget {
   final PaymentState state;
   final SaveRestaurantPosInvoiceRequest invoiceRequestModel;
-
+  final bool isReturnInvoice;
   const BottomActionButtons({
     super.key,
     required this.state,
     required this.invoiceRequestModel,
+    required this.isReturnInvoice,
   });
 
   /// Resolves selected payment methods into SavePaymentModel list
@@ -71,7 +72,7 @@ class BottomActionButtons extends StatelessWidget {
                   : () {
                       // 1. Build payment methods list based on current selection
                       final paymentsList = _buildPayments();
-
+                      log(" is return : $isReturnInvoice");
                       // 2. Combine invoiceRequestModel + mapped payment methods
                       final finalInvoiceRequest =
                           SaveRestaurantPosInvoiceRequest(
@@ -81,8 +82,7 @@ class BottomActionButtons extends StatelessWidget {
                             gediaKey: state.referenceNumber,
                             cartID: invoiceRequestModel.cartID,
                           );
-                      if (context.read<CartBloc>().state.isReturnInvoice ==
-                          true) {
+                      if (isReturnInvoice) {
                         final returnRequest = finalInvoiceRequest
                             .toReturnRequest();
                         context.read<PaymentBloc>().add(
