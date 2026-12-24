@@ -1557,6 +1557,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> _ensureCalculationCart(Emitter<CartState> emit) async {
     final id = state.calculationCartId;
     if (id != null && id.isNotEmpty) return;
+
     final cartId = await openNewCalculationCartUseCase(_openCartRequest());
     _resetCalculationSyncState();
     _serverSnapshotValid = true; // Newly opened calculation carts are empty.

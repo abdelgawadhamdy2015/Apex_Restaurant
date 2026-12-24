@@ -75,14 +75,6 @@ class SelectCategoryEvent extends PosEvent {
   List<Object?> get props => [category];
 }
 
-class AddItemToOrderEvent extends PosEvent {
-  final OrderItem item;
-  const AddItemToOrderEvent(this.item);
-
-  @override
-  List<Object?> get props => [item];
-}
-
 class UpdateItemAddonsEvent extends PosEvent {
   final OrderItem item;
   final List<AdditiveModel> addons;
