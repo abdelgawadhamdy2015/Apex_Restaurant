@@ -20,13 +20,13 @@ extension OrderItemsCalculationExtension on List<OrderItem> {
           hasPosTypeDiscountConfiguration && !hasMatchingSizeDiscount;
 
       final discountValue = hasMatchingSizeDiscount
-          ? sizeDiscount.discountValue
+          ? sizeDiscount!.discountValue
           : shouldClearOldSizeDiscount
           ? 0.0
           : item.discount;
 
       final discountNatural = hasMatchingSizeDiscount
-          ? sizeDiscount.discountNatural
+          ? sizeDiscount!.discountNatural
           : shouldClearOldSizeDiscount
           ? 0
           : (item.isPercentageDiscount ? 1 : 0);
@@ -49,8 +49,8 @@ extension OrderItemsCalculationExtension on List<OrderItem> {
           discountNatural: discountNatural,
           discountValue: discountValue,
           isAutoDiscount: isAutoDiscount,
-          minimumCharge: hasSizeDiscount ? sizeDiscount.minInvoiceNet : 0,
-          maximumDiscount: hasSizeDiscount ? sizeDiscount.maxDiscountValue : 0,
+          minimumCharge: hasMatchingSizeDiscount ? sizeDiscount!.minInvoiceNet : 0,
+          maximumDiscount: hasMatchingSizeDiscount ? sizeDiscount!.maxDiscountValue : 0,
         ),
       );
     }).toList();
