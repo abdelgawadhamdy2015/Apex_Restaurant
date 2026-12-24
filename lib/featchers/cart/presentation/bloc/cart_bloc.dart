@@ -242,8 +242,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         }
       },
       failure: (error) {
-        settingsError = error.apiErrorModel.errorMessageAr ??
-            'خطأ في تحميل الإعدادات';
+        settingsError =
+            error.apiErrorModel.errorMessageAr ?? 'خطأ في تحميل الإعدادات';
       },
     );
 
@@ -257,7 +257,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         }
       },
       failure: (error) {
-        settingsError ??= error.apiErrorModel.errorMessageAr ??
+        settingsError ??=
+            error.apiErrorModel.errorMessageAr ??
             'خطأ في تحميل إعدادات المستخدم';
       },
     );
@@ -1744,7 +1745,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     var updatedResult = result;
     final itemsWithPosTypeDiscounts = state.items
         .where(
-          (item) => item.selectedSize?.discounts?.any(
+          (item) =>
+              item.selectedSize?.discounts?.any(
                 (entry) => entry?.discount != null,
               ) ==
               true,
@@ -1759,7 +1761,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
       if (editRequests.isNotEmpty) {
         final editResponse = await editListOfItemUsecase(
-          EditListOfItemsRequest(cartId: cartId, items: editRequests),
+          EditListOfItemsRequest(cardId: cartId, items: editRequests),
         );
         updatedResult = editResponse.mergeChangedItems(updatedResult);
       }
@@ -1775,7 +1777,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           );
 
     // Apply the matching invoice discount, or explicitly clear the old one.
-    updatedResult = await _applyInvoiceLevel(
+    updatedResult =
+        await _applyInvoiceLevel(
           cartId,
           previousResult: updatedResult,
           forceZeroDiscount: !hasDiscountForCurrentPosType,
