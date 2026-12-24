@@ -1738,7 +1738,34 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       ),
     );
 
-    // Check whether the current POS Type has an applicable discount.
+    // Re-apply POS-type-scoped item discounts after changing the POS type.
+    // Items that have size discounts configured for other POS types must be
+    // explicitly edited with zero discount when the new type has no match.
+    var updatedResult = result;
+    final itemsWithPosTypeDiscounts = state.items
+        .where(
+          (item) => item.selectedSize?.discounts?.any(
+                (entry) => entry?.discount != null,
+              ) ==
+              true,
+        )
+        .toList();
+
+    if (itemsWithPosTypeDiscounts.isNotEmpty) {
+      final editRequests = itemsWithPosTypeDiscounts.toEditItemOfListRequests(
+        posTypeId: posTypeId,
+        vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0.0,
+      );
+
+      if (editRequests.isNotEmpty) {
+        final editResponse = await editListOfItemUsecase(
+          EditListOfItemsRequest(cartId: cartId, items: editRequests),
+        );
+        updatedResult = editResponse.mergeChangedItems(updatedResult);
+      }
+    }
+
+    // Check whether the current POS Type has an applicable invoice discount.
     final hasDiscountForCurrentPosType = activeDiscounts?.isNotEmpty == true
         ? activeDiscounts!.any(
             (item) => item.discount != null && item.posTypeId == posTypeId,
@@ -1747,14 +1774,15 @@ class CartBloc extends Bloc<CartEvent, CartState> {
             (item) => item.discount != null && item.posTypeId == posTypeId,
           );
 
-    // Apply the matching discount, or explicitly clear the old discount.
-    final updatedResult = await _applyInvoiceLevel(
-      cartId,
-      previousResult: result,
-      forceZeroDiscount: !hasDiscountForCurrentPosType,
-    );
-    _serverPosKey = key;
+    // Apply the matching invoice discount, or explicitly clear the old one.
+    updatedResult = await _applyInvoiceLevel(
+          cartId,
+          previousResult: updatedResult,
+          forceZeroDiscount: !hasDiscountForCurrentPosType,
+        ) ??
+        updatedResult;
 
+    _serverPosKey = key;
     return updatedResult?.mergeChangedItems(state.calculationResult);
   }
 
