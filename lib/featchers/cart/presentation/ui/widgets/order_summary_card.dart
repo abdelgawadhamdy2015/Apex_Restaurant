@@ -9,8 +9,6 @@ import '../../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Shows subtotal, discount, delivery fee (when applicable), VAT and
-/// the grand total for the current cart.
 class OrderSummaryCard extends StatelessWidget {
   const OrderSummaryCard({super.key});
 
@@ -25,6 +23,13 @@ class OrderSummaryCard extends StatelessWidget {
         state.selectedOrderType == CartOrderType.DELIVERY_COMPANY;
     final dineInFee = state.selectedOrderType == CartOrderType.DINE_IN;
     final tobacoActive = state.tobaccoTaxAmount > 0;
+    final calculation = state.calculationResult;
+
+    final discountAndCoupon = (calculation?.voucherDiscount ?? 0) != 0
+        ? calculation!.voucherDiscount
+        : calculation?.invoiceDiscount ?? 0;
+
+    final discountText = discountAndCoupon.toStringAsFixed(2);
 
     return Container(
       padding: EdgeInsets.all(spacing.md),
@@ -46,25 +51,13 @@ class OrderSummaryCard extends StatelessWidget {
                 '${state.calculationResult?.subTotal.toStringAsFixed(2) ?? 0} ${lang.currencySarShort}',
           ),
           SizedBox(height: spacing.xs),
+
           _SummaryRow(
             title: lang.discountCoupon,
-            value: lang.discountApplied(
-              state.calculationResult != null
-                  ? state.calculationResult!.invoiceDiscount.toStringAsFixed(2)
-                  : 0,
-            ),
+            value: discountText,
             isSuccess: true,
           ),
-          // if ((state.calculationResult?.totalItemDiscount ?? 0) > 0) ...[
-          //   SizedBox(height: spacing.xs),
-          //   _SummaryRow(
-          //     title: 'خصم الأصناف',
-          //     value: lang.discountApplied(
-          //       state.calculationResult!.totalItemDiscount.toStringAsFixed(2),
-          //     ),
-          //     isSuccess: true,
-          //   ),
-          // ],
+
           if (showDeliveryFee) ...[
             SizedBox(height: spacing.xs),
             _SummaryRow(

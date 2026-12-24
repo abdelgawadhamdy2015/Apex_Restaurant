@@ -1800,11 +1800,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         final response = await addVoucherUseCase(
           AddVoucherRequest(
             cartId: cartId,
-            code: voucher.voucherCode!,
+            voucherId: voucher.voucherCode!,
             discountNatural: voucher.discountNatural == 1
                 ? DiscountNatural.ratio
                 : DiscountNatural.value,
-            discountValue: voucher.discountValue ?? 0,
+            voucherValue: voucher.discountValue ?? 0,
             minimumCharge: voucher.minimumCharge ?? 0,
             maximumDiscount: voucher.maximumDiscountValue ?? 0,
           ),

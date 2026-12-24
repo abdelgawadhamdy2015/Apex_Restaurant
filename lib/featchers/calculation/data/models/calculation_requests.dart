@@ -254,14 +254,14 @@ class AddVoucherRequest {
   @JsonKey(name: 'CartID')
   final String cartId;
 
-  @JsonKey(name: 'VoucherCode')
-  final String code;
+  @JsonKey(name: 'VoucherID')
+  final String voucherId;
 
   @JsonKey(name: 'DiscountNatural')
   final int discountNatural;
 
-  @JsonKey(name: 'DiscountValue')
-  final double discountValue;
+  @JsonKey(name: 'VoucherValue')
+  final double voucherValue;
 
   @JsonKey(name: 'MinimumCharge')
   final double minimumCharge;
@@ -271,9 +271,9 @@ class AddVoucherRequest {
 
   const AddVoucherRequest({
     required this.cartId,
-    required this.code,
+    required this.voucherId,
     required this.discountNatural,
-    required this.discountValue,
+    required this.voucherValue,
     this.minimumCharge = 0,
     this.maximumDiscount = 0,
   });
