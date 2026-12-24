@@ -22,6 +22,7 @@ sealed class CartInvoiceMode {
   double quantityOf(OrderItem item);
   double itemDiscountValue(OrderItem item);
   bool priceIncludesVat(CartState state);
+  bool canEitDeliveryCost(CartState state);
 }
 
 /// New / pending / previous invoices.
@@ -56,6 +57,9 @@ class StandardInvoiceMode extends CartInvoiceMode {
   @override
   bool priceIncludesVat(CartState state) =>
       state.settingsModel?.posRestaurant?.priceIncludeVat ?? false;
+  @override
+  bool canEitDeliveryCost(CartState state) =>
+      state.settingsModel?.posRestaurant?.editDeliveryCost ?? false;
 }
 
 /// Return invoices: only the discounts restored from the ORIGINAL invoice
@@ -107,4 +111,7 @@ class ReturnInvoiceMode extends CartInvoiceMode {
   /// Return invoices use the VAT mode of the original invoice.
   @override
   bool priceIncludesVat(CartState state) => state.priceIncludeVat;
+
+  @override
+  bool canEitDeliveryCost(CartState state) => false;
 }

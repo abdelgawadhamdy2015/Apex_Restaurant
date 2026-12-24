@@ -157,6 +157,7 @@ class CartState extends Equatable {
       : const StandardInvoiceMode();
 
   bool get isReturn => mode.isReturn;
+  bool get canEitDeliveryCost => mode.canEitDeliveryCost(this);
   bool get canEditInvoice =>
       canEdit && mode.allowsEditing && !isPreviousInvoice;
   bool get canRemoveInvoice => canEdit && !isPreviousInvoice;

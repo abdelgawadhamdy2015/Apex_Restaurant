@@ -154,7 +154,7 @@ SetDiscountOnTotalRequest _$SetDiscountOnTotalRequestFromJson(
   discountValue: (json['DiscountValue'] as num).toDouble(),
   isAutoDiscount: json['isAutoDiscount'] as bool? ?? false,
   minimumCharge: (json['minimumCharge'] as num?)?.toDouble() ?? 0,
-  maximumDiscount: (json['MaximumDiscount'] as num?)?.toDouble() ?? 0,
+  maxDiscount: (json['MaxDiscount'] as num?)?.toDouble() ?? 0,
 );
 
 Map<String, dynamic> _$SetDiscountOnTotalRequestToJson(
@@ -165,7 +165,7 @@ Map<String, dynamic> _$SetDiscountOnTotalRequestToJson(
   'DiscountValue': instance.discountValue,
   'isAutoDiscount': instance.isAutoDiscount,
   'minimumCharge': instance.minimumCharge,
-  'MaximumDiscount': instance.maximumDiscount,
+  'MaxDiscount': instance.maxDiscount,
 };
 
 EditListOfItemsRequest _$EditListOfItemsRequestFromJson(

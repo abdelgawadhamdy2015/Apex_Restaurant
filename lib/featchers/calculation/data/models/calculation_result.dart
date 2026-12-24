@@ -57,6 +57,7 @@ class CalculationResult {
       net: number('net'),
     );
   }
+  double get subTotal => totalOfItems - totalItemDiscount;
 
   CalculationResult copyWith({List<CalculationItemResult>? items}) {
     return CalculationResult(

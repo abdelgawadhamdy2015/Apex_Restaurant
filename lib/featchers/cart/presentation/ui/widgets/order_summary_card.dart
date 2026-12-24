@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_state.dart';
 
 import '../../../../../core/helpers/extensions.dart';
@@ -42,14 +43,14 @@ class OrderSummaryCard extends StatelessWidget {
           _SummaryRow(
             title: lang.subtotal,
             value:
-                '${state.calculationResult?.totalOfItems.toStringAsFixed(2) ?? 0} ${lang.currencySarShort}',
+                '${state.calculationResult?.subTotal.toStringAsFixed(2) ?? 0} ${lang.currencySarShort}',
           ),
           SizedBox(height: spacing.xs),
           _SummaryRow(
             title: lang.discountCoupon,
             value: lang.discountApplied(
               state.calculationResult != null
-                  ? state.calculationResult!.totalDiscount.toStringAsFixed(2)
+                  ? state.calculationResult!.invoiceDiscount.toStringAsFixed(2)
                   : 0,
             ),
             isSuccess: true,
@@ -70,6 +71,7 @@ class OrderSummaryCard extends StatelessWidget {
               title: lang.deliveryFee,
               value:
                   '${state.deliveryCost.toStringAsFixed(2)} ${lang.currencySarShort}',
+              canEitDeliveryCost: state.canEitDeliveryCost,
             ),
           ],
           if (dineInFee)
@@ -117,38 +119,137 @@ class OrderSummaryCard extends StatelessWidget {
   }
 }
 
-class _SummaryRow extends StatelessWidget {
+class _SummaryRow extends StatefulWidget {
   const _SummaryRow({
     required this.title,
     required this.value,
     this.isSuccess = false,
+    this.canEitDeliveryCost = false,
   });
 
   final String title;
   final String value;
   final bool isSuccess;
+  final bool canEitDeliveryCost;
+
+  @override
+  State<_SummaryRow> createState() => _SummaryRowState();
+}
+
+class _SummaryRowState extends State<_SummaryRow> {
+  bool _isEditing = false;
+  late TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _startEditing() {
+    final state = context.read<CartBloc>().state;
+
+    _controller.text = state.deliveryCost.toStringAsFixed(2);
+
+    setState(() {
+      _isEditing = true;
+    });
+  }
+
+  void _cancelEditing() {
+    setState(() {
+      _isEditing = false;
+    });
+  }
+
+  void _saveEditing() {
+    final newCost = double.tryParse(_controller.text.trim());
+
+    if (newCost == null || !newCost.isFinite || newCost < 0) {
+      return;
+    }
+
+    context.read<CartBloc>().add(ChangeDeliveryCostEvent(newCost));
+
+    setState(() {
+      _isEditing = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = isSuccess ? AppColors.green : null;
+    final color = widget.isSuccess ? AppColors.green : null;
+    final lang = S.of(context);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          title,
+          widget.title,
           style: theme.textTheme.bodySmall?.copyWith(
             color: color ?? theme.colorScheme.onPrimary,
           ),
         ),
-        Text(
-          value,
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: color ?? theme.colorScheme.onSecondary,
+        if (_isEditing && widget.canEitDeliveryCost)
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 90,
+                  child: TextField(
+                    controller: _controller,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textAlign: TextAlign.end,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 8,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: _saveEditing,
+                  icon: const Icon(Icons.check, color: Colors.green),
+                  tooltip: lang.save,
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: _cancelEditing,
+                  icon: Icon(Icons.close, color: theme.colorScheme.error),
+                  tooltip: lang.cancel,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          )
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.canEitDeliveryCost)
+                TextButton(onPressed: _startEditing, child: Text(lang.edit)),
+              Text(
+                widget.value,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: color ?? theme.colorScheme.onSecondary,
+                ),
+              ),
+            ],
           ),
-        ),
       ],
     );
   }

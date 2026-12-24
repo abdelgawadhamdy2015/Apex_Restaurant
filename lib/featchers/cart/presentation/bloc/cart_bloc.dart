@@ -139,6 +139,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _onSerial<RemoveItemEvent>(_onRemoveItem);
     _onSerial<EditCartItemEvent>(_onEditCartItem);
     _onSerial<ChangeOrderTypeEvent>(_onChangeOrderType);
+    _onSerial<ChangeDeliveryCostEvent>(_onChecngeDeliveryCoast);
+
     _onSerial<SelectCartTableEvent>(_onSelectTable);
     _onSerial<UpdateItemsPriceWithCompanyEvent>(_updateItemsPriceForCompanies);
     _onSerial<ClearCartEvent>(_onClearCartEvent);
@@ -1741,17 +1743,18 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     CalculationResult? previous,
   ) async {
     final effectiveDiscount = _effectiveInvoiceDiscountForCalculation(d);
-
-    final response = await setDiscountOnTotalUseCase(
-      SetDiscountOnTotalRequest(
-        cartId: cartId,
-        discountNatural: effectiveDiscount.natural,
-        discountValue: effectiveDiscount.value,
-        isAutoDiscount: effectiveDiscount.isAuto,
-        minimumCharge: effectiveDiscount.min,
-        maximumDiscount: effectiveDiscount.max,
-      ),
+    final request = SetDiscountOnTotalRequest(
+      cartId: cartId,
+      discountNatural: effectiveDiscount.natural,
+      discountValue: effectiveDiscount.value,
+      isAutoDiscount: effectiveDiscount.isAuto,
+      minimumCharge: effectiveDiscount.min,
+      maxDiscount: effectiveDiscount.max,
     );
+    log(
+      "max discount : ${effectiveDiscount.max} , request : ${request.toJson()} ",
+    );
+    final response = await setDiscountOnTotalUseCase(request);
     _serverInvoiceKey = _currentInvoiceDiscountKey();
     return response.mergeChangedItems(previous);
   }
@@ -2296,5 +2299,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         clearMessage: true,
       ),
     );
+  }
+
+  // change Delivery Cost
+  Future<void> _onChecngeDeliveryCoast(
+    ChangeDeliveryCostEvent event,
+    Emitter<CartState> emit,
+  ) async {
+    final response = await setPosTypeUseCase(
+      SetPosTypeRequest(
+        cartId: state.calculationCartId ?? "",
+        posType: CartOrderType.DELIVERY.apiValue,
+        serviceValue: event.coast,
+      ),
+    );
+    emit(state.copyWith(calculationResult: response));
   }
 }

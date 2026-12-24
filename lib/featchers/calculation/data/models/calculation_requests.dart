@@ -303,8 +303,8 @@ class SetDiscountOnTotalRequest {
   @JsonKey(name: 'minimumCharge')
   final double minimumCharge;
 
-  @JsonKey(name: 'MaximumDiscount')
-  final double maximumDiscount;
+  @JsonKey(name: 'MaxDiscount')
+  final double maxDiscount;
 
   const SetDiscountOnTotalRequest({
     required this.cartId,
@@ -312,7 +312,7 @@ class SetDiscountOnTotalRequest {
     required this.discountValue,
     this.isAutoDiscount = false,
     this.minimumCharge = 0,
-    this.maximumDiscount = 0,
+    this.maxDiscount = 0,
   });
 
   factory SetDiscountOnTotalRequest.fromJson(Map<String, dynamic> json) =>

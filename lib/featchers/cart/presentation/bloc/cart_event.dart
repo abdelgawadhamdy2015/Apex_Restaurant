@@ -90,6 +90,11 @@ class ChangeAddressEvent extends CartEvent {
   const ChangeAddressEvent(this.address);
 }
 
+class ChangeDeliveryCostEvent extends CartEvent {
+  final double coast;
+  const ChangeDeliveryCostEvent(this.coast);
+}
+
 /// Fired when the user confirms changes inside ItemCustomizationSheet while
 /// editing an item that's already in the cart (as opposed to adding a new
 /// one from the POS grid).
