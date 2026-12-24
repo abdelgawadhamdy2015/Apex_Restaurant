@@ -9,19 +9,34 @@ extension OrderItemsCalculationExtension on List<OrderItem> {
     return map((item) {
       final sizeDiscount = item.selectedSize?.discountForPosType(posTypeId);
 
-      // Size discount takes priority when configured.
+      // A size discount is scoped to its configured POS type(s).
+      // If this size has POS-specific discounts but none matches the newly
+      // selected type, explicitly clear the old item discount on the server.
+      final hasPosTypeDiscountConfiguration = item.selectedSize?.discounts
+              ?.any((entry) => entry?.discount != null) ==
+          true;
       final hasSizeDiscount =
           sizeDiscount != null && sizeDiscount.discountValue > 0;
+      final shouldClearOldSizeDiscount =
+          hasPosTypeDiscountConfiguration && sizeDiscount == null;
 
-      final discountValue = hasSizeDiscount
+      final discountValue = shouldClearOldSizeDiscount
+          ? 0.0
+          : hasSizeDiscount
           ? sizeDiscount.discountValue
           : item.discount;
 
-      final discountNatural = hasSizeDiscount
+      final discountNatural = shouldClearOldSizeDiscount
+          ? 0
+          : hasSizeDiscount
           ? sizeDiscount.discountNatural
           : (item.isPercentageDiscount ? 1 : 0);
 
-      final isAutoDiscount = hasSizeDiscount ? true : item.isAutoDiscount;
+      final isAutoDiscount = shouldClearOldSizeDiscount
+          ? false
+          : hasSizeDiscount
+          ? true
+          : item.isAutoDiscount;
 
       return EditItemOfListCalculationRequest(
         itemId: item.menuItem.itemId,
