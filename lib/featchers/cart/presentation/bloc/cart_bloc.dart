@@ -1586,6 +1586,30 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final id = state.calculationCartId;
     if (id != null && id.isNotEmpty) return;
 
+    // A cart created lazily must use the same fresh settings as an
+    // explicitly opened cart. Do not fetch settings during item syncs when
+    // a calculation cart already exists.
+    final settingsResponse = await getSettingsUseCase();
+    SettingsModel? latestSettings;
+    String? settingsError;
+    settingsResponse.when(
+      success: (data) {
+        if (data.result == 1) {
+          latestSettings = data.data;
+        } else {
+          settingsError = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
+        }
+      },
+      failure: (error) {
+        settingsError = error.apiErrorModel.errorMessageAr ??
+            'خطأ في تحميل الإعدادات';
+      },
+    );
+    if (latestSettings == null) {
+      throw Exception(settingsError ?? 'تعذر تحميل الإعدادات');
+    }
+    emit(state.copyWith(settingsModel: latestSettings));
+
     final cartId = await openNewCalculationCartUseCase(_openCartRequest());
     _resetCalculationSyncState();
     _serverSnapshotValid = true; // Newly opened calculation carts are empty.
