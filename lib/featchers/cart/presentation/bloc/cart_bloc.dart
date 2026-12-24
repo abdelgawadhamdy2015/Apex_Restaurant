@@ -27,6 +27,7 @@ import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:apex_restaurant/featchers/pos/domain/entities/get_items_request_model.dart';
 import 'package:apex_restaurant/featchers/pos/domain/usecases/pos_usecases.dart';
 import 'package:apex_restaurant/core/shared/model/settings_model.dart';
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 
 import '../../../../core/service/api_result.dart';
 import '../../data/enums/cart_enum.dart';
@@ -57,6 +58,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   final UpdatePosClientUseCase updatePosClientUseCase;
   final GetDynamicInvoiceDiscountUseCase getDynamicInvoiceDiscountUseCase;
   final GetSettingsUseCase getSettingsUseCase;
+  final GetUserSettingsUseCase getUserSettingsUseCase;
   final AddCalculationItemUseCase addCalculationItemUseCase;
   final OpenNewCalculationCartUseCase openNewCalculationCartUseCase;
 
@@ -115,6 +117,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     required this.updatePosClientUseCase,
     required this.getDynamicInvoiceDiscountUseCase,
     required this.getSettingsUseCase,
+    required this.getUserSettingsUseCase,
     required this.getAllDeliveryCompanyUseCase,
     required this.checkVoucherUseCase,
     required this.getMenuItemsByCompanyIdUseCase,
@@ -154,7 +157,13 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     _onSerial<SyncRestoredInvoiceEvent>(_onSyncRestoredInvoice);
     on<UpdateSettingsEvent>((event, emit) {
-      emit(state.copyWith(settingsModel: event.settings, clearMessage: true));
+      emit(
+        state.copyWith(
+          settingsModel: event.settings,
+          userSettingModel: event.userSettingModel,
+          clearMessage: true,
+        ),
+      );
     });
 
     on<SelectWaiterEvent>(
@@ -214,6 +223,58 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<ChangeAddressEvent>(_onChangeAddress);
   }
 
+  Future<void> _refreshSettings(Emitter<CartState> emit) async {
+    final (settingsResponse, userSettingsResponse) = await (
+      getSettingsUseCase(),
+      getUserSettingsUseCase(userId: ApiConstants.userId ?? 0),
+    ).wait;
+
+    SettingsModel? latestSettings;
+    UserSettingModel? latestUserSettings;
+    String? settingsError;
+
+    settingsResponse.when(
+      success: (data) {
+        if (data.result == 1) {
+          latestSettings = data.data;
+        } else {
+          settingsError = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
+        }
+      },
+      failure: (error) {
+        settingsError = error.apiErrorModel.errorMessageAr ??
+            'خطأ في تحميل الإعدادات';
+      },
+    );
+
+    userSettingsResponse.when(
+      success: (data) {
+        if (data.result == 1) {
+          latestUserSettings = data.data;
+        } else {
+          settingsError ??=
+              data.errorMessageAr ?? 'فشل في تحميل إعدادات المستخدم';
+        }
+      },
+      failure: (error) {
+        settingsError ??= error.apiErrorModel.errorMessageAr ??
+            'خطأ في تحميل إعدادات المستخدم';
+      },
+    );
+
+    if (latestSettings == null || latestUserSettings == null) {
+      throw Exception(settingsError ?? 'تعذر تحميل إعدادات النظام والمستخدم');
+    }
+
+    // Publish both refreshed models before building/sending OpenNewCart.
+    emit(
+      state.copyWith(
+        settingsModel: latestSettings,
+        userSettingModel: latestUserSettings,
+      ),
+    );
+  }
+
   Future<void> _onOpenCalculationCart(
     OpenNewCartEvent event,
     Emitter<CartState> emit,
@@ -221,34 +282,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     try {
       emit(state.copyWith(status: CartStatus.loading, clearMessage: true));
 
-      // Refresh server settings exactly once for each new cart.
-      // Await it before opening the calculation cart so all following
-      // calculations use the latest VAT/decimal configuration.
-      final settingsResponse = await getSettingsUseCase();
-      SettingsModel? latestSettings;
-      String? settingsError;
-      settingsResponse.when(
-        success: (data) {
-          if (data.result == 1) {
-            latestSettings = data.data;
-          } else {
-            settingsError = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
-          }
-        },
-        failure: (error) {
-          settingsError = error.apiErrorModel.errorMessageAr ??
-              'خطأ في تحميل الإعدادات';
-        },
-      );
-      if (latestSettings == null) {
-        throw Exception(settingsError ?? 'تعذر تحميل الإعدادات');
-      }
+      // Refresh system + user settings before creating a new calculation cart.
+      await _refreshSettings(emit);
 
-      emit(state.copyWith(settingsModel: latestSettings));
-
-      final cartId = await openNewCalculationCartUseCase(
-        event.openNewCartRequest,
-      );
+      // Build the request only after refreshing settings, so VAT, decimals,
+      // and other configuration values are never taken from stale state.
+      final cartId = await openNewCalculationCartUseCase(_openCartRequest());
       _resetCalculationSyncState();
       _serverSnapshotValid =
           true; // OpenNewCart starts with an empty item list.
@@ -1586,29 +1625,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final id = state.calculationCartId;
     if (id != null && id.isNotEmpty) return;
 
-    // A cart created lazily must use the same fresh settings as an
-    // explicitly opened cart. Do not fetch settings during item syncs when
-    // a calculation cart already exists.
-    final settingsResponse = await getSettingsUseCase();
-    SettingsModel? latestSettings;
-    String? settingsError;
-    settingsResponse.when(
-      success: (data) {
-        if (data.result == 1) {
-          latestSettings = data.data;
-        } else {
-          settingsError = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
-        }
-      },
-      failure: (error) {
-        settingsError = error.apiErrorModel.errorMessageAr ??
-            'خطأ في تحميل الإعدادات';
-      },
-    );
-    if (latestSettings == null) {
-      throw Exception(settingsError ?? 'تعذر تحميل الإعدادات');
-    }
-    emit(state.copyWith(settingsModel: latestSettings));
+    // A lazily created cart must use the same fresh system + user settings.
+    // This runs only when no calculation cart exists.
+    await _refreshSettings(emit);
 
     final cartId = await openNewCalculationCartUseCase(_openCartRequest());
     _resetCalculationSyncState();
