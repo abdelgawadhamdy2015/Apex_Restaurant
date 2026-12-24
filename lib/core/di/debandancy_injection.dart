@@ -419,7 +419,6 @@ Future<void> setupGetIt() async {
     () => PosBloc(
       getSettingsUseCase: getIt<GetSettingsUseCase>(),
       getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
-      getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
       getMenuCategories: getIt<GetMenuCategoriesUseCase>(),
       getfoodAdditivesUseCase: getIt<GetFoodAdditivesUseCase>(),
       itemsByCategoryUseCase: getIt<GetPosMenuItemsUseCase>(),
@@ -449,6 +448,7 @@ Future<void> setupGetIt() async {
       getDynamicInvoiceDiscountUseCase:
           getIt<GetDynamicInvoiceDiscountUseCase>(),
       getSettingsUseCase: getIt<GetSettingsUseCase>(),
+      getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
       checkVoucherUseCase: getIt<CheckVoucherUseCase>(),
       openNewCalculationCartUseCase: getIt<OpenNewCalculationCartUseCase>(),
       addCalculationItemUseCase: getIt<AddCalculationItemUseCase>(),
