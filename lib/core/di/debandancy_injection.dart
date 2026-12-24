@@ -419,6 +419,7 @@ Future<void> setupGetIt() async {
     () => PosBloc(
       getSettingsUseCase: getIt<GetSettingsUseCase>(),
       getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
+      getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
       getMenuCategories: getIt<GetMenuCategoriesUseCase>(),
       getfoodAdditivesUseCase: getIt<GetFoodAdditivesUseCase>(),
       itemsByCategoryUseCase: getIt<GetPosMenuItemsUseCase>(),
