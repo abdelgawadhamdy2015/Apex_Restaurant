@@ -82,7 +82,7 @@ class UpdateSettingsEvent extends CartEvent {
   const UpdateSettingsEvent(this.settings, this.userSettingModel);
 
   @override
-  List<Object?> get props => [settings];
+  List<Object?> get props => [settings, userSettingModel];
 }
 
 class ChangeAddressEvent extends CartEvent {
