@@ -447,6 +447,7 @@ Future<void> setupGetIt() async {
       updatePosClientUseCase: getIt<UpdatePosClientUseCase>(),
       getDynamicInvoiceDiscountUseCase:
           getIt<GetDynamicInvoiceDiscountUseCase>(),
+      getSettingsUseCase: getIt<GetSettingsUseCase>(),
       checkVoucherUseCase: getIt<CheckVoucherUseCase>(),
       openNewCalculationCartUseCase: getIt<OpenNewCalculationCartUseCase>(),
       addCalculationItemUseCase: getIt<AddCalculationItemUseCase>(),
