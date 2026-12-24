@@ -664,7 +664,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     if (shouldRecalculatePending) {
       _resetCalculationSyncState();
     }
-
+    log("calculation cart : ${data.cartId}");
     emit(
       state.copyWith(
         // Restored invoice data.
@@ -736,6 +736,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         calculationResult: shouldRecalculatePending
             ? null
             : data.calculationResult,
+        clearCalculationCart: data.cartId == null,
         // State flags.
         justRestored: true,
         isLoading: false,
@@ -1244,6 +1245,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     emit(state.copyWith(status: CartStatus.pindingLoading, clearMessage: true));
+    final editRequest = state.items.toEditItemOfListRequests(
+      vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0,
+      posTypeId: state.selectedOrderType.apiValue,
+      toHold: true,
+    );
+    await editListOfItemUsecase(
+      EditListOfItemsRequest(
+        cardId: state.calculationCartId ?? "",
+        items: editRequest,
+      ),
+    );
     final response = await savePendingRestaurantPosInvoiceUseCase(
       event.request,
     );
@@ -1786,7 +1798,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         updatedResult;
 
     _serverPosKey = key;
-    return updatedResult?.mergeChangedItems(state.calculationResult);
+    return updatedResult.mergeChangedItems(state.calculationResult);
   }
 
   String? _currentVoucherKey() {
@@ -2034,14 +2046,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
 
     try {
-      await _ensureCalculationCart(emit);
-
-      final cartId = state.calculationCartId!;
-
-      if (!_serverSnapshotValid) {
+      if (!_serverSnapshotValid || (state.calculationCartId?.isEmpty ?? true)) {
         await _recalculate(emit);
-        return;
+
+        // Stop only if recalculation failed or the snapshot is still invalid.
+        if (!_serverSnapshotValid ||
+            state.calculationCartId == null ||
+            state.calculationCartId!.isEmpty) {
+          return;
+        }
       }
+      final cartId = state.calculationCartId!;
 
       var result = state.calculationResult;
 
@@ -2248,6 +2263,54 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
     }
   }
+  // Future<void> _recalculate(
+  //   Emitter<CartState> emit, {
+  //   List<OrderItem>? changedItems,
+  // }) async {
+  //   emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
+  //   try {
+  //     // Always start from a fresh, empty server cart
+  //     // emit(state.copyWith(clearCalculationCart: true));
+  //     await _ensureCalculationCart(emit);
+  //     final cartId = state.calculationCartId!;
+
+  //     CalculationResult? result = await setPosTypeUseCase(
+  //       SetPosTypeRequest(
+  //         cartId: cartId,
+  //         posType: state.selectedOrderType.apiValue,
+  //         serviceValue: _calculationServiceValue,
+  //       ),
+  //     );
+  //     _serverPosKey = _posTypeKey();
+
+  //     for (var i = 0; i < state.items.length; i++) {
+  //       for (final request in state.calculationRequestsFor(
+  //         state.items[i],
+  //         i,
+  //         cartId,
+  //       )) {
+  //         final response = await addCalculationItemUseCase(request: request);
+  //         result = response?.mergeChangedItems(result) ?? result;
+  //       }
+  //     }
+
+  //     result =
+  //         await _applyInvoiceLevel(cartId, previousResult: result) ?? result;
+  //     _serverSnapshotValid = true;
+
+  //     emit(
+  //       state.copyWith(
+  //         calculationResult: result,
+  //         status: CartStatus.itemsUpdated,
+  //         clearMessage: true,
+  //       ),
+  //     );
+  //   } catch (e) {
+  //     _resetCalculationSyncState();
+  //     emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+  //   }
+  // }
 
   /// Only the invoice-level discount/voucher changed. Returns false on failure.
   Future<bool> _syncInvoiceLevel(Emitter<CartState> emit) async {
