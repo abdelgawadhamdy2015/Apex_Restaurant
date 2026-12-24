@@ -15,27 +15,26 @@ extension OrderItemsCalculationExtension on List<OrderItem> {
       final hasPosTypeDiscountConfiguration = item.selectedSize?.discounts
               ?.any((entry) => entry?.discount != null) ==
           true;
-      final hasSizeDiscount =
-          sizeDiscount != null && sizeDiscount.discountValue > 0;
+      final hasMatchingSizeDiscount = sizeDiscount != null;
       final shouldClearOldSizeDiscount =
-          hasPosTypeDiscountConfiguration && sizeDiscount == null;
+          hasPosTypeDiscountConfiguration && !hasMatchingSizeDiscount;
 
-      final discountValue = shouldClearOldSizeDiscount
-          ? 0.0
-          : hasSizeDiscount
+      final discountValue = hasMatchingSizeDiscount
           ? sizeDiscount.discountValue
+          : shouldClearOldSizeDiscount
+          ? 0.0
           : item.discount;
 
-      final discountNatural = shouldClearOldSizeDiscount
-          ? 0
-          : hasSizeDiscount
+      final discountNatural = hasMatchingSizeDiscount
           ? sizeDiscount.discountNatural
+          : shouldClearOldSizeDiscount
+          ? 0
           : (item.isPercentageDiscount ? 1 : 0);
 
-      final isAutoDiscount = shouldClearOldSizeDiscount
-          ? false
-          : hasSizeDiscount
+      final isAutoDiscount = hasMatchingSizeDiscount
           ? true
+          : shouldClearOldSizeDiscount
+          ? false
           : item.isAutoDiscount;
 
       return EditItemOfListCalculationRequest(
