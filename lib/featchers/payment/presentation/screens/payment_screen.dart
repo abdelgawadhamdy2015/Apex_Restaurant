@@ -92,6 +92,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
             if (state.successModel != null) {
               return PaymentSuccess(model: state.successModel!);
             }
+          } else if (state.status == PaymentStatus.error &&
+              state.additionData?.isNotEmpty == true) {
+            context.read<CartBloc>().add(
+              SetItemsHasErrorsEvent(additionData: state.additionData ?? []),
+            );
           }
 
           return Scaffold(

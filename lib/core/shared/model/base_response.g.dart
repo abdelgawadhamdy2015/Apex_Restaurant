@@ -39,6 +39,9 @@ BaseResponse<T> _$BaseResponseFromJson<T>(
   returnPosPrintFilesAr: json['returnPosPrintFilesAr'],
   returnPosPrintFilesEn: json['returnPosPrintFilesEn'],
   isAuthorizedOnDashboardData: json['isAuthorizedOnDashboardData'] as bool?,
+  additionData: (json['additionData'] as List<dynamic>?)
+      ?.map((e) => (e as num).toInt())
+      .toList(),
 );
 
 Map<String, dynamic> _$BaseResponseToJson<T>(
@@ -69,6 +72,7 @@ Map<String, dynamic> _$BaseResponseToJson<T>(
   'posPrintFilesEn': instance.posPrintFilesEn,
   'returnPosPrintFilesAr': instance.returnPosPrintFilesAr,
   'returnPosPrintFilesEn': instance.returnPosPrintFilesEn,
+  'additionData': instance.additionData,
   'isAuthorizedOnDashboardData': instance.isAuthorizedOnDashboardData,
 };
 

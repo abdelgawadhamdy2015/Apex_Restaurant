@@ -76,6 +76,13 @@ class UpdateItemsPriceWithCompanyEvent extends CartEvent {
   List<Object?> get props => [];
 }
 
+class SetItemsHasErrorsEvent extends CartEvent {
+  final List<int> additionData;
+  const SetItemsHasErrorsEvent({required this.additionData});
+  @override
+  List<Object?> get props => [additionData];
+}
+
 class UpdateSettingsEvent extends CartEvent {
   final SettingsModel? settings;
   final UserSettingModel? userSettingModel;

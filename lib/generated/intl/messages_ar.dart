@@ -61,9 +61,12 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m18(orderId) => "تم تغيير الطاولة للفاتورة ${orderId} بنجاح";
 
-  static String m19(vat) => "ضريبة القيمة المضافة : % ${vat} ";
+  static String m19(items) =>
+      "الأصناف التالية غير موجودة أو غير متاحة: ${items}";
 
-  static String m20(value) => "تم تطبيق القسيمة (${value} ريال)";
+  static String m20(vat) => "ضريبة القيمة المضافة : % ${vat} ";
+
+  static String m21(value) => "تم تطبيق القسيمة (${value} %)";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -557,6 +560,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pay": MessageLookupByLibrary.simpleMessage("سداد"),
     "payNow": MessageLookupByLibrary.simpleMessage("سداد"),
     "payment": MessageLookupByLibrary.simpleMessage("الدفع"),
+    "paymentFailed": MessageLookupByLibrary.simpleMessage(
+      "فشلت عملية الدفع. يرجى المحاولة مرة أخرى.",
+    ),
     "paymentMethod": MessageLookupByLibrary.simpleMessage("طريقة الدفع"),
     "paymentMethodBankTransfer": MessageLookupByLibrary.simpleMessage(
       "تحويل بنكي",
@@ -839,6 +845,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "type": MessageLookupByLibrary.simpleMessage("النوع"),
     "typeOfLeave": MessageLookupByLibrary.simpleMessage("نوع الإجازة"),
+    "unavailableItemsError": m19,
     "unexpectedError": MessageLookupByLibrary.simpleMessage(
       "حدث خطأ غير متوقع. حاول مرة أخرى.",
     ),
@@ -851,7 +858,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تقارير الإجازات",
     ),
     "vat": MessageLookupByLibrary.simpleMessage("ضريبة القيمة المضافة"),
-    "vatPrecentage": m19,
+    "vatPrecentage": m20,
     "verificationFailed": MessageLookupByLibrary.simpleMessage("فشل التحقق"),
     "verified": MessageLookupByLibrary.simpleMessage("تم التحقق"),
     "viewCart": MessageLookupByLibrary.simpleMessage("عرض السلة"),
@@ -860,7 +867,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "visa": MessageLookupByLibrary.simpleMessage("فيزا"),
     "voucher": MessageLookupByLibrary.simpleMessage("قسيمة شراء"),
-    "voucherApplied": m20,
+    "voucherApplied": m21,
     "waitLocation": MessageLookupByLibrary.simpleMessage(
       "يرجى الانتظار حتي يتم تحميل بيانات الموقع الحالى",
     ),

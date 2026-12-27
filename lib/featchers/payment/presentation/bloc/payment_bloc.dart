@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:developer';
 import 'package:apex_restaurant/core/service/api_error_handler.dart';
+import 'package:apex_restaurant/core/shared/language_service/language_service.dart';
 import 'package:apex_restaurant/core/shared/usescase/shared_usescase.dart';
 import 'package:apex_restaurant/core/shared/model/return_response.dart';
 import 'package:apex_restaurant/featchers/payment/data/model/payment_request_model.dart';
+import 'package:apex_restaurant/featchers/payment/domain/helpers/payment_helper.dart';
 import '../../../../core/service/api_result.dart';
 import '../../data/model/payment_success_model.dart';
 import '../../domain/usecase/process_payment_usecase.dart';
@@ -16,11 +17,12 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
   final PaymentMethodsUseCase paymentMethodsUseCase;
   final SaveRestaurantPosReturnInvoiceUseCase
   saveRestaurantPosReturnInvoiceUseCase;
-  // final PrintKitchenUseCase printKitchenUseCase;
+  final LanguageService languageService;
   PaymentBloc({
     required this.processPaymentUseCase,
     required this.paymentMethodsUseCase,
     required this.saveRestaurantPosReturnInvoiceUseCase,
+    required this.languageService,
     // required this.printKitchenUseCase,
   }) : super(const PaymentState()) {
     on<InitializePaymentEvent>(_onInitializePayment);
@@ -162,16 +164,24 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
 
     // Submit complete SaveRestaurantPosInvoiceRequest to UseCase
     final result = await processPaymentUseCase(event.invoiceRequest);
-
     result.when(
       success: (response) {
         if (response.result != 1) {
+          final errorMessage = PaymentErrorHelper.getUnavailableItemsMessage(
+            additionData: response.additionData ?? [],
+            items: event.invoiceRequest.items,
+            isArabic: languageService.currentLanguageCode == 'ar',
+            fallbackMessage: languageService.currentLanguageCode == 'ar'
+                ? response.errorMessageAr ??
+                      'فشلت عملية الدفع. يرجى المحاولة مرة أخرى.'
+                : response.errorMessageEn ??
+                      'Payment failed. Please try again.',
+          );
           emit(
             state.copyWith(
+              additionData: response.additionData,
               status: PaymentStatus.error,
-              errorMessage:
-                  response.errorMessageAr ??
-                  'فشلت عملية الدفع. يرجى المحاولة مرة أخرى.',
+              errorMessage: errorMessage,
             ),
           );
           return;
@@ -203,9 +213,6 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
         );
       },
       failure: (error) {
-        log(
-          'PaymentBloc: Payment processed successfully. Result: ${error.apiErrorModel.errorMessageAr ?? 'No error message provided.'}',
-        );
         emit(
           state.copyWith(
             status: PaymentStatus.error,

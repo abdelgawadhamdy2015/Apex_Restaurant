@@ -12,6 +12,6 @@ class AddCalculationVoucherUseCase {
 class RemoveCalculationVoucherUseCase {
   final CalculationRepository repository;
   RemoveCalculationVoucherUseCase(this.repository);
-  Future<CalculationResult> call(String cartId) =>
+  Future<CalculationResult> call({required String cartId}) =>
       repository.removeVoucher(cartId);
 }

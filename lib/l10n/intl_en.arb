@@ -500,7 +500,7 @@
     "remaining": "Remaining",
     "discount": "Discount",
     "selectFloor": "Select Floor",
-    "voucherApplied": "Voucher applied ({value} SAR)",
+    "voucherApplied": "Voucher applied ({value} %)",
     "discountApplied": "Discount applied ({value} SAR)",
     "invoiceReturnedSuccessfully": "Invoice returned successfully",
     "custodyLogTitle": "Custody Log",
@@ -571,5 +571,14 @@
     "paymentSuccess": "Payment Successful",
     "reservationPeriodError": "Please enter a valid reservation period.",
     "guestsCountError": "Please enter a valid number of guests.",
-    "reservationDateTimeMustBeFuture": "Reservation date and time must be in the future."
+    "reservationDateTimeMustBeFuture": "Reservation date and time must be in the future.",
+    "unavailableItemsError": "The following items are missing or unavailable: {items}",
+    "@unavailableItemsError": {
+        "placeholders": {
+            "items": {
+                "type": "String"
+            }
+        }
+    },
+    "paymentFailed": "Payment failed. Please try again."
 }

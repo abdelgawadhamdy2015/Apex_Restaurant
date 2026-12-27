@@ -156,6 +156,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _onSerial<ClearVoucherDiscountEvent>(_onClearVoucher);
 
     _onSerial<SyncRestoredInvoiceEvent>(_onSyncRestoredInvoice);
+    on<SetItemsHasErrorsEvent>((event, emit) {
+      emit(state.copyWith(itemsHasError: event.additionData));
+    });
     on<UpdateSettingsEvent>((event, emit) {
       emit(
         state.copyWith(
@@ -1256,6 +1259,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         items: editRequest,
       ),
     );
+    if (state.voucherData != null) {
+      await removeVoucherUseCase(cartId: state.calculationCartId ?? "");
+    }
     final response = await savePendingRestaurantPosInvoiceUseCase(
       event.request,
     );
@@ -1728,6 +1734,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   Future<CalculationResult?> _syncPosType(
     String cartId, {
+    List<OrderItem>? itemsToUpdate,
     List<DynamicDiscountModel>? activeDiscounts,
   }) async {
     final key = _posTypeKey();
@@ -1755,7 +1762,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     // Items that have size discounts configured for other POS types must be
     // explicitly edited with zero discount when the new type has no match.
     var updatedResult = result;
-    final itemsWithPosTypeDiscounts = state.items
+    final existingItems = itemsToUpdate ?? state.items;
+
+    final itemsWithPosTypeDiscounts = existingItems
         .where(
           (item) =>
               item.selectedSize?.discounts?.any(
@@ -1906,7 +1915,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
       if (_serverVoucherKey != voucherKey) {
         if (_serverVoucherKey != null) {
-          final removed = await removeVoucherUseCase(cartId);
+          final removed = await removeVoucherUseCase(cartId: cartId);
           result = removed.mergeChangedItems(result);
         }
 
@@ -1935,7 +1944,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     // Remove the previous voucher when no voucher is selected.
     if (_serverVoucherKey != null) {
-      final removed = await removeVoucherUseCase(cartId);
+      final removed = await removeVoucherUseCase(cartId: cartId);
       result = removed.mergeChangedItems(result);
       _serverVoucherKey = null;
     }
@@ -2047,8 +2056,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     try {
       if (!_serverSnapshotValid || (state.calculationCartId?.isEmpty ?? true)) {
-        await _recalculate(emit);
-
+        await _recalculate(emit, itemsToUpdate: oldItems);
         // Stop only if recalculation failed or the snapshot is still invalid.
         if (!_serverSnapshotValid ||
             state.calculationCartId == null ||
@@ -2061,7 +2069,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       var result = state.calculationResult;
 
       if (syncPosType || _serverPosKey != _posTypeKey()) {
-        result = await _syncPosType(cartId) ?? result;
+        result = await _syncPosType(cartId, itemsToUpdate: oldItems) ?? result;
       }
 
       // Build old requests.
@@ -2203,6 +2211,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> _recalculate(
     Emitter<CartState> emit, {
     List<OrderItem>? changedItems,
+    List<OrderItem>? itemsToUpdate,
   }) async {
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
 
@@ -2213,8 +2222,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       final posTypeId = state.selectedOrderType.apiValue;
 
       // Sync POS type first.
-      var result = await _syncPosType(cartId);
-
+      var result = await _syncPosType(cartId, itemsToUpdate: itemsToUpdate);
       // Check whether a dynamic discount exists for the selected POS type.
       final hasDiscountForCurrentPosType = state.activeDiscounts.any(
         (item) => item.discount != null && item.posTypeId == posTypeId,

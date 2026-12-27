@@ -137,12 +137,16 @@ RestaurantPosInvoiceItemRequest _$RestaurantPosInvoiceItemRequestFromJson(
           .toList() ??
       const [],
   invoiceDetailsId: (json['invoiceDetailsId'] as num?)?.toInt(),
+  itemNameAr: json['ItemNameAr'] as String,
+  itemNameEn: json['ItemNameEn'] as String,
 );
 
 Map<String, dynamic> _$RestaurantPosInvoiceItemRequestToJson(
   RestaurantPosInvoiceItemRequest instance,
 ) => <String, dynamic>{
   'ItemId': instance.itemId,
+  'ItemNameAr': instance.itemNameAr,
+  'ItemNameEn': instance.itemNameEn,
   'TransactionID': ?instance.transactionID,
   'SizeId': ?instance.sizeId,
   'Quantity': instance.quantity,

@@ -62,9 +62,12 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m18(orderId) =>
       "Table for the order ${orderId} has been changed successfully";
 
-  static String m19(vat) => "VAT : % ${vat} ";
+  static String m19(items) =>
+      "The following items are missing or unavailable: ${items}";
 
-  static String m20(value) => "Voucher applied (${value} SAR)";
+  static String m20(vat) => "VAT : % ${vat} ";
+
+  static String m21(value) => "Voucher applied (${value} %)";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -575,6 +578,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pay": MessageLookupByLibrary.simpleMessage("Pay"),
     "payNow": MessageLookupByLibrary.simpleMessage("Pay Now"),
     "payment": MessageLookupByLibrary.simpleMessage("Payment"),
+    "paymentFailed": MessageLookupByLibrary.simpleMessage(
+      "Payment failed. Please try again.",
+    ),
     "paymentMethod": MessageLookupByLibrary.simpleMessage("Payment Method"),
     "paymentMethodBankTransfer": MessageLookupByLibrary.simpleMessage(
       "Bank Transfer",
@@ -877,6 +883,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "type": MessageLookupByLibrary.simpleMessage("Type"),
     "typeOfLeave": MessageLookupByLibrary.simpleMessage("Type of Leave"),
+    "unavailableItemsError": m19,
     "unexpectedError": MessageLookupByLibrary.simpleMessage(
       "An unexpected error occurred. Please try again.",
     ),
@@ -889,7 +896,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Vacations Reports",
     ),
     "vat": MessageLookupByLibrary.simpleMessage("VAT"),
-    "vatPrecentage": m19,
+    "vatPrecentage": m20,
     "verificationFailed": MessageLookupByLibrary.simpleMessage(
       "Verification Failed",
     ),
@@ -900,7 +907,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "visa": MessageLookupByLibrary.simpleMessage("Visa"),
     "voucher": MessageLookupByLibrary.simpleMessage("Voucher"),
-    "voucherApplied": m20,
+    "voucherApplied": m21,
     "waitLocation": MessageLookupByLibrary.simpleMessage(
       "Please wait until the current location data is loaded",
     ),

@@ -24,7 +24,7 @@ class PaymentState extends Equatable {
   final ReturnResponseData? partialReturnResponseData;
   final PrintResponseData? printResponseData;
   final bool? isFullReturn;
-
+  final List<int>? additionData;
   const PaymentState({
     this.status = PaymentStatus.initial,
     this.totalAmount = 0.0,
@@ -40,6 +40,7 @@ class PaymentState extends Equatable {
     this.partialReturnResponseData,
     this.printResponseData,
     this.isFullReturn,
+    this.additionData,
   });
 
   double get remainingAmount =>
@@ -62,6 +63,7 @@ class PaymentState extends Equatable {
     bool? isFullReturn,
     bool clearMessage = false,
     bool clearSuccessModel = false,
+    List<int>? additionData,
   }) {
     return PaymentState(
       status: status ?? this.status,
@@ -81,6 +83,7 @@ class PaymentState extends Equatable {
       printResponseData: printResponseData ?? this.printResponseData,
       isFullReturn: isFullReturn ?? this.isFullReturn,
       errorMessage: clearMessage ? null : (errorMessage ?? this.errorMessage),
+      additionData: additionData,
     );
   }
 

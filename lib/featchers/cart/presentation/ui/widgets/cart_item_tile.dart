@@ -189,10 +189,16 @@ class CartItemTile extends StatelessWidget {
         (!isReturnInvoice || displayedQuantity > 1);
 
     return Container(
-      color: theme.colorScheme.onSurface,
       padding: EdgeInsets.symmetric(
         horizontal: spacing.md,
         vertical: spacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.onSurface,
+
+        border: cartState.itemsHasError?.contains(item.menuItem.itemId) == true
+            ? Border.all(color: theme.colorScheme.onError)
+            : null,
       ),
       child: InkWell(
         onTap: !isLockedReturn ? () => _openEditSheet(context) : null,
