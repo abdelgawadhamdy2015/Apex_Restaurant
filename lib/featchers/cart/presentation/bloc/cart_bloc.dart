@@ -1693,6 +1693,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final discountOn =
         (s?.posRestaurant?.activeDiscount ?? false) ||
         state.mode.ignoresActiveDiscountSetting;
+    final canAddDiscount =
+        (state.userSettingModel?.settings.posOtherSettings.posAddDiscount ??
+            false) ||
+        state.mode.ignoresActiveDiscountSetting;
     return OpenNewCartRequest(
       empId: ApiConstants.empId ?? 0,
       companyName: RestaurantConstants.appName,
@@ -1701,7 +1705,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       vatRatio: s?.vat?.vatDefaultValue ?? 0,
       applyTobaccoTax: s?.vat?.toppacoTaxActive ?? false,
       systemApplyDiscount: discountOn,
-      userCanAddDiscount: discountOn,
+      userCanAddDiscount: canAddDiscount,
       decimalCount: s?.other?.decimals ?? 2,
     );
   }
