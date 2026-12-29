@@ -7,7 +7,7 @@ import '../../domain/entities/reservation_entity.dart';
 import '../bloc/tables_bloc.dart';
 import '../bloc/tables_event.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
-import 'tablet-add_reservation.dart';
+import 'tablet_add_reservation.dart';
 
 class TabletReservationCardsList extends StatelessWidget {
   const TabletReservationCardsList({super.key, required this.reservations});

@@ -4,7 +4,7 @@ import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart'
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
 import 'package:apex_restaurant/featchers/tables/domain/entities/reservation_entity.dart';
 import 'package:apex_restaurant/featchers/tables/data/models/get_reservations_request.dart';
-import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/tablet-add_reservation.dart';
+import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/tablet_add_reservation.dart';
 import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/tablet_reservation_list.dart';
 import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/tablet_reservation_search_filter.dart';
 import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/tablet_reservation_status_filter.dart';
@@ -49,7 +49,11 @@ class _ReservationsTabletViewState extends State<ReservationsTabletView> {
       if (context.read<CartBloc>().state.persons.isEmpty) {
         context.read<CartBloc>().add(
           LoadPersonsData(
-            request: GetClientsRequest(pageNumber: 1, pageSize: 1000, isSupplier: false),
+            request: GetClientsRequest(
+              pageNumber: 1,
+              pageSize: 1000,
+              isSupplier: false,
+            ),
           ),
         );
       }
