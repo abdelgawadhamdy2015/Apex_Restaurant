@@ -310,6 +310,7 @@ mixin ItemDiscountHandler<T extends StatefulWidget> on State<T> {
 
     return cartState.mode.allowsManualDiscountEditing &&
         cartState.manualDiscountSettingOn &&
+        cartState.userCanAddDiscount &&
         !cartState.dynamicInvoiceDiscountIsActive &&
         !cartState.isCustomerDiscountApplied &&
         !cartState.isManualInvoiceDiscountApplied &&

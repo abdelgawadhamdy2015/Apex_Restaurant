@@ -42,7 +42,7 @@ class BottomActionButtons extends StatelessWidget {
       return [
         RestaurantPosPaymentRequest(
           paymentMethodId: methodId,
-          amount: state.paidAmount > 0 ? state.paidAmount : state.totalAmount,
+          amount: state.paidAmount,
         ),
       ];
     }

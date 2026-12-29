@@ -9,17 +9,17 @@ part of 'add_cash_transaction_request.dart';
 AddCashTransactionRequest _$AddCashTransactionRequestFromJson(
   Map<String, dynamic> json,
 ) => AddCashTransactionRequest(
-  cashAmount: (json['cashAmount'] as num).toDouble(),
-  signal: (json['signal'] as num).toInt(),
+  cashAmount: (json['CashAmount'] as num).toDouble(),
+  signal: (json['Signal'] as num).toInt(),
   employeesId: (json['employeesId'] as num).toInt(),
-  notes: json['notes'] as String?,
+  notes: json['Notes'] as String? ?? "",
 );
 
 Map<String, dynamic> _$AddCashTransactionRequestToJson(
   AddCashTransactionRequest instance,
 ) => <String, dynamic>{
-  'cashAmount': instance.cashAmount,
-  'signal': instance.signal,
+  'CashAmount': instance.cashAmount,
+  'Signal': instance.signal,
   'employeesId': instance.employeesId,
-  'notes': instance.notes,
+  'Notes': ?instance.notes,
 };

@@ -26,6 +26,8 @@ import 'package:apex_restaurant/featchers/cart/domain/extensions/order_item_calc
 import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:apex_restaurant/featchers/pos/domain/entities/get_items_request_model.dart';
 import 'package:apex_restaurant/featchers/pos/domain/usecases/pos_usecases.dart';
+import 'package:apex_restaurant/core/shared/model/settings_model.dart';
+import 'package:apex_restaurant/core/shared/model/user_setting_model.dart';
 
 import '../../../../core/service/api_result.dart';
 import '../../data/enums/cart_enum.dart';
@@ -55,6 +57,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   final AddPosClientUseCase addPosClientUseCase;
   final UpdatePosClientUseCase updatePosClientUseCase;
   final GetDynamicInvoiceDiscountUseCase getDynamicInvoiceDiscountUseCase;
+  final GetSettingsUseCase getSettingsUseCase;
+  final GetUserSettingsUseCase getUserSettingsUseCase;
   final AddCalculationItemUseCase addCalculationItemUseCase;
   final OpenNewCalculationCartUseCase openNewCalculationCartUseCase;
 
@@ -112,6 +116,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     required this.addPosClientUseCase,
     required this.updatePosClientUseCase,
     required this.getDynamicInvoiceDiscountUseCase,
+    required this.getSettingsUseCase,
+    required this.getUserSettingsUseCase,
     required this.getAllDeliveryCompanyUseCase,
     required this.checkVoucherUseCase,
     required this.getMenuItemsByCompanyIdUseCase,
@@ -139,6 +145,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _onSerial<RemoveItemEvent>(_onRemoveItem);
     _onSerial<EditCartItemEvent>(_onEditCartItem);
     _onSerial<ChangeOrderTypeEvent>(_onChangeOrderType);
+    _onSerial<ChangeDeliveryCostEvent>(_onChecngeDeliveryCoast);
+
     _onSerial<SelectCartTableEvent>(_onSelectTable);
     _onSerial<UpdateItemsPriceWithCompanyEvent>(_updateItemsPriceForCompanies);
     _onSerial<ClearCartEvent>(_onClearCartEvent);
@@ -148,8 +156,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _onSerial<ClearVoucherDiscountEvent>(_onClearVoucher);
 
     _onSerial<SyncRestoredInvoiceEvent>(_onSyncRestoredInvoice);
+    on<SetItemsHasErrorsEvent>((event, emit) {
+      emit(state.copyWith(itemsHasError: event.additionData));
+    });
+    on<UpdateInvoiceDateEvent>((event, emit) {
+      emit(state.copyWith(restoredInvoiceDate: event.invoiceDate));
+    });
     on<UpdateSettingsEvent>((event, emit) {
-      emit(state.copyWith(settingsModel: event.settings, clearMessage: true));
+      emit(
+        state.copyWith(
+          settingsModel: event.settings,
+          userSettingModel: event.userSettingModel,
+          clearMessage: true,
+        ),
+      );
     });
 
     on<SelectWaiterEvent>(
@@ -209,6 +229,59 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<ChangeAddressEvent>(_onChangeAddress);
   }
 
+  Future<void> _refreshSettings(Emitter<CartState> emit) async {
+    final (settingsResponse, userSettingsResponse) = await (
+      getSettingsUseCase(),
+      getUserSettingsUseCase(userId: ApiConstants.userId ?? 0),
+    ).wait;
+
+    SettingsModel? latestSettings;
+    UserSettingModel? latestUserSettings;
+    String? settingsError;
+
+    settingsResponse.when(
+      success: (data) {
+        if (data.result == 1) {
+          latestSettings = data.data;
+        } else {
+          settingsError = data.errorMessageAr ?? 'فشل في تحميل الإعدادات';
+        }
+      },
+      failure: (error) {
+        settingsError =
+            error.apiErrorModel.errorMessageAr ?? 'خطأ في تحميل الإعدادات';
+      },
+    );
+
+    userSettingsResponse.when(
+      success: (data) {
+        if (data.result == 1) {
+          latestUserSettings = data.data;
+        } else {
+          settingsError ??=
+              data.errorMessageAr ?? 'فشل في تحميل إعدادات المستخدم';
+        }
+      },
+      failure: (error) {
+        settingsError ??=
+            error.apiErrorModel.errorMessageAr ??
+            'خطأ في تحميل إعدادات المستخدم';
+      },
+    );
+
+    if (latestSettings == null || latestUserSettings == null) {
+      throw Exception(settingsError ?? 'تعذر تحميل إعدادات النظام والمستخدم');
+    }
+
+    // Publish both refreshed models before building/sending OpenNewCart.
+    emit(
+      state.copyWith(
+        settingsModel: latestSettings,
+        userSettingModel: latestUserSettings,
+      ),
+    );
+  }
+
   Future<void> _onOpenCalculationCart(
     OpenNewCartEvent event,
     Emitter<CartState> emit,
@@ -216,9 +289,12 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     try {
       emit(state.copyWith(status: CartStatus.loading, clearMessage: true));
 
-      final cartId = await openNewCalculationCartUseCase(
-        event.openNewCartRequest,
-      );
+      // Refresh system + user settings before creating a new calculation cart.
+      await _refreshSettings(emit);
+
+      // Build the request only after refreshing settings, so VAT, decimals,
+      // and other configuration values are never taken from stale state.
+      final cartId = await openNewCalculationCartUseCase(_openCartRequest());
       _resetCalculationSyncState();
       _serverSnapshotValid =
           true; // OpenNewCart starts with an empty item list.
@@ -594,7 +670,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     if (shouldRecalculatePending) {
       _resetCalculationSyncState();
     }
-
+    log("calculation cart : ${data.cartId}");
     emit(
       state.copyWith(
         // Restored invoice data.
@@ -666,6 +742,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         calculationResult: shouldRecalculatePending
             ? null
             : data.calculationResult,
+        clearCalculationCart: data.cartId == null,
         // State flags.
         justRestored: true,
         isLoading: false,
@@ -1174,6 +1251,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     Emitter<CartState> emit,
   ) async {
     emit(state.copyWith(status: CartStatus.pindingLoading, clearMessage: true));
+    final editRequest = state.items.toEditItemOfListRequests(
+      vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0,
+      posTypeId: state.selectedOrderType.apiValue,
+      toHold: true,
+    );
+    await editListOfItemUsecase(
+      EditListOfItemsRequest(
+        cardId: state.calculationCartId ?? "",
+        items: editRequest,
+      ),
+    );
+    if (state.voucherData != null) {
+      await removeVoucherUseCase(cartId: state.calculationCartId ?? "");
+    }
     final response = await savePendingRestaurantPosInvoiceUseCase(
       event.request,
     );
@@ -1555,6 +1646,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> _ensureCalculationCart(Emitter<CartState> emit) async {
     final id = state.calculationCartId;
     if (id != null && id.isNotEmpty) return;
+
+    // A lazily created cart must use the same fresh system + user settings.
+    // This runs only when no calculation cart exists.
+    await _refreshSettings(emit);
+
     final cartId = await openNewCalculationCartUseCase(_openCartRequest());
     _resetCalculationSyncState();
     _serverSnapshotValid = true; // Newly opened calculation carts are empty.
@@ -1600,6 +1696,10 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     final discountOn =
         (s?.posRestaurant?.activeDiscount ?? false) ||
         state.mode.ignoresActiveDiscountSetting;
+    final canAddDiscount =
+        (state.userSettingModel?.settings.posOtherSettings.posAddDiscount ??
+            false) ||
+        state.mode.ignoresActiveDiscountSetting;
     return OpenNewCartRequest(
       empId: ApiConstants.empId ?? 0,
       companyName: RestaurantConstants.appName,
@@ -1608,7 +1708,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       vatRatio: s?.vat?.vatDefaultValue ?? 0,
       applyTobaccoTax: s?.vat?.toppacoTaxActive ?? false,
       systemApplyDiscount: discountOn,
-      userCanAddDiscount: discountOn,
+      userCanAddDiscount: canAddDiscount,
       decimalCount: s?.other?.decimals ?? 2,
     );
   }
@@ -1641,6 +1741,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
   Future<CalculationResult?> _syncPosType(
     String cartId, {
+    List<OrderItem>? itemsToUpdate,
     List<DynamicDiscountModel>? activeDiscounts,
   }) async {
     final key = _posTypeKey();
@@ -1664,7 +1765,37 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       ),
     );
 
-    // Check whether the current POS Type has an applicable discount.
+    // Re-apply POS-type-scoped item discounts after changing the POS type.
+    // Items that have size discounts configured for other POS types must be
+    // explicitly edited with zero discount when the new type has no match.
+    var updatedResult = result;
+    final existingItems = itemsToUpdate ?? state.items;
+
+    final itemsWithPosTypeDiscounts = existingItems
+        .where(
+          (item) =>
+              item.selectedSize?.discounts?.any(
+                (entry) => entry?.discount != null,
+              ) ==
+              true,
+        )
+        .toList();
+
+    if (itemsWithPosTypeDiscounts.isNotEmpty) {
+      final editRequests = itemsWithPosTypeDiscounts.toEditItemOfListRequests(
+        posTypeId: posTypeId,
+        vatRatio: state.settingsModel?.vat?.vatDefaultValue ?? 0.0,
+      );
+
+      if (editRequests.isNotEmpty) {
+        final editResponse = await editListOfItemUsecase(
+          EditListOfItemsRequest(cardId: cartId, items: editRequests),
+        );
+        updatedResult = editResponse.mergeChangedItems(updatedResult);
+      }
+    }
+
+    // Check whether the current POS Type has an applicable invoice discount.
     final hasDiscountForCurrentPosType = activeDiscounts?.isNotEmpty == true
         ? activeDiscounts!.any(
             (item) => item.discount != null && item.posTypeId == posTypeId,
@@ -1673,15 +1804,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
             (item) => item.discount != null && item.posTypeId == posTypeId,
           );
 
-    // Apply the matching discount, or explicitly clear the old discount.
-    final updatedResult = await _applyInvoiceLevel(
-      cartId,
-      previousResult: result,
-      forceZeroDiscount: !hasDiscountForCurrentPosType,
-    );
-    _serverPosKey = key;
+    // Apply the matching invoice discount, or explicitly clear the old one.
+    updatedResult =
+        await _applyInvoiceLevel(
+          cartId,
+          previousResult: updatedResult,
+          forceZeroDiscount: !hasDiscountForCurrentPosType,
+        ) ??
+        updatedResult;
 
-    return updatedResult?.mergeChangedItems(state.calculationResult);
+    _serverPosKey = key;
+    return updatedResult.mergeChangedItems(state.calculationResult);
   }
 
   String? _currentVoucherKey() {
@@ -1741,17 +1874,18 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     CalculationResult? previous,
   ) async {
     final effectiveDiscount = _effectiveInvoiceDiscountForCalculation(d);
-
-    final response = await setDiscountOnTotalUseCase(
-      SetDiscountOnTotalRequest(
-        cartId: cartId,
-        discountNatural: effectiveDiscount.natural,
-        discountValue: effectiveDiscount.value,
-        isAutoDiscount: effectiveDiscount.isAuto,
-        minimumCharge: effectiveDiscount.min,
-        maximumDiscount: effectiveDiscount.max,
-      ),
+    final request = SetDiscountOnTotalRequest(
+      cartId: cartId,
+      discountNatural: effectiveDiscount.natural,
+      discountValue: effectiveDiscount.value,
+      isAutoDiscount: effectiveDiscount.isAuto,
+      minimumCharge: effectiveDiscount.min,
+      maxDiscount: effectiveDiscount.max,
     );
+    log(
+      "max discount : ${effectiveDiscount.max} , request : ${request.toJson()} ",
+    );
+    final response = await setDiscountOnTotalUseCase(request);
     _serverInvoiceKey = _currentInvoiceDiscountKey();
     return response.mergeChangedItems(previous);
   }
@@ -1788,7 +1922,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
       if (_serverVoucherKey != voucherKey) {
         if (_serverVoucherKey != null) {
-          final removed = await removeVoucherUseCase(cartId);
+          final removed = await removeVoucherUseCase(cartId: cartId);
           result = removed.mergeChangedItems(result);
         }
 
@@ -1797,11 +1931,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         final response = await addVoucherUseCase(
           AddVoucherRequest(
             cartId: cartId,
-            code: voucher.voucherCode!,
+            voucherId: voucher.voucherCode!,
             discountNatural: voucher.discountNatural == 1
                 ? DiscountNatural.ratio
                 : DiscountNatural.value,
-            discountValue: voucher.discountValue ?? 0,
+            voucherValue: voucher.discountValue ?? 0,
             minimumCharge: voucher.minimumCharge ?? 0,
             maximumDiscount: voucher.maximumDiscountValue ?? 0,
           ),
@@ -1817,7 +1951,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     // Remove the previous voucher when no voucher is selected.
     if (_serverVoucherKey != null) {
-      final removed = await removeVoucherUseCase(cartId);
+      final removed = await removeVoucherUseCase(cartId: cartId);
       result = removed.mergeChangedItems(result);
       _serverVoucherKey = null;
     }
@@ -1928,19 +2062,21 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
 
     try {
-      await _ensureCalculationCart(emit);
-
-      final cartId = state.calculationCartId!;
-
-      if (!_serverSnapshotValid) {
-        await _recalculate(emit);
-        return;
+      if (!_serverSnapshotValid || (state.calculationCartId?.isEmpty ?? true)) {
+        await _recalculate(emit, itemsToUpdate: oldItems);
+        // Stop only if recalculation failed or the snapshot is still invalid.
+        if (!_serverSnapshotValid ||
+            state.calculationCartId == null ||
+            state.calculationCartId!.isEmpty) {
+          return;
+        }
       }
+      final cartId = state.calculationCartId!;
 
       var result = state.calculationResult;
 
       if (syncPosType || _serverPosKey != _posTypeKey()) {
-        result = await _syncPosType(cartId) ?? result;
+        result = await _syncPosType(cartId, itemsToUpdate: oldItems) ?? result;
       }
 
       // Build old requests.
@@ -2082,6 +2218,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> _recalculate(
     Emitter<CartState> emit, {
     List<OrderItem>? changedItems,
+    List<OrderItem>? itemsToUpdate,
   }) async {
     emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
 
@@ -2092,8 +2229,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       final posTypeId = state.selectedOrderType.apiValue;
 
       // Sync POS type first.
-      var result = await _syncPosType(cartId);
-
+      var result = await _syncPosType(cartId, itemsToUpdate: itemsToUpdate);
       // Check whether a dynamic discount exists for the selected POS type.
       final hasDiscountForCurrentPosType = state.activeDiscounts.any(
         (item) => item.discount != null && item.posTypeId == posTypeId,
@@ -2142,6 +2278,54 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
     }
   }
+  // Future<void> _recalculate(
+  //   Emitter<CartState> emit, {
+  //   List<OrderItem>? changedItems,
+  // }) async {
+  //   emit(state.copyWith(status: CartStatus.itemsUpdateing, clearMessage: true));
+
+  //   try {
+  //     // Always start from a fresh, empty server cart
+  //     // emit(state.copyWith(clearCalculationCart: true));
+  //     await _ensureCalculationCart(emit);
+  //     final cartId = state.calculationCartId!;
+
+  //     CalculationResult? result = await setPosTypeUseCase(
+  //       SetPosTypeRequest(
+  //         cartId: cartId,
+  //         posType: state.selectedOrderType.apiValue,
+  //         serviceValue: _calculationServiceValue,
+  //       ),
+  //     );
+  //     _serverPosKey = _posTypeKey();
+
+  //     for (var i = 0; i < state.items.length; i++) {
+  //       for (final request in state.calculationRequestsFor(
+  //         state.items[i],
+  //         i,
+  //         cartId,
+  //       )) {
+  //         final response = await addCalculationItemUseCase(request: request);
+  //         result = response?.mergeChangedItems(result) ?? result;
+  //       }
+  //     }
+
+  //     result =
+  //         await _applyInvoiceLevel(cartId, previousResult: result) ?? result;
+  //     _serverSnapshotValid = true;
+
+  //     emit(
+  //       state.copyWith(
+  //         calculationResult: result,
+  //         status: CartStatus.itemsUpdated,
+  //         clearMessage: true,
+  //       ),
+  //     );
+  //   } catch (e) {
+  //     _resetCalculationSyncState();
+  //     emit(state.copyWith(status: CartStatus.failure, errorMessage: _msg(e)));
+  //   }
+  // }
 
   /// Only the invoice-level discount/voucher changed. Returns false on failure.
   Future<bool> _syncInvoiceLevel(Emitter<CartState> emit) async {
@@ -2296,5 +2480,20 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         clearMessage: true,
       ),
     );
+  }
+
+  // change Delivery Cost
+  Future<void> _onChecngeDeliveryCoast(
+    ChangeDeliveryCostEvent event,
+    Emitter<CartState> emit,
+  ) async {
+    final response = await setPosTypeUseCase(
+      SetPosTypeRequest(
+        cartId: state.calculationCartId ?? "",
+        posType: CartOrderType.DELIVERY.apiValue,
+        serviceValue: event.coast,
+      ),
+    );
+    emit(state.copyWith(calculationResult: response));
   }
 }

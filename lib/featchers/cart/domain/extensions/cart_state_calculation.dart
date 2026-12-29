@@ -267,7 +267,9 @@ extension CartStateCalculation on CartState {
         quantity: mode.quantityOf(item),
         unitPrice: _unitPriceOf(item),
         vatRatio: _vatRatio,
-        itemDiscount: manualDiscountSettingOn ? requestItemDiscount : 0,
+        itemDiscount: manualDiscountSettingOn && userCanAddDiscount
+            ? requestItemDiscount
+            : 0,
         discountNatural: resolvedDiscount.isPercentage
             ? DiscountNatural.ratio
             : DiscountNatural.value,

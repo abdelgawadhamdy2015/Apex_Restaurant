@@ -76,18 +76,35 @@ class UpdateItemsPriceWithCompanyEvent extends CartEvent {
   List<Object?> get props => [];
 }
 
+class SetItemsHasErrorsEvent extends CartEvent {
+  final List<int> additionData;
+  const SetItemsHasErrorsEvent({required this.additionData});
+  @override
+  List<Object?> get props => [additionData];
+}
+
+class UpdateInvoiceDateEvent extends CartEvent {
+  const UpdateInvoiceDateEvent({required this.invoiceDate});
+  final DateTime invoiceDate;
+}
+
 class UpdateSettingsEvent extends CartEvent {
   final SettingsModel? settings;
   final UserSettingModel? userSettingModel;
   const UpdateSettingsEvent(this.settings, this.userSettingModel);
 
   @override
-  List<Object?> get props => [settings];
+  List<Object?> get props => [settings, userSettingModel];
 }
 
 class ChangeAddressEvent extends CartEvent {
   final ClientAddressModel address;
   const ChangeAddressEvent(this.address);
+}
+
+class ChangeDeliveryCostEvent extends CartEvent {
+  final double coast;
+  const ChangeDeliveryCostEvent(this.coast);
 }
 
 /// Fired when the user confirms changes inside ItemCustomizationSheet while

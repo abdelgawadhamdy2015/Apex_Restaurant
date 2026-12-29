@@ -5,6 +5,7 @@ import '../../../cart/data/models/pos_client_model.dart';
 import '../../../cart/data/models/get_client_request.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
 import '../../../cart/presentation/bloc/cart_event.dart';
+import '../../../cart/presentation/bloc/cart_state.dart';
 import '../../data/models/reservation_requests.dart';
 import '../../domain/entities/table_entity.dart';
 import '../../domain/entities/reservation_entity.dart';
@@ -26,7 +27,6 @@ class TabletAddReservationDialog extends StatefulWidget {
   });
 
   final ReservationEntity? reservation;
-
   final List<TableEntity> tables;
   final List<PosClientModel> personList;
 
@@ -37,11 +37,13 @@ class TabletAddReservationDialog extends StatefulWidget {
     ReservationEntity? reservation,
   }) async {
     final selectedFloor = context.read<TablesBloc>().state.selectedFloor;
+
     context.read<TablesBloc>().add(
       const FetchTablesEvent(
         GetTablesRequest(pageNumber: 1, pageSize: 1000, forPOS: false),
       ),
     );
+
     if (context.read<CartBloc>().state.persons.isEmpty) {
       context.read<CartBloc>().add(
         LoadPersonsData(
@@ -53,6 +55,7 @@ class TabletAddReservationDialog extends StatefulWidget {
         ),
       );
     }
+
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -74,6 +77,7 @@ class TabletAddReservationDialog extends StatefulWidget {
         ),
       ),
     );
+
     if (context.mounted && selectedFloor != null) {
       context.read<TablesBloc>().add(
         FetchTablesEvent(
@@ -96,6 +100,8 @@ class TabletAddReservationDialog extends StatefulWidget {
 class _TabletAddReservationDialogState
     extends State<TabletAddReservationDialog> {
   final _customerNameController = TextEditingController();
+  final _customerFocusNode = FocusNode();
+
   final _seatsController = TextEditingController();
   final _periodController = TextEditingController();
   final _notesController = TextEditingController();
@@ -107,44 +113,92 @@ class _TabletAddReservationDialogState
   TimeOfDay? _selectedTime;
   PosClientModel? _selectedPerson;
 
+  bool _customerInitialized = false;
+
   @override
   void initState() {
     super.initState();
+
     final reservation = widget.reservation;
+
     if (reservation == null) {
-      if (widget.tables.isNotEmpty) _selectedTable = widget.tables.first;
+      if (widget.tables.isNotEmpty) {
+        _selectedTable = widget.tables.first;
+      }
       return;
     }
 
     final tableIndex = widget.tables.indexWhere(
-      (t) => t.id == reservation.tableId,
+      (table) => table.id == reservation.tableId,
     );
-    if (tableIndex >= 0) _selectedTable = widget.tables[tableIndex];
-    final personIndex = widget.personList.indexWhere(
-      (p) => p.id.toString() == reservation.customerId,
-    );
-    if (personIndex >= 0) {
-      _selectedPerson = widget.personList[personIndex];
-      _customerNameController.text = _selectedPerson?.arabicName ?? '';
+
+    if (tableIndex >= 0) {
+      _selectedTable = widget.tables[tableIndex];
     }
+
     _seatsController.text = reservation.seatsCount.toString();
     _periodController.text = reservation.durationMinutes.toString();
     _notesController.text = reservation.notes ?? '';
+
     _selectedDate = reservation.dateTime;
     _selectedTime = TimeOfDay.fromDateTime(reservation.dateTime);
+
     _dateController.text =
-        '${reservation.dateTime.year}-${reservation.dateTime.month.toString().padLeft(2, '0')}-${reservation.dateTime.day.toString().padLeft(2, '0')}';
-    _timeController.text = _selectedTime!.format(context);
+        '${reservation.dateTime.year}-'
+        '${reservation.dateTime.month.toString().padLeft(2, '0')}-'
+        '${reservation.dateTime.day.toString().padLeft(2, '0')}';
+
+    // Initialize the customer from the provided list first.
+    _initializeSelectedCustomer(widget.personList);
+
+    // Also check the currently loaded CartBloc customers.
+    _initializeSelectedCustomer(context.read<CartBloc>().state.persons);
+  }
+
+  void _initializeSelectedCustomer(List<PosClientModel> persons) {
+    final reservation = widget.reservation;
+
+    if (reservation == null || _customerInitialized) return;
+
+    final customerId = reservation.customerId.toString();
+
+    final personIndex = persons.indexWhere(
+      (person) => person.id.toString() == customerId,
+    );
+
+    if (personIndex == -1) return;
+
+    final person = persons[personIndex];
+
+    _selectedPerson = person;
+    _customerNameController.text = person.arabicName ?? '';
+    _customerInitialized = true;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final reservation = widget.reservation;
+
+    if (reservation != null && _timeController.text.isEmpty) {
+      _timeController.text = TimeOfDay.fromDateTime(
+        reservation.dateTime,
+      ).format(context);
+    }
   }
 
   @override
   void dispose() {
     _customerNameController.dispose();
+    _customerFocusNode.dispose();
+
     _seatsController.dispose();
     _periodController.dispose();
     _notesController.dispose();
     _dateController.dispose();
     _timeController.dispose();
+
     super.dispose();
   }
 
@@ -155,12 +209,14 @@ class _TabletAddReservationDialogState
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
+
     if (picked == null) return;
 
     setState(() {
       _selectedDate = picked;
       _dateController.text =
-          '${picked.year}-${picked.month.toString().padLeft(2, '0')}-'
+          '${picked.year}-'
+          '${picked.month.toString().padLeft(2, '0')}-'
           '${picked.day.toString().padLeft(2, '0')}';
     });
   }
@@ -170,6 +226,7 @@ class _TabletAddReservationDialogState
       context: context,
       initialTime: _selectedTime ?? TimeOfDay.now(),
     );
+
     if (picked == null) return;
 
     setState(() {
@@ -187,6 +244,7 @@ class _TabletAddReservationDialogState
       );
       return;
     }
+
     if (_selectedTable == null) {
       HelperMethods.showSnackBar(
         context: context,
@@ -195,7 +253,9 @@ class _TabletAddReservationDialogState
       );
       return;
     }
+
     final seatsCount = int.tryParse(_seatsController.text);
+
     if (seatsCount == null || seatsCount <= 0) {
       HelperMethods.showSnackBar(
         context: context,
@@ -204,7 +264,9 @@ class _TabletAddReservationDialogState
       );
       return;
     }
+
     final period = int.tryParse(_periodController.text);
+
     if (period == null || period <= 0) {
       HelperMethods.showSnackBar(
         context: context,
@@ -213,6 +275,7 @@ class _TabletAddReservationDialogState
       );
       return;
     }
+
     if (_selectedDate == null || _selectedTime == null) {
       HelperMethods.showSnackBar(
         context: context,
@@ -320,80 +383,105 @@ class _TabletAddReservationDialogState
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(width: 24), // Balance cross button layout
+          const SizedBox(width: 24),
         ],
       ),
     );
   }
 
   Widget _buildCustomerField(ThemeData theme, dynamic spacing, S lang) {
-    final persons = context.watch<CartBloc>().state.persons;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Autocomplete<PosClientModel>(
-          displayStringForOption: (person) => person.arabicName ?? "",
-          optionsBuilder: (textEditingValue) {
-            final query = textEditingValue.text.toLowerCase();
-            if (query.isEmpty) return persons;
-            return persons.where(
-              (person) =>
-                  (person.arabicName ?? "").toLowerCase().contains(query),
-            );
-          },
-          onSelected: (selection) {
-            _selectedPerson = selection;
-            _customerNameController.text = selection.arabicName ?? "";
-          },
-          fieldViewBuilder: (context, textController, focusNode, _) {
-            return TextField(
-              controller: textController,
-              focusNode: focusNode,
-              onChanged: (value) {
-                _customerNameController.text = value;
-                if (_selectedPerson != null &&
-                    _selectedPerson!.arabicName != value) {
-                  _selectedPerson = null;
-                }
-              },
-              decoration: _decoration(theme, lang.enterCustomerNameHint),
-            );
-          },
-          optionsViewBuilder: (context, onSelected, options) {
-            return Align(
-              alignment: Alignment.topLeft,
-              child: Material(
-                elevation: 4.0,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: context.appExtraTheme.cancelPorder),
-                  borderRadius: BorderRadius.circular(spacing.radiusMd),
-                ),
-                child: SizedBox(
-                  width: constraints.maxWidth,
-                  height: 200,
-                  child: ListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: options.length,
-                    itemBuilder: (context, index) {
-                      final option = options.elementAt(index);
-                      return ListTile(
-                        leading: const Icon(Icons.person_outline),
-                        title: Text(
-                          option.arabicName ?? "",
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        subtitle: option.phone != null
-                            ? Text(option.phone!)
-                            : null,
-                        onTap: () => onSelected(option),
-                      );
+    return BlocListener<CartBloc, CartState>(
+      listenWhen: (previous, current) => previous.persons != current.persons,
+      listener: (context, state) {
+        // Customer data may arrive after the dialog is opened.
+        if (!_customerInitialized) {
+          _initializeSelectedCustomer(state.persons);
+
+          if (_customerInitialized && mounted) {
+            setState(() {});
+          }
+        }
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final persons = context.watch<CartBloc>().state.persons;
+
+          return RawAutocomplete<PosClientModel>(
+            textEditingController: _customerNameController,
+            focusNode: _customerFocusNode,
+            displayStringForOption: (person) => person.arabicName ?? '',
+            optionsBuilder: (textEditingValue) {
+              final query = textEditingValue.text.trim().toLowerCase();
+
+              if (query.isEmpty) {
+                return persons;
+              }
+
+              return persons.where(
+                (person) =>
+                    (person.arabicName ?? '').toLowerCase().contains(query),
+              );
+            },
+            onSelected: (selection) {
+              setState(() {
+                _selectedPerson = selection;
+                _customerNameController.text = selection.arabicName ?? '';
+              });
+            },
+            fieldViewBuilder:
+                (context, textController, focusNode, onFieldSubmitted) {
+                  return TextField(
+                    controller: textController,
+                    focusNode: focusNode,
+                    onChanged: (value) {
+                      if (_selectedPerson != null &&
+                          _selectedPerson!.arabicName != value) {
+                        setState(() {
+                          _selectedPerson = null;
+                        });
+                      }
                     },
+                    decoration: _decoration(theme, lang.enterCustomerNameHint),
+                  );
+                },
+            optionsViewBuilder: (context, onSelected, options) {
+              return Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  shape: RoundedRectangleBorder(
+                    side: BorderSide(color: context.appExtraTheme.cancelPorder),
+                    borderRadius: BorderRadius.circular(spacing.radiusMd),
+                  ),
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    height: 200,
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      itemCount: options.length,
+                      itemBuilder: (context, index) {
+                        final option = options.elementAt(index);
+
+                        return ListTile(
+                          leading: const Icon(Icons.person_outline),
+                          title: Text(
+                            option.arabicName ?? '',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          subtitle: option.phone != null
+                              ? Text(option.phone!)
+                              : null,
+                          onTap: () => onSelected(option),
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -401,15 +489,26 @@ class _TabletAddReservationDialogState
     final tables = context.watch<TablesBloc>().state.tables.isNotEmpty
         ? context.watch<TablesBloc>().state.tables
         : widget.tables;
+
     TableEntity? selectedValue;
+
     final targetTableId = _selectedTable?.id ?? widget.reservation?.tableId;
+
     if (targetTableId != null) {
       final index = tables.indexWhere((table) => table.id == targetTableId);
-      if (index >= 0) selectedValue = tables[index];
-      if (index >= 0 && !identical(_selectedTable, tables[index])) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) setState(() => _selectedTable = tables[index]);
-        });
+
+      if (index >= 0) {
+        selectedValue = tables[index];
+
+        if (!identical(_selectedTable, tables[index])) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _selectedTable = tables[index];
+              });
+            }
+          });
+        }
       }
     }
 
@@ -428,7 +527,11 @@ class _TabletAddReservationDialogState
             ),
           )
           .toList(),
-      onChanged: (value) => setState(() => _selectedTable = value),
+      onChanged: (value) {
+        setState(() {
+          _selectedTable = value;
+        });
+      },
     );
   }
 
@@ -446,6 +549,7 @@ class _TabletAddReservationDialogState
           BlocBuilder<TablesBloc, TablesState>(
             builder: (context, state) {
               final isLoading = state.status == TablesStatus.loading;
+
               return ElevatedButton.icon(
                 onPressed: isLoading ? null : () => _submit(lang),
                 icon: isLoading
@@ -513,6 +617,7 @@ class _TabletAddReservationDialogState
       listener: (context, state) {
         if (state.status == TablesStatus.reservationSuccess) {
           Navigator.pop(context);
+
           HelperMethods.showSnackBar(
             context: context,
             message: widget.reservation == null
@@ -520,6 +625,7 @@ class _TabletAddReservationDialogState
                 : lang.reservationUpdateSuccess,
             isError: false,
           );
+
           context.read<TablesBloc>().add(
             const FetchReservationsEvent(
               GetReservationRequest(pageNumber: 1, pageSize: 20),

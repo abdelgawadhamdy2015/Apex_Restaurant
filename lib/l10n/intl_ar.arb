@@ -500,7 +500,7 @@
     "remaining": "المتبقي",
     "discount": "الخصم",
     "selectFloor": "اختر الطابق",
-    "voucherApplied": "تم تطبيق القسيمة ({value} ريال)",
+    "voucherApplied": "تم تطبيق القسيمة ({value} %)",
     "discountApplied": "تم تطبيق الخصم ({value} ريال)",
     "invoiceReturnedSuccessfully": "تم إرتجاع الفاتورة بنجاح",
     "custodyLogTitle": "سجل الحركات",
@@ -547,5 +547,14 @@
     "paymentSuccess": "تمت عملية الدفع بنجاح",
     "reservationPeriodError": "يرجى إدخال مدة حجز صحيحة.",
     "guestsCountError": "يرجى إدخال عدد صحيح من الضيوف.",
-    "reservationDateTimeMustBeFuture": "يجب أن يكون تاريخ ووقت الحجز في المستقبل."
+    "reservationDateTimeMustBeFuture": "يجب أن يكون تاريخ ووقت الحجز في المستقبل.",
+    "unavailableItemsError": "الأصناف التالية غير موجودة أو غير متاحة: {items}",
+    "@unavailableItemsError": {
+        "placeholders": {
+            "items": {
+                "type": "String"
+            }
+        }
+    },
+    "paymentFailed": "فشلت عملية الدفع. يرجى المحاولة مرة أخرى."
 }

@@ -39,7 +39,7 @@ class BaseResponse<T> {
   final dynamic posPrintFilesEn;
   final dynamic returnPosPrintFilesAr;
   final dynamic returnPosPrintFilesEn;
-
+  final List<int>? additionData;
   final bool? isAuthorizedOnDashboardData;
 
   const BaseResponse({
@@ -68,6 +68,7 @@ class BaseResponse<T> {
     this.returnPosPrintFilesAr,
     this.returnPosPrintFilesEn,
     this.isAuthorizedOnDashboardData,
+    this.additionData,
   });
 
   factory BaseResponse.fromJson(

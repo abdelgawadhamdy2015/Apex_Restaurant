@@ -178,15 +178,16 @@ extension CartStateRequest on CartState {
     return RestaurantPosInvoiceItemRequest(
       transactionID: parentTxId,
       itemId: item.menuItem.itemId,
+      itemNameAr: item.menuItem.itemNameAr,
+      itemNameEn: item.menuItem.itemNameEn,
+      offerItems: item.menuItem.offersItems,
       invoiceDetailsId: item.invoiceDetailsId,
       sizeId: item.selectedSize?.sizeId ?? 0,
       quantity: mode.quantityOf(item),
       price: _unitPriceOf(item),
       notes: item.notes,
-
       // Manual/non-dynamic discount only.
       discount: isHold ? null : discountRequest,
-
       // Dynamic discount only.
       itemDiscountId: isHold || !isDynamicItemDiscount
           ? null

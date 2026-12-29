@@ -11,7 +11,8 @@ class PreviousInvoiceModel {
   final String? personNameEn;
   final double? totalAmount;
   final int? posType;
-
+  @JsonKey(name: "ItemsCount")
+  final int? itemsCount;
   const PreviousInvoiceModel({
     this.invoiceId,
     this.invoiceCode,
@@ -20,6 +21,7 @@ class PreviousInvoiceModel {
     this.personNameEn,
     this.totalAmount,
     this.posType,
+    this.itemsCount,
   });
 
   factory PreviousInvoiceModel.fromJson(Map<String, dynamic> json) =>

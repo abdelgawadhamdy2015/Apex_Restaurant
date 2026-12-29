@@ -189,10 +189,16 @@ class CartItemTile extends StatelessWidget {
         (!isReturnInvoice || displayedQuantity > 1);
 
     return Container(
-      color: theme.colorScheme.onSurface,
       padding: EdgeInsets.symmetric(
         horizontal: spacing.md,
         vertical: spacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.onSurface,
+
+        border: cartState.itemsHasError?.contains(item.menuItem.itemId) == true
+            ? Border.all(color: theme.colorScheme.onError)
+            : null,
       ),
       child: InkWell(
         onTap: !isLockedReturn ? () => _openEditSheet(context) : null,
@@ -284,6 +290,21 @@ class CartItemTile extends StatelessWidget {
                             lang.sizeWithVal(sizeName),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSecondary,
+                            ),
+                          ),
+                        ],
+                        if (cartState.viewOfferIngredientsInInvoice &&
+                            item.menuItem.isOffer) ...[
+                          SizedBox(height: spacing.xxs),
+                          ...item.menuItem.offersItems.map(
+                            (offer) => Padding(
+                              padding: EdgeInsets.only(top: spacing.xxs / 2),
+                              child: Text(
+                                offer.ingrediantNameAr,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                              ),
                             ),
                           ),
                         ],

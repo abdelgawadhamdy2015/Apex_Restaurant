@@ -254,14 +254,14 @@ class AddVoucherRequest {
   @JsonKey(name: 'CartID')
   final String cartId;
 
-  @JsonKey(name: 'VoucherCode')
-  final String code;
+  @JsonKey(name: 'VoucherID')
+  final String voucherId;
 
   @JsonKey(name: 'DiscountNatural')
   final int discountNatural;
 
-  @JsonKey(name: 'DiscountValue')
-  final double discountValue;
+  @JsonKey(name: 'VoucherValue')
+  final double voucherValue;
 
   @JsonKey(name: 'MinimumCharge')
   final double minimumCharge;
@@ -271,9 +271,9 @@ class AddVoucherRequest {
 
   const AddVoucherRequest({
     required this.cartId,
-    required this.code,
+    required this.voucherId,
     required this.discountNatural,
-    required this.discountValue,
+    required this.voucherValue,
     this.minimumCharge = 0,
     this.maximumDiscount = 0,
   });
@@ -303,8 +303,8 @@ class SetDiscountOnTotalRequest {
   @JsonKey(name: 'minimumCharge')
   final double minimumCharge;
 
-  @JsonKey(name: 'MaximumDiscount')
-  final double maximumDiscount;
+  @JsonKey(name: 'MaxDiscount')
+  final double maxDiscount;
 
   const SetDiscountOnTotalRequest({
     required this.cartId,
@@ -312,7 +312,7 @@ class SetDiscountOnTotalRequest {
     required this.discountValue,
     this.isAutoDiscount = false,
     this.minimumCharge = 0,
-    this.maximumDiscount = 0,
+    this.maxDiscount = 0,
   });
 
   factory SetDiscountOnTotalRequest.fromJson(Map<String, dynamic> json) =>

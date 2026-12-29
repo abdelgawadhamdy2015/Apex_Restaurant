@@ -3957,10 +3957,10 @@ class S {
     );
   }
 
-  /// `Voucher applied ({value} SAR)`
+  /// `Voucher applied ({value} %)`
   String voucherApplied(Object value) {
     return Intl.message(
-      'Voucher applied ($value SAR)',
+      'Voucher applied ($value %)',
       name: 'voucherApplied',
       desc: '',
       args: [value],
@@ -4347,6 +4347,26 @@ class S {
     return Intl.message(
       'Reservation date and time must be in the future.',
       name: 'reservationDateTimeMustBeFuture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The following items are missing or unavailable: {items}`
+  String unavailableItemsError(String items) {
+    return Intl.message(
+      'The following items are missing or unavailable: $items',
+      name: 'unavailableItemsError',
+      desc: '',
+      args: [items],
+    );
+  }
+
+  /// `Payment failed. Please try again.`
+  String get paymentFailed {
+    return Intl.message(
+      'Payment failed. Please try again.',
+      name: 'paymentFailed',
       desc: '',
       args: [],
     );

@@ -18,6 +18,7 @@ PreviousInvoiceModel _$PreviousInvoiceModelFromJson(
   personNameEn: json['personNameEn'] as String?,
   totalAmount: (json['totalAmount'] as num?)?.toDouble(),
   posType: (json['posType'] as num?)?.toInt(),
+  itemsCount: (json['ItemsCount'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$PreviousInvoiceModelToJson(
@@ -30,4 +31,5 @@ Map<String, dynamic> _$PreviousInvoiceModelToJson(
   'personNameEn': instance.personNameEn,
   'totalAmount': instance.totalAmount,
   'posType': instance.posType,
+  'ItemsCount': instance.itemsCount,
 };

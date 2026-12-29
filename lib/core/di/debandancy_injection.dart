@@ -1,5 +1,7 @@
+import 'package:apex_restaurant/core/router/router.dart';
 import 'package:apex_restaurant/core/service/calculation_api_service.dart';
 import 'package:apex_restaurant/core/service/calculation_dio_factory.dart';
+import 'package:apex_restaurant/core/shared/language_service/language_service.dart';
 import 'package:apex_restaurant/core/shared/datasource/shared_datasource.dart';
 import 'package:apex_restaurant/core/shared/repo/shared_repo.dart';
 import 'package:apex_restaurant/core/shared/usescase/shared_usescase.dart';
@@ -21,6 +23,7 @@ import 'package:apex_restaurant/featchers/more_actions/data/repo/more_action_rep
 import 'package:apex_restaurant/featchers/more_actions/domain/repo/more_actions_repo.dart';
 import 'package:apex_restaurant/featchers/more_actions/domain/usescase/more_actions_usescase.dart';
 import 'package:apex_restaurant/featchers/more_actions/presentation/bloc/more_actions_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../service/api_service.dart';
 import '../service/dio_factory.dart';
@@ -127,6 +130,9 @@ Future<void> setupGetIt() async {
 
   getIt.registerLazySingleton<ApiService>(() => ApiService(dio));
 
+  getIt.registerLazySingleton<GlobalKey<NavigatorState>>(
+    () => AppRouter.navigatorKey,
+  );
   // settings
   final prefs = await SharedPreferences.getInstance();
   getIt.registerLazySingleton<SharedPreferences>(() => prefs);
@@ -141,6 +147,9 @@ Future<void> setupGetIt() async {
   // Shared
   getIt.registerLazySingleton<SharedDatasource>(
     () => SharedDatasourceImpl(getIt<ApiService>()),
+  );
+  getIt.registerLazySingleton<LanguageService>(
+    () => LanguageServiceImpl(getIt<GlobalKey<NavigatorState>>()),
   );
   // AUTH
   getIt.registerLazySingleton<AuthDatasource>(
@@ -447,6 +456,8 @@ Future<void> setupGetIt() async {
       updatePosClientUseCase: getIt<UpdatePosClientUseCase>(),
       getDynamicInvoiceDiscountUseCase:
           getIt<GetDynamicInvoiceDiscountUseCase>(),
+      getSettingsUseCase: getIt<GetSettingsUseCase>(),
+      getUserSettingsUseCase: getIt<GetUserSettingsUseCase>(),
       checkVoucherUseCase: getIt<CheckVoucherUseCase>(),
       openNewCalculationCartUseCase: getIt<OpenNewCalculationCartUseCase>(),
       addCalculationItemUseCase: getIt<AddCalculationItemUseCase>(),
@@ -465,6 +476,7 @@ Future<void> setupGetIt() async {
   // Payment
   getIt.registerFactory<PaymentBloc>(
     () => PaymentBloc(
+      languageService: getIt<LanguageService>(),
       paymentMethodsUseCase: getIt<PaymentMethodsUseCase>(),
       processPaymentUseCase: getIt<SavePaymentRestaurantPosInvoiceUseCase>(),
       saveRestaurantPosReturnInvoiceUseCase:

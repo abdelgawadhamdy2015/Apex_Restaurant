@@ -5,24 +5,51 @@ extension OrderItemsCalculationExtension on List<OrderItem> {
   List<EditItemOfListCalculationRequest> toEditItemOfListRequests({
     required double vatRatio,
     required int posTypeId,
+    bool toHold = false,
   }) {
     return map((item) {
       final sizeDiscount = item.selectedSize?.discountForPosType(posTypeId);
 
-      // Size discount takes priority when configured.
-      final hasSizeDiscount =
-          sizeDiscount != null && sizeDiscount.discountValue > 0;
+      // A size discount is scoped to its configured POS type(s).
+      // If this size has POS-specific discounts but none matches the newly
+      // selected type, explicitly clear the old item discount on the server.
+      final hasPosTypeDiscountConfiguration =
+          item.selectedSize?.discounts?.any(
+            (entry) => entry?.discount != null,
+          ) ==
+          true;
+      final hasMatchingSizeDiscount = sizeDiscount != null;
+      final shouldClearOldSizeDiscount =
+          hasPosTypeDiscountConfiguration && !hasMatchingSizeDiscount;
 
-      final discountValue = hasSizeDiscount
+      final discountValue = hasMatchingSizeDiscount
           ? sizeDiscount.discountValue
+          : shouldClearOldSizeDiscount
+          ? 0.0
           : item.discount;
 
-      final discountNatural = hasSizeDiscount
+      final discountNatural = hasMatchingSizeDiscount
           ? sizeDiscount.discountNatural
+          : shouldClearOldSizeDiscount
+          ? 0
           : (item.isPercentageDiscount ? 1 : 0);
 
-      final isAutoDiscount = hasSizeDiscount ? true : item.isAutoDiscount;
-
+      final isAutoDiscount = hasMatchingSizeDiscount
+          ? true
+          : shouldClearOldSizeDiscount
+          ? false
+          : item.isAutoDiscount;
+      final discountrequest = DiscountOnItemRequest(
+        discountNatural: toHold ? 0 : discountNatural,
+        discountValue: toHold ? 0 : discountValue,
+        isAutoDiscount: toHold ? false : isAutoDiscount,
+        minimumCharge: hasMatchingSizeDiscount && !toHold
+            ? sizeDiscount.minInvoiceNet
+            : 0,
+        maximumDiscount: hasMatchingSizeDiscount && !toHold
+            ? sizeDiscount.maxDiscountValue
+            : 0,
+      );
       return EditItemOfListCalculationRequest(
         itemId: item.menuItem.itemId,
         transactionId: item.transactionId,
@@ -31,13 +58,7 @@ extension OrderItemsCalculationExtension on List<OrderItem> {
         vatRatio: vatRatio,
         isTobacco: item.menuItem.isTobaccoTax ?? false,
         additives: item.addons.map((addon) => addon.toJson()).toList(),
-        discountOnItem: DiscountOnItemRequest(
-          discountNatural: discountNatural,
-          discountValue: discountValue,
-          isAutoDiscount: isAutoDiscount,
-          minimumCharge: hasSizeDiscount ? sizeDiscount.minInvoiceNet : 0,
-          maximumDiscount: hasSizeDiscount ? sizeDiscount.maxDiscountValue : 0,
-        ),
+        discountOnItem: discountrequest,
       );
     }).toList();
   }

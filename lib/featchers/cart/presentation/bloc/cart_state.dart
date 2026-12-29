@@ -97,7 +97,7 @@ class CartState extends Equatable {
   final bool? isReturnInvoice;
   final bool priceIncludeVat;
   final Map<String, double> returnInvoiceDiscountShares;
-
+  final List<int>? itemsHasError;
   const CartState({
     this.selectedOrderType = CartOrderType.TAKEAWAY,
     this.selectedDiscountType = DiscountTypeEnum.coupon,
@@ -146,6 +146,7 @@ class CartState extends Equatable {
     this.calculationResult,
     this.returnInvoiceDiscountShares = const <String, double>{},
     this.userSettingModel,
+    this.itemsHasError,
   });
 
   // ---------------------------------------------------------------------------
@@ -157,9 +158,16 @@ class CartState extends Equatable {
       : const StandardInvoiceMode();
 
   bool get isReturn => mode.isReturn;
+  bool get canEitDeliveryCost => mode.canEitDeliveryCost(this);
   bool get canEditInvoice =>
       canEdit && mode.allowsEditing && !isPreviousInvoice;
   bool get canRemoveInvoice => canEdit && !isPreviousInvoice;
+  bool get canEditInvoiceDate =>
+      canEdit &&
+      !isPreviousInvoice &&
+      (settingsModel?.posRestaurant?.editingOnDate ?? false);
+  bool get viewOfferIngredientsInInvoice =>
+      settingsModel?.posRestaurant?.viewOfferIngredientsInInvoice ?? false;
 
   // ---------------------------------------------------------------------------
   // Small shared getters
@@ -171,9 +179,11 @@ class CartState extends Equatable {
 
   bool get hasTobaccoItems => items.any((i) => i.menuItem.isTobaccoTax == true);
 
+  DateTime get fromBranchDate =>
+      fromBranchDateTime ?? DateTime.now().add(const Duration(minutes: 1));
   DateTime get invoiceDate =>
       (settingsModel?.posRestaurant?.editingOnDate ?? false)
-      ? fromBranchDateTime ?? DateTime.now().add(const Duration(minutes: 1))
+      ? restoredInvoiceDate ?? DateTime.now()
       : DateTime.now();
 
   // ---------------------------------------------------------------------------
@@ -231,7 +241,7 @@ class CartState extends Equatable {
     String? calculationCartId,
     CalculationResult? calculationResult,
     Map<String, double>? returnInvoiceDiscountShares,
-
+    List<int>? itemsHasError,
     // Flags to force an explicit null
     bool clearActiveDiscountModel = false,
     bool clearRestaurantPosDiscountRequest = false,
@@ -348,6 +358,7 @@ class CartState extends Equatable {
       returnInvoiceDiscountShares: clearCart
           ? const <String, double>{}
           : returnInvoiceDiscountShares ?? this.returnInvoiceDiscountShares,
+      itemsHasError: itemsHasError,
     );
   }
 
@@ -399,5 +410,6 @@ class CartState extends Equatable {
     calculationCartId,
     calculationResult,
     returnInvoiceDiscountShares,
+    itemsHasError,
   ];
 }

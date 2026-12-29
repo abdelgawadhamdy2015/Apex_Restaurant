@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -206,7 +204,6 @@ class _CartContentState extends State<_CartContent> {
             state.selectedOrderType != CartOrderType.DINE_IN;
 
         final showBottomActionBar = canEdit || state.isReturn;
-        log(" canEdit: $canEdit, isReturn: ${state.isReturn}");
         return Column(
           children: [
             if (state.cartDataErrorMessage != null)
@@ -241,7 +238,9 @@ class _CartContentState extends State<_CartContent> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const HeaderInfoCard(),
+                                HeaderInfoCard(
+                                  canChangeDate: state.canEditInvoiceDate,
+                                ),
                                 SizedBox(height: spacing.sm),
                                 const OrderTypeSelector(),
                                 SizedBox(height: spacing.sm),
@@ -270,32 +269,10 @@ class _CartContentState extends State<_CartContent> {
                                     index: index,
                                     item: state.items[index],
                                   ),
-                                // BlocBuilder<CartBloc, CartState>(
-                                //   builder: (context, cartState) {
-                                //     if (cartState.status ==
-                                //         CartStatus.itemsUpdateing) {
-                                //       return const Center(
-                                //         child: CircularProgressIndicator(),
-                                //       );
-                                //     }
 
-                                //     return Column(
-                                //       children: [
-                                //         for (
-                                //           int index = 0;
-                                //           index < cartState.items.length;
-                                //           index++
-                                //         )
-                                //           CartItemTile(
-                                //             index: index,
-                                //             item: cartState.items[index],
-                                //           ),
-                                //       ],
-                                //     );
-                                //   },
-                                // ),
                                 SizedBox(height: spacing.md),
-                                if (state.manualDiscountSettingOn)
+                                if (state.manualDiscountSettingOn &&
+                                    state.userCanAddDiscount)
                                   DiscountSection(
                                     selectedPerson: state.selectedPerson,
                                     dynamicIsActive:

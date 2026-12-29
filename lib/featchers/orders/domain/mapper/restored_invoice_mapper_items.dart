@@ -102,8 +102,11 @@ _RestoredItemsResult _mapRestoredInvoiceItems(
           currentItem: currentItem,
           currentSize: currentSize,
           appliedDiscount: discount,
+          posType: posType,
         )) {
-      changedItems.add(orderItem);
+      changedItems.add(
+        orderItem.copyWith(menuItem: currentItem!, selectedSize: currentSize),
+      );
     }
   }
 
@@ -255,10 +258,32 @@ bool _hasRestoredItemChanges({
   required RestaurantItem? currentItem,
   required ItemSize? currentSize,
   required _RestoredItemDiscount appliedDiscount,
+  required int posType,
 }) {
   if (currentItem == null) return false;
 
-  // A newly resolved size discount requires recalculation.
-  // Offer items also require recalculation using current item data.
-  return appliedDiscount.isAutoDiscount || currentItem.isOffer;
+  // Saved unit price from the restored invoice.
+  final savedUnitPrice = item.price ?? item.size?.price ?? item.item?.price;
+
+  // Current effective unit price.
+  // Use selected size price when available, otherwise default item price.
+  final currentUnitPrice = currentSize?.price ?? currentItem.defaultPrice;
+
+  final unitPriceChanged =
+      savedUnitPrice != null && !_isSamePrice(savedUnitPrice, currentUnitPrice);
+
+  // Current size discount for selected POS type.
+  final sizeDiscount = currentSize?.discountForPosType(posType);
+
+  final hasCurrentSizeDiscount =
+      sizeDiscount != null && sizeDiscount.discountValue > 0;
+
+  // Offer items must be recalculated using current item data.
+  final isOffer = currentItem.isOffer;
+
+  return unitPriceChanged || hasCurrentSizeDiscount || isOffer;
+}
+
+bool _isSamePrice(double first, double second) {
+  return (first - second).abs() < 0.000001;
 }

@@ -143,7 +143,8 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
           SizedBox(height: spacing.lg),
           BlocConsumer<MoreActionsBloc, MoreActionsState>(
             listener: (context, state) {
-              if (_isSubmittingTransaction && state.status == MoreActionsStatus.failure) {
+              if (_isSubmittingTransaction &&
+                  state.status == MoreActionsStatus.failure) {
                 _isSubmittingTransaction = false;
                 HelperMethods.showSnackBar(
                   context: context,
@@ -152,13 +153,16 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
                 );
               }
 
-              if (_isSubmittingTransaction && state.status == MoreActionsStatus.success) {
+              if (_isSubmittingTransaction &&
+                  state.status == MoreActionsStatus.success) {
                 _isSubmittingTransaction = false;
                 _amountController.clear();
                 _notesController.clear();
 
                 context.read<MoreActionsBloc>().add(
-                  FetchCashTransactionForSessionEvent(employeeId: widget.employeeId),
+                  FetchCashTransactionForSessionEvent(
+                    employeeId: widget.employeeId,
+                  ),
                 );
                 HelperMethods.showSnackBar(
                   context: context,
@@ -230,7 +234,8 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
     return BlocConsumer<MoreActionsBloc, MoreActionsState>(
       listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
-        if (_isSubmittingTransaction && state.status == MoreActionsStatus.success) {
+        if (_isSubmittingTransaction &&
+            state.status == MoreActionsStatus.success) {
           _isSubmittingTransaction = false;
           _amountController.clear();
           _notesController.clear();
@@ -242,7 +247,8 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
             message: lang.transactionAddedSuccessfully,
             isError: false,
           );
-        } else if (_isSubmittingTransaction && state.status == MoreActionsStatus.failure) {
+        } else if (_isSubmittingTransaction &&
+            state.status == MoreActionsStatus.failure) {
           _isSubmittingTransaction = false;
           HelperMethods.showSnackBar(
             context: context,
@@ -252,43 +258,43 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
         }
       },
       builder: (context, state) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _CustodyTypeToggle(
-                selectedIndex: _selectedTypeIndex,
-                onChanged: (i) => setState(() => _selectedTypeIndex = i),
-              ),
-              SizedBox(height: spacing.lg),
-              _buildFormFields(context),
-              SizedBox(height: spacing.lg),
-              if (state.status == MoreActionsStatus.loading)
-                const Center(child: CircularProgressIndicator())
-              else
-                _ActionButtons(
-                  onConfirm: _onConfirm,
-                  onCancel: () => setState(() {
-                    _amountController.clear();
-                    _notesController.clear();
-                  }),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _CustodyTypeToggle(
+                  selectedIndex: _selectedTypeIndex,
+                  onChanged: (i) => setState(() => _selectedTypeIndex = i),
                 ),
-            ],
+                SizedBox(height: spacing.lg),
+                _buildFormFields(context),
+                SizedBox(height: spacing.lg),
+                if (state.status == MoreActionsStatus.loading)
+                  const Center(child: CircularProgressIndicator())
+                else
+                  _ActionButtons(
+                    onConfirm: _onConfirm,
+                    onCancel: () => setState(() {
+                      _amountController.clear();
+                      _notesController.clear();
+                    }),
+                  ),
+              ],
+            ),
           ),
-        ),
-        SizedBox(width: spacing.lg),
-        Expanded(
-          flex: 2,
-          child: _RecentTransactionsCard(
-            onViewFullLog: _openFullLog,
-            onRetry: _fetchTransactions,
+          SizedBox(width: spacing.lg),
+          Expanded(
+            flex: 2,
+            child: _RecentTransactionsCard(
+              onViewFullLog: _openFullLog,
+              onRetry: _fetchTransactions,
+            ),
           ),
-        ),
-      ],
-    ),
+        ],
+      ),
     );
   }
 
@@ -310,8 +316,6 @@ class _CashierCustodyScreenState extends State<CashierCustodyScreen> {
     );
   }
 }
-
-
 
 class _SectionTitle extends StatelessWidget {
   final String title;
@@ -618,10 +622,7 @@ class _RecentTransactionsCard extends StatelessWidget {
 
     if (state.transactionsResponse == null &&
         state.fetchError == MoreActionsFetchError.cashTransactions) {
-      return RetryStateView(
-        message: state.message,
-        onRetry: onRetry,
-      );
+      return RetryStateView(message: state.message, onRetry: onRetry);
     }
 
     return Container(
@@ -658,7 +659,8 @@ class _RecentTransactionsCard extends StatelessWidget {
           _TransactionTile(
             title: lang.withdrawExpenses,
             subtitle: _getTimeAgo(lastRemoveTime, lang),
-            amount: (state.transactionsResponse?.totalRemoves ?? 0).toString(),
+            amount: (state.transactionsResponse?.totalRemoves ?? 0)
+                .toStringAsFixed(2),
             isPositive: false,
             accentColor: colorScheme.error,
             accentBg: colorScheme.error.withValues(alpha: 0.08),

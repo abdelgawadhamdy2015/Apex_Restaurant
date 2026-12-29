@@ -158,7 +158,7 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
                           state.acreditData?.totalExpectedCash ?? 0;
 
                       deficitController.text = (actualCash - expectedCash)
-                          .toString();
+                          .toStringAsFixed(2);
                     },
                   ),
 
@@ -261,93 +261,99 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
               child: SingleChildScrollView(
                 child: IntrinsicHeight(
                   child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _TabletPanel(
-                      theme: theme,
-                      spacing: spacing,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _ExpectedCashCard(
-                            totalExpectedCash:
-                                state.acreditData?.totalExpectedCash,
-                          ),
-
-                          SizedBox(height: spacing.md),
-
-                          _AmountInputField(
-                            controller: drowerCashController,
-                            label: lang.actualCashInDrawer,
-                            valueColor: theme.colorScheme.onPrimary,
-                            onChanged: (val) {
-                              final actualCash =
-                                  double.tryParse(drowerCashController.text) ??
-                                  0;
-
-                              final expectedCash =
-                                  state.acreditData?.totalExpectedCash ?? 0;
-
-                              deficitController.text =
-                                  (actualCash - expectedCash).toString();
-                            },
-                          ),
-
-                          SizedBox(height: spacing.sm),
-
-                          _AmountInputField(
-                            controller: deficitController,
-                            label: lang.deficit,
-                            valueColor: theme.colorScheme.error,
-                            readOnly: true,
-                          ),
-
-                          SizedBox(height: spacing.md),
-
-                          _buildSwitches(theme, lang),
-
-                          SizedBox(height: spacing.lg),
-
-                          Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _TabletPanel(
+                          theme: theme,
+                          spacing: spacing,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                flex: 2,
-                                child: _buildApproveButton(
-                                  theme,
-                                  spacing,
-                                  lang,
-                                ),
+                              _ExpectedCashCard(
+                                totalExpectedCash:
+                                    state.acreditData?.totalExpectedCash,
                               ),
 
-                              SizedBox(width: spacing.sm),
+                              SizedBox(height: spacing.md),
 
-                              Expanded(
-                                child: _buildPrintButton(theme, spacing, lang),
+                              _AmountInputField(
+                                controller: drowerCashController,
+                                label: lang.actualCashInDrawer,
+                                valueColor: theme.colorScheme.onPrimary,
+                                onChanged: (val) {
+                                  final actualCash =
+                                      double.tryParse(
+                                        drowerCashController.text,
+                                      ) ??
+                                      0;
+
+                                  final expectedCash =
+                                      state.acreditData?.totalExpectedCash ?? 0;
+
+                                  deficitController.text =
+                                      (actualCash - expectedCash).toString();
+                                },
                               ),
 
-                              SizedBox(width: spacing.sm),
+                              SizedBox(height: spacing.sm),
+
+                              _AmountInputField(
+                                controller: deficitController,
+                                label: lang.deficit,
+                                valueColor: theme.colorScheme.error,
+                                readOnly: true,
+                              ),
+
+                              SizedBox(height: spacing.md),
+
+                              _buildSwitches(theme, lang),
+
+                              SizedBox(height: spacing.lg),
+
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: _buildApproveButton(
+                                      theme,
+                                      spacing,
+                                      lang,
+                                    ),
+                                  ),
+
+                                  SizedBox(width: spacing.sm),
+
+                                  Expanded(
+                                    child: _buildPrintButton(
+                                      theme,
+                                      spacing,
+                                      lang,
+                                    ),
+                                  ),
+
+                                  SizedBox(width: spacing.sm),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
 
-                  SizedBox(
-                    width: 320,
-                    child: _TabletPanel(
-                      theme: theme,
-                      spacing: spacing,
-                      child: _MetricsSummaryCard(
-                        bordered: false,
-                        data: state.acreditData,
+                      SizedBox(
+                        width: 320,
+                        child: _TabletPanel(
+                          theme: theme,
+                          spacing: spacing,
+                          child: _MetricsSummaryCard(
+                            bordered: false,
+                            data: state.acreditData,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
 
-                  SizedBox(width: spacing.md),
-                ],
+                      SizedBox(width: spacing.md),
+                    ],
                   ),
                 ),
               ),
@@ -488,7 +494,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.totalInvoices,
-                amount: data?.totalOfInvoices.toString() ?? "0",
+                amount: data?.totalOfInvoices.toStringAsFixed(2) ?? "0",
                 icon: Icons.receipt_long_outlined,
                 color: theme.colorScheme.primary,
               ),
@@ -501,7 +507,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.cardNetwork,
-                amount: data?.totalCredit.toString() ?? "0",
+                amount: data?.totalCredit.toStringAsFixed(2) ?? "0",
                 icon: Icons.credit_card,
                 color: theme.colorScheme.tertiary,
               ),
@@ -514,7 +520,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.cash,
-                amount: data?.totalCash.toString() ?? "0",
+                amount: data?.totalCash.toStringAsFixed(2) ?? "0",
                 icon: Icons.payments_outlined,
                 color: AppColors.green,
               ),
@@ -527,7 +533,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.returns,
-                amount: data?.totalOfReturns.toString() ?? "0",
+                amount: data?.totalOfReturns.toStringAsFixed(2) ?? "0",
                 icon: Icons.assignment_return_outlined,
                 color: AppColors.error,
               ),
@@ -541,7 +547,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.deliveryManCustody,
-                amount: data?.deliveryMen.toString() ?? "0",
+                amount: data?.deliveryMen.toStringAsFixed(2) ?? "0",
                 icon: Icons.payments_outlined,
                 color: AppColors.green,
               ),
@@ -554,7 +560,7 @@ class _MetricsSummaryCard extends StatelessWidget {
             Expanded(
               child: _MetricTile(
                 title: lang.deliveryCompanyReceivables,
-                amount: data?.deliveryCompanies.toString() ?? "0",
+                amount: data?.deliveryCompanies.toStringAsFixed(2) ?? "0",
                 icon: Icons.assignment_return_outlined,
                 color: AppColors.green,
               ),
@@ -651,7 +657,7 @@ class _ExpectedCashCard extends StatelessWidget {
           ),
           SizedBox(height: spacing.xs),
           Text(
-            '${totalExpectedCash ?? 0} ${lang.currencySarShort}',
+            '${totalExpectedCash?.toStringAsFixed(2) ?? 0} ${lang.currencySarShort}',
             style: theme.textTheme.headlineMedium?.copyWith(
               color: theme.colorScheme.primary,
               fontWeight: FontWeight.bold,

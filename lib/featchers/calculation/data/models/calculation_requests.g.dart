@@ -129,9 +129,9 @@ Map<String, dynamic> _$SetPosTypeRequestToJson(SetPosTypeRequest instance) =>
 AddVoucherRequest _$AddVoucherRequestFromJson(Map<String, dynamic> json) =>
     AddVoucherRequest(
       cartId: json['CartID'] as String,
-      code: json['VoucherCode'] as String,
+      voucherId: json['VoucherID'] as String,
       discountNatural: (json['DiscountNatural'] as num).toInt(),
-      discountValue: (json['DiscountValue'] as num).toDouble(),
+      voucherValue: (json['VoucherValue'] as num).toDouble(),
       minimumCharge: (json['MinimumCharge'] as num?)?.toDouble() ?? 0,
       maximumDiscount: (json['MaximumDiscount'] as num?)?.toDouble() ?? 0,
     );
@@ -139,9 +139,9 @@ AddVoucherRequest _$AddVoucherRequestFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$AddVoucherRequestToJson(AddVoucherRequest instance) =>
     <String, dynamic>{
       'CartID': instance.cartId,
-      'VoucherCode': instance.code,
+      'VoucherID': instance.voucherId,
       'DiscountNatural': instance.discountNatural,
-      'DiscountValue': instance.discountValue,
+      'VoucherValue': instance.voucherValue,
       'MinimumCharge': instance.minimumCharge,
       'MaximumDiscount': instance.maximumDiscount,
     };
@@ -154,7 +154,7 @@ SetDiscountOnTotalRequest _$SetDiscountOnTotalRequestFromJson(
   discountValue: (json['DiscountValue'] as num).toDouble(),
   isAutoDiscount: json['isAutoDiscount'] as bool? ?? false,
   minimumCharge: (json['minimumCharge'] as num?)?.toDouble() ?? 0,
-  maximumDiscount: (json['MaximumDiscount'] as num?)?.toDouble() ?? 0,
+  maxDiscount: (json['MaxDiscount'] as num?)?.toDouble() ?? 0,
 );
 
 Map<String, dynamic> _$SetDiscountOnTotalRequestToJson(
@@ -165,7 +165,7 @@ Map<String, dynamic> _$SetDiscountOnTotalRequestToJson(
   'DiscountValue': instance.discountValue,
   'isAutoDiscount': instance.isAutoDiscount,
   'minimumCharge': instance.minimumCharge,
-  'MaximumDiscount': instance.maximumDiscount,
+  'MaxDiscount': instance.maxDiscount,
 };
 
 EditListOfItemsRequest _$EditListOfItemsRequestFromJson(

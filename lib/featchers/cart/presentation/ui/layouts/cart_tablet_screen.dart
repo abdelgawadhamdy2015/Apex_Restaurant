@@ -206,7 +206,7 @@ class _PosTabletCartContent extends StatelessWidget {
                   (entry) => CartItemTile(index: entry.key, item: entry.value),
                 ),
                 SizedBox(height: spacing.md),
-                if (state.manualDiscountSettingOn)
+                if (state.manualDiscountSettingOn && state.userCanAddDiscount)
                   DiscountSection(
                     selectedPerson: state.selectedPerson,
                     dynamicIsActive: state.dynamicDiscountIsActive,

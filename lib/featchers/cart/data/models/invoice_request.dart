@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/featchers/pos/data/models/restaurant_item.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 part 'invoice_request.g.dart';
@@ -147,6 +148,10 @@ class RestaurantPosDiscountRequest {
 class RestaurantPosInvoiceItemRequest {
   @JsonKey(name: 'ItemId')
   final int itemId;
+  @JsonKey(name: 'ItemNameAr')
+  final String itemNameAr;
+  @JsonKey(name: 'ItemNameEn')
+  final String itemNameEn;
   @JsonKey(name: 'TransactionID')
   final String? transactionID;
 
@@ -167,7 +172,7 @@ class RestaurantPosInvoiceItemRequest {
 
   @JsonKey(name: 'ItemDiscountId')
   final int? itemDiscountId;
-
+  final List<OfferItem>? offerItems;
   @JsonKey(name: 'Additives')
   final List<RestaurantPosItemAdditiveRequest> additives;
   final int? invoiceDetailsId;
@@ -182,6 +187,9 @@ class RestaurantPosInvoiceItemRequest {
     this.itemDiscountId,
     this.additives = const [],
     this.invoiceDetailsId,
+    required this.itemNameAr,
+    required this.itemNameEn,
+    this.offerItems,
   });
 
   factory RestaurantPosInvoiceItemRequest.fromJson(Map<String, dynamic> json) =>
