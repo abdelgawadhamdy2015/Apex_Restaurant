@@ -1,4 +1,5 @@
 import 'package:apex_restaurant/core/themes/app_colors.dart';
+import 'package:apex_restaurant/featchers/home/data/models/open_restaurant_pos_session.dart';
 import 'package:apex_restaurant/featchers/home/presentation/widgets/branches_dialog.dart';
 
 import '../../../../core/helpers/extensions.dart';
@@ -47,11 +48,11 @@ class _HomePageState extends State<HomePage> {
 
     homeBloc.add(const LoadBranchesEvent());
     homeBloc.add(const LoadTreasuryEvent());
+    context.read<PosBloc>().add(const LoadSettingsEvent());
 
     context.read<PosBloc>().add(
       const CurrentRestaurantPosSessionEvent(openCloseDialog: true),
     );
-
     final userId = ApiConstants.userId;
 
     if (userId != null) {
@@ -161,9 +162,13 @@ class _SessionStartContent extends StatelessWidget {
           case HomeStatus.openSessionLoaded:
             _closeDialog(context);
 
-            final session = state.sessionModel;
-
-            if (session != null && session.id != 0) {
+            if (context
+                    .read<PosBloc>()
+                    .state
+                    .settings
+                    ?.pos
+                    ?.activeCashierCustody !=
+                true) {
               context.push(Routes.posScreen);
             } else {
               showDialog(
@@ -354,9 +359,38 @@ class _SessionCard extends StatelessWidget {
                         if (hasActiveSession) {
                           context.push(Routes.posScreen);
                         } else {
-                          context.read<HomeBloc>().add(
-                            const OpenRestaurantPosEvent(),
-                          );
+                          if (context
+                                  .read<PosBloc>()
+                                  .state
+                                  .settings
+                                  ?.pos
+                                  ?.activeCashierCustody ==
+                              true) {
+                            context.read<HomeBloc>().add(
+                              const OpenRestaurantPosEvent(),
+                            );
+                          } else {
+                            context.read<HomeBloc>().add(
+                              OpenRestaurantPosSessionEvent(
+                                request: OpenSessionRequest(
+                                  safeId:
+                                      context
+                                          .read<HomeBloc>()
+                                          .state
+                                          .selectedSafe
+                                          ?.id ??
+                                      context
+                                          .read<HomeBloc>()
+                                          .state
+                                          .safes
+                                          ?.first
+                                          .id ??
+                                      0,
+                                  openingBalance: 0,
+                                ),
+                              ),
+                            );
+                          }
                         }
                       },
                       style: ElevatedButton.styleFrom(

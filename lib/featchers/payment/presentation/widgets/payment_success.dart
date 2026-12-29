@@ -11,6 +11,7 @@ import 'package:apex_restaurant/featchers/pos/presentation/bloc/pos_bloc.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/bloc/pos_event.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/pages/pos_page.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -208,48 +209,72 @@ class PaymentSuccess extends StatelessWidget {
                             SizedBox(height: spacing.sm),
 
                             // Order Items List
-                            ...model.items.map(
-                              (item) => Padding(
-                                padding: EdgeInsets.only(bottom: spacing.md),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.name,
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                                color:
-                                                    theme.colorScheme.onPrimary,
-                                              ),
-                                        ),
-                                        Text(
-                                          lang.quantityWithCount(item.quantity),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSecondary,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      lang.priceWithCurrency(
-                                        item.price.toStringAsFixed(2),
-                                      ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: theme.colorScheme.onPrimary,
+                            SizedBox(
+                              height: 200.h,
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  children: model.items
+                                      .map(
+                                        (item) => Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: spacing.md,
                                           ),
-                                    ),
-                                  ],
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    item.name,
+                                                    style: theme
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onPrimary,
+                                                        ),
+                                                  ),
+                                                  Text(
+                                                    lang.quantityWithCount(
+                                                      item.quantity,
+                                                    ),
+                                                    style: theme
+                                                        .textTheme
+                                                        .bodySmall
+                                                        ?.copyWith(
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onSecondary,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Text(
+                                                lang.priceWithCurrency(
+                                                  item.price.toStringAsFixed(2),
+                                                ),
+                                                style: theme
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onPrimary,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
                               ),
                             ),

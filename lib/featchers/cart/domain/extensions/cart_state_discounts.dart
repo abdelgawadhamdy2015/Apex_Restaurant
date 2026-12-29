@@ -25,7 +25,8 @@ extension CartStateDiscounts on CartState {
 
   bool get manualDiscountSettingOn =>
       settingsModel?.posRestaurant?.activeDiscount ?? false;
-
+  bool get userCanAddDiscount =>
+      userSettingModel?.settings.posOtherSettings.posAddDiscount ?? false;
   // ---------------------------------------------------------------------------
   // Dynamic invoice discount
   // ---------------------------------------------------------------------------
@@ -109,7 +110,7 @@ extension CartStateDiscounts on CartState {
   /// item.discount, because automatic size discounts are not manual discounts.
   ItemDiscount? dynamicDiscountForSize(ItemSize? size) {
     // Previous and Return invoices must preserve their saved discount behavior.
-    if (isPreviousInvoice || isReturn) {
+    if (isPreviousInvoice || isReturn || !userCanAddDiscount) {
       return null;
     }
 
@@ -166,6 +167,7 @@ extension CartStateDiscounts on CartState {
       !dynamicInvoiceDiscountIsActive &&
       // !isCustomerDiscountApplied &&
       manualDiscountSettingOn &&
+      userCanAddDiscount &&
       !isManualItemDiscountApplied;
 
   /// General availability of manual item discounts in the current cart.
@@ -180,6 +182,7 @@ extension CartStateDiscounts on CartState {
       !dynamicInvoiceDiscountIsActive &&
       // !isCustomerDiscountApplied &&
       manualDiscountSettingOn &&
+      userCanAddDiscount &&
       !isManualInvoiceDiscountApplied &&
       (items.isEmpty || items.any(isItemManualDiscountAllowedFor));
 
@@ -268,6 +271,7 @@ extension CartStateDiscounts on CartState {
         isCustomerDiscountApplied ||
         isManualInvoiceDiscountApplied ||
         !manualDiscountSettingOn ||
+        !userCanAddDiscount ||
         !mode.allowsManualDiscountEditing) {
       return false;
     }

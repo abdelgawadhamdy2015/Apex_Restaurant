@@ -159,6 +159,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<SetItemsHasErrorsEvent>((event, emit) {
       emit(state.copyWith(itemsHasError: event.additionData));
     });
+    on<UpdateInvoiceDateEvent>((event, emit) {
+      emit(state.copyWith(restoredInvoiceDate: event.invoiceDate));
+    });
     on<UpdateSettingsEvent>((event, emit) {
       emit(
         state.copyWith(

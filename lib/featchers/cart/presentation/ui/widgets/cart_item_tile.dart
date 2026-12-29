@@ -293,6 +293,21 @@ class CartItemTile extends StatelessWidget {
                             ),
                           ),
                         ],
+                        if (cartState.viewOfferIngredientsInInvoice &&
+                            item.menuItem.isOffer) ...[
+                          SizedBox(height: spacing.xxs),
+                          ...item.menuItem.offersItems.map(
+                            (offer) => Padding(
+                              padding: EdgeInsets.only(top: spacing.xxs / 2),
+                              child: Text(
+                                offer.ingrediantNameAr,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         if (formattedAddons.isNotEmpty) ...[
                           SizedBox(height: spacing.xxs),
                           ...formattedAddons.map(

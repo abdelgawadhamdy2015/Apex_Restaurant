@@ -162,6 +162,12 @@ class CartState extends Equatable {
   bool get canEditInvoice =>
       canEdit && mode.allowsEditing && !isPreviousInvoice;
   bool get canRemoveInvoice => canEdit && !isPreviousInvoice;
+  bool get canEditInvoiceDate =>
+      canEdit &&
+      !isPreviousInvoice &&
+      (settingsModel?.posRestaurant?.editingOnDate ?? false);
+  bool get viewOfferIngredientsInInvoice =>
+      settingsModel?.posRestaurant?.viewOfferIngredientsInInvoice ?? false;
 
   // ---------------------------------------------------------------------------
   // Small shared getters
@@ -173,9 +179,11 @@ class CartState extends Equatable {
 
   bool get hasTobaccoItems => items.any((i) => i.menuItem.isTobaccoTax == true);
 
+  DateTime get fromBranchDate =>
+      fromBranchDateTime ?? DateTime.now().add(const Duration(minutes: 1));
   DateTime get invoiceDate =>
       (settingsModel?.posRestaurant?.editingOnDate ?? false)
-      ? fromBranchDateTime ?? DateTime.now().add(const Duration(minutes: 1))
+      ? restoredInvoiceDate ?? DateTime.now()
       : DateTime.now();
 
   // ---------------------------------------------------------------------------

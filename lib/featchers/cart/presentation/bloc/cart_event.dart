@@ -83,6 +83,11 @@ class SetItemsHasErrorsEvent extends CartEvent {
   List<Object?> get props => [additionData];
 }
 
+class UpdateInvoiceDateEvent extends CartEvent {
+  const UpdateInvoiceDateEvent({required this.invoiceDate});
+  final DateTime invoiceDate;
+}
+
 class UpdateSettingsEvent extends CartEvent {
   final SettingsModel? settings;
   final UserSettingModel? userSettingModel;

@@ -202,9 +202,9 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
               items: event.invoiceRequest.items
                   .map(
                     (item) => OrderItemModel(
-                      name: item.itemId.toString(),
-                      quantity: 1,
-                      price: 0.0,
+                      name: item.itemNameAr.toString(),
+                      quantity: item.quantity.toInt(),
+                      price: item.price,
                     ),
                   )
                   .toList(),
