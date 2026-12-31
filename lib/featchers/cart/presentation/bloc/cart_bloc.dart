@@ -4,6 +4,7 @@ import 'dart:developer';
 import 'package:apex_restaurant/core/helpers/restaurant_constants.dart';
 import 'package:apex_restaurant/core/helpers/transactionid_generator.dart';
 import 'package:apex_restaurant/core/service/api_constants.dart';
+import 'package:apex_restaurant/core/shared/entity/base_request.dart';
 import 'package:apex_restaurant/core/shared/usescase/shared_usescase.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_requests.dart';
 import 'package:apex_restaurant/featchers/calculation/data/models/calculation_result.dart';
@@ -827,7 +828,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     Future<void> loadWaiters() async {
       try {
-        final result = await getWaitersUseCase();
+        final result = await getWaitersUseCase(
+          request: BaseRequest(pageNumber: 1, pageSize: 100),
+        );
 
         result.when(
           success: (data) {
@@ -850,7 +853,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
 
     Future<void> loadDeliveryAgents() async {
       try {
-        final result = await getDeliveryAgentsUseCase();
+        final result = await getDeliveryAgentsUseCase(
+          request: BaseRequest(pageNumber: 1, pageSize: 100),
+        );
 
         result.when(
           success: (data) {

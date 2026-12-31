@@ -9,8 +9,8 @@ class GetDeliveryCompaniesRequest extends BaseRequest {
 
   const GetDeliveryCompaniesRequest({
     this.isActive,
-    super.pageNumber,
-    super.pageSize,
+    super.pageNumber = 1,
+    super.pageSize = 100,
   });
 
   factory GetDeliveryCompaniesRequest.fromJson(Map<String, dynamic> json) =>

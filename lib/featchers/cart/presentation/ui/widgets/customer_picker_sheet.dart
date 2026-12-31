@@ -27,7 +27,6 @@ class CustomerPickerSheet extends StatefulWidget {
 class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   final _searchController = TextEditingController();
 
-
   @override
   void initState() {
     super.initState();
@@ -252,7 +251,7 @@ class _CustomerPickerRow extends StatelessWidget {
                   if (person.personPhones?.isNotEmpty == true) ...[
                     SizedBox(height: spacing.xxs / 2),
                     Text(
-                      person.personPhones!.first.phoneNumber!,
+                      person.personPhones!.first.phoneNumber ?? "",
                       style: theme.textTheme.bodySmall?.copyWith(),
                       textDirection: TextDirection.ltr,
                     ),
