@@ -10,8 +10,8 @@ GetDeliveryCompaniesRequest _$GetDeliveryCompaniesRequestFromJson(
   Map<String, dynamic> json,
 ) => GetDeliveryCompaniesRequest(
   isActive: json['isActive'] as bool?,
-  pageNumber: (json['pageNumber'] as num?)?.toInt(),
-  pageSize: (json['pageSize'] as num?)?.toInt(),
+  pageNumber: (json['pageNumber'] as num?)?.toInt() ?? 1,
+  pageSize: (json['pageSize'] as num?)?.toInt() ?? 100,
 );
 
 Map<String, dynamic> _$GetDeliveryCompaniesRequestToJson(

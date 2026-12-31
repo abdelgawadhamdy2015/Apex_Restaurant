@@ -3957,13 +3957,18 @@ class S {
     );
   }
 
-  /// `Voucher applied ({value} %)`
-  String voucherApplied(Object value) {
-    return Intl.message(
-      'Voucher applied ($value %)',
+  /// `{isPercentage, select, true{Voucher applied ({value} %)} false{Voucher applied ({value} SAR)} other{Voucher applied ({value})}}`
+  String voucherApplied(Object isPercentage, Object value) {
+    return Intl.select(
+      isPercentage,
+      {
+        'true': 'Voucher applied ($value %)',
+        'false': 'Voucher applied ($value SAR)',
+        'other': 'Voucher applied ($value)',
+      },
       name: 'voucherApplied',
       desc: '',
-      args: [value],
+      args: [isPercentage, value],
     );
   }
 
