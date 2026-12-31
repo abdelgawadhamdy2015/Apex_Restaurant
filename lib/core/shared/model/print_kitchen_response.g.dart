@@ -32,6 +32,7 @@ PrintKitchenFile _$PrintKitchenFileFromJson(Map<String, dynamic> json) =>
       errorEn: json['error_en'] as String?,
       fileGenerated: json['fileGenerated'] as bool?,
       kitchenId: (json['kitchenID'] as num?)?.toInt(),
+      copies: (json['copies'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$PrintKitchenFileToJson(PrintKitchenFile instance) =>
@@ -45,4 +46,5 @@ Map<String, dynamic> _$PrintKitchenFileToJson(PrintKitchenFile instance) =>
       'error_en': instance.errorEn,
       'fileGenerated': instance.fileGenerated,
       'kitchenID': instance.kitchenId,
+      'copies': instance.copies,
     };

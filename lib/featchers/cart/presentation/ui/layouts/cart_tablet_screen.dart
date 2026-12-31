@@ -75,7 +75,6 @@ class TabletCartPanel extends StatelessWidget {
               listener: _onCartStateChanged,
               builder: (context, state) {
                 final lang = S.of(context);
-                final canInteractWithCart = state.canEdit || state.isReturn;
                 return Column(
                   children: [
                     if (state.cartDataErrorMessage != null)
@@ -97,12 +96,16 @@ class TabletCartPanel extends StatelessWidget {
                     Expanded(
                       child: state.status == CartStatus.loading
                           ? const Center(child: CircularProgressIndicator())
-                          : IgnorePointer(
-                              ignoring: !canInteractWithCart,
-                              child: _PosTabletCartContent(
-                                state: state,
-                                onPartialReturnSuccess: onPartialReturnSuccess,
-                              ),
+                          : Expanded(
+                              child: state.status == CartStatus.loading
+                                  ? const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  : _PosTabletCartContent(
+                                      state: state,
+                                      onPartialReturnSuccess:
+                                          onPartialReturnSuccess,
+                                    ),
                             ),
                     ),
                     if (!state.canEdit || state.isReturn)
@@ -184,37 +187,47 @@ class _PosTabletCartContent extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const HeaderInfoCard(),
-                SizedBox(height: spacing.sm),
-                const OrderTypeSelector(),
-                SizedBox(height: spacing.sm),
-                CustomerInfoCard(
-                  persons: state.persons,
-                  selectedPerson: selectedPerson,
-                ),
-                if (showAddressCard) ...[
-                  SizedBox(height: spacing.sm),
-                  AddressCard(
-                    selectedAddress: state.selectedAddress,
-                    addresses: state.selectedPerson?.personAddress ?? const [],
+                IgnorePointer(
+                  ignoring: !state.canEdit && !state.isReturn,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const HeaderInfoCard(),
+                      SizedBox(height: spacing.sm),
+                      const OrderTypeSelector(),
+                      SizedBox(height: spacing.sm),
+                      CustomerInfoCard(
+                        persons: state.persons,
+                        selectedPerson: selectedPerson,
+                      ),
+                      if (showAddressCard) ...[
+                        SizedBox(height: spacing.sm),
+                        AddressCard(
+                          selectedAddress: state.selectedAddress,
+                          addresses:
+                              state.selectedPerson?.personAddress ?? const [],
+                        ),
+                      ],
+                      SizedBox(height: spacing.sm),
+                      _orderTypeSpecificSection(state),
+                      SizedBox(height: spacing.md),
+                      ...state.items.asMap().entries.map(
+                        (entry) =>
+                            CartItemTile(index: entry.key, item: entry.value),
+                      ),
+                      SizedBox(height: spacing.md),
+                      if (state.manualDiscountSettingOn &&
+                          state.userCanAddDiscount)
+                        DiscountSection(
+                          selectedPerson: state.selectedPerson,
+                          dynamicIsActive: state.dynamicDiscountIsActive,
+                          dynamicDiscountModel: state.activeDiscountModel,
+                        ),
+                      SizedBox(height: spacing.xxs),
+                      const OrderSummaryCard(),
+                    ],
                   ),
-                ],
-                SizedBox(height: spacing.sm),
-                _orderTypeSpecificSection(state),
-                SizedBox(height: spacing.md),
-                ...state.items.asMap().entries.map(
-                  (entry) => CartItemTile(index: entry.key, item: entry.value),
                 ),
-                SizedBox(height: spacing.md),
-                if (state.manualDiscountSettingOn && state.userCanAddDiscount)
-                  DiscountSection(
-                    selectedPerson: state.selectedPerson,
-                    dynamicIsActive: state.dynamicDiscountIsActive,
-                    dynamicDiscountModel: state.activeDiscountModel,
-                  ),
-
-                SizedBox(height: spacing.xxs),
-                const OrderSummaryCard(),
               ],
             ),
           ),

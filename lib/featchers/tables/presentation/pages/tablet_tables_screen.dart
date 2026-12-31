@@ -1,6 +1,7 @@
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
+import 'package:apex_restaurant/featchers/home/presentation/bloc/home_bloc.dart';
 import 'package:apex_restaurant/featchers/tables/presentation/tablet_widgets/reservation_tablet_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,9 +42,19 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
   void initState() {
     super.initState();
     final bloc = context.read<TablesBloc>();
+    final homestate = context.read<HomeBloc>().state;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       bloc.add(
-        FetchFloorsEvent(GetFloorsRequest(pageNumber: 1, pageSize: 100)),
+        FetchFloorsEvent(
+          GetFloorsRequest(
+            pageNumber: 1,
+            pageSize: 100,
+            branchID:
+                homestate.selectedEmployeeBranch?.branchId ??
+                homestate.branches.first.branchId,
+          ),
+        ),
       );
       if (context.read<CartBloc>().state.persons.isEmpty) {
         context.read<CartBloc>().add(
@@ -195,7 +206,8 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
                                     );
                                     return;
                                   }
-                                  final floor = state.floors[_selectedFloorIndex];
+                                  final floor =
+                                      state.floors[_selectedFloorIndex];
                                   context.read<TablesBloc>().add(
                                     FetchTablesEvent(
                                       GetTablesRequest(
@@ -225,7 +237,8 @@ class _TablesTabletScreenState extends State<TablesTabletScreen> {
                                     );
                                     return;
                                   }
-                                  final floor = state.floors[_selectedFloorIndex];
+                                  final floor =
+                                      state.floors[_selectedFloorIndex];
                                   context.read<TablesBloc>().add(
                                     FetchTablesEvent(
                                       GetTablesRequest(

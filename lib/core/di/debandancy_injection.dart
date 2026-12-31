@@ -481,6 +481,7 @@ Future<void> setupGetIt() async {
       processPaymentUseCase: getIt<SavePaymentRestaurantPosInvoiceUseCase>(),
       saveRestaurantPosReturnInvoiceUseCase:
           getIt<SaveRestaurantPosReturnInvoiceUseCase>(),
+      printKitchenUseCase: getIt<PrintKitchenUseCase>(),
     ),
   );
 

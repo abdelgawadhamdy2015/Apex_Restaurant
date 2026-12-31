@@ -12,7 +12,8 @@ class PrintKitchenRequest {
 
   @JsonKey(name: 'arabic')
   final bool? arabic;
-
+  @JsonKey(name: "PrintType")
+  final String? printType;
   @JsonKey(name: 'printingToolTocken')
   final String? printingToolTocken;
 
@@ -21,6 +22,7 @@ class PrintKitchenRequest {
     this.printAll = true,
     this.arabic = true,
     this.printingToolTocken,
+    this.printType = "kitchen",
   });
 
   factory PrintKitchenRequest.fromJson(Map<String, dynamic> json) =>

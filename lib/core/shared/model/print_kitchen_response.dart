@@ -43,7 +43,7 @@ class PrintKitchenFile {
 
   @JsonKey(name: 'kitchenID')
   final int? kitchenId;
-
+  final int? copies;
   const PrintKitchenFile({
     this.printerId,
     this.printerNameAr,
@@ -54,6 +54,7 @@ class PrintKitchenFile {
     this.errorEn,
     this.fileGenerated,
     this.kitchenId,
+    this.copies,
   });
 
   factory PrintKitchenFile.fromJson(Map<String, dynamic> json) =>

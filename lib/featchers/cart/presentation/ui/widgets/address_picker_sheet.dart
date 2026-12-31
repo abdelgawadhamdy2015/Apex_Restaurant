@@ -1,5 +1,5 @@
 import 'package:apex_restaurant/core/helpers/size_helper.dart';
-import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/ass_customer_tablet.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/add_customer_tablet.dart';
 
 import '../../../../../core/helpers/extensions.dart';
 import '../../../../../core/router/routes.dart';
@@ -75,18 +75,22 @@ class AddressPickerSheet extends StatelessWidget {
               SizedBox(height: spacing.md),
               _AddNewAddressButton(enabled: canEdit),
               SizedBox(height: spacing.md),
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: addresses.length,
-                  separatorBuilder: (_, _) => SizedBox(height: spacing.sm),
-                  itemBuilder: (context, index) => _AddressOption(
-                    address: addresses[index],
-                    selectedAddressId: selectedAddress?.id,
-                    enabled: canEdit,
+              if (addresses.isNotEmpty)
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: addresses.length,
+                    separatorBuilder: (_, _) => SizedBox(height: spacing.sm),
+                    itemBuilder: (context, index) =>
+                        addresses[index].fullAddress.isNotEmpty
+                        ? _AddressOption(
+                            address: addresses[index],
+                            selectedAddressId: selectedAddress?.id,
+                            enabled: canEdit,
+                          )
+                        : null,
                   ),
                 ),
-              ),
             ],
           ),
         ),

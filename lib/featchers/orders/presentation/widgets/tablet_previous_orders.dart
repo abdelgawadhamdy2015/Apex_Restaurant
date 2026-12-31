@@ -2,7 +2,6 @@ import 'package:apex_restaurant/core/themes/app_spacing_theme.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/core/shared/model/print_kitchen_request.dart';
 import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
-import 'package:apex_restaurant/featchers/cart/data/enums/cart_enum.dart';
 import '../../data/model/invoice_report_request.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,19 +35,17 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
       kitchenTitle: S.of(context).btnPrintKitchen,
       receiptTitle: S.of(context).btnPrintReceipt,
       receiptFileName: 'Receipt_${order.invoiceCode}.pdf',
-      onPrintKitchen: order.posType == CartOrderType.DINE_IN.apiValue
-          ? () {
-              setState(() {
-                _waitingForReportInvoiceId = order.invoiceId;
-                _waitingForReportOrder = order;
-              });
-              context.read<OrdersBloc>().add(
-                PrintKitchenReportEvent(
-                  request: PrintKitchenRequest(invoiceId: order.invoiceId ?? 0),
-                ),
-              );
-            }
-          : null,
+      onPrintKitchen: () {
+        setState(() {
+          _waitingForReportInvoiceId = order.invoiceId;
+          _waitingForReportOrder = order;
+        });
+        context.read<OrdersBloc>().add(
+          PrintKitchenReportEvent(
+            request: PrintKitchenRequest(invoiceId: order.invoiceId ?? 0),
+          ),
+        );
+      },
       onPrintReceipt: () {
         HelperMethods.printDirectPdf(
           context,
@@ -144,20 +141,21 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                         child: state.status == OrdersStatus.loading
                             ? const Center(child: CircularProgressIndicator())
                             : RetryStateView(
-                          isEmpty: !state.hasFetchError,
-                          message: state.hasFetchError
-                              ? state.errorMessage
-                              : null,
-                          onRetry: () => context.read<OrdersBloc>().add(
-                            FetchPreviousInvoicesEvent(
-                              request: state.previousOrdersFilter ??
-                                  GetPreviousInvoiceRequest(
-                                    pageNumber: 1,
-                                    pageSize: kOrdersPageSize,
+                                isEmpty: !state.hasFetchError,
+                                message: state.hasFetchError
+                                    ? state.errorMessage
+                                    : null,
+                                onRetry: () => context.read<OrdersBloc>().add(
+                                  FetchPreviousInvoicesEvent(
+                                    request:
+                                        state.previousOrdersFilter ??
+                                        GetPreviousInvoiceRequest(
+                                          pageNumber: 1,
+                                          pageSize: kOrdersPageSize,
+                                        ),
                                   ),
-                            ),
-                          ),
-                        ),
+                                ),
+                              ),
                       )
                     else
                       ListView.separated(
@@ -420,14 +418,20 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
           // Inline GET retry stays on the same previous-order row.
           BlocBuilder<OrdersBloc, OrdersState>(
             buildWhen: (previous, current) =>
-                previous.restoreErrorInvoiceId != current.restoreErrorInvoiceId ||
+                previous.restoreErrorInvoiceId !=
+                    current.restoreErrorInvoiceId ||
                 previous.restoreErrorMessage != current.restoreErrorMessage ||
                 previous.invoiceReportErrorId != current.invoiceReportErrorId ||
-                previous.invoiceReportErrorMessage != current.invoiceReportErrorMessage,
+                previous.invoiceReportErrorMessage !=
+                    current.invoiceReportErrorMessage,
             builder: (context, state) {
-              final restoreFailed = state.restoreErrorInvoiceId == order.invoiceId;
-              final reportFailed = state.invoiceReportErrorId == order.invoiceId;
-              if (!restoreFailed && !reportFailed) return const SizedBox.shrink();
+              final restoreFailed =
+                  state.restoreErrorInvoiceId == order.invoiceId;
+              final reportFailed =
+                  state.invoiceReportErrorId == order.invoiceId;
+              if (!restoreFailed && !reportFailed) {
+                return const SizedBox.shrink();
+              }
               return SizedBox(
                 width: 190,
                 child: RetryStateView(
@@ -440,15 +444,21 @@ class _PreviousOrdersTabletViewState extends State<PreviousOrdersTabletView> {
                         _waitingForReportInvoiceId = order.invoiceId;
                         _waitingForReportOrder = order;
                       });
-                      context.read<OrdersBloc>().add(GetInvoiceReportEvent(
-                        request: InvoiceReportRequest(invoiceId: order.invoiceId ?? 0),
-                      ));
+                      context.read<OrdersBloc>().add(
+                        GetInvoiceReportEvent(
+                          request: InvoiceReportRequest(
+                            invoiceId: order.invoiceId ?? 0,
+                          ),
+                        ),
+                      );
                     } else {
-                      context.read<OrdersBloc>().add(RestoreOrderEvent(
-                        invoiceId: order.invoiceId ?? 0,
-                        canEdite: false,
-                        isPending: false,
-                      ));
+                      context.read<OrdersBloc>().add(
+                        RestoreOrderEvent(
+                          invoiceId: order.invoiceId ?? 0,
+                          canEdite: false,
+                          isPending: false,
+                        ),
+                      );
                     }
                   },
                 ),
