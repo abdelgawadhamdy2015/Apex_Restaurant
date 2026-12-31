@@ -114,7 +114,7 @@ class ApiConstants {
   static const String getAllTreasuryByUserDropDown =
       "api/GeneralLedger/Treasury/GetAllTreasuryByUserDropDown";
   static const String getListOfPaymentMethods =
-      "api/Store/PaymentMethods/GetListOfPaymentMethods";
+      "api/Store/PaymentMethods/GetPaymentMethodsDropdown";
   static DioExceptionType dioExceptionType = DioExceptionType.unknown;
 
   static int? userId;

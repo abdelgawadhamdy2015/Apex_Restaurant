@@ -131,9 +131,8 @@ class _DiscountSectionState extends State<DiscountSection> {
           if (state.dynamicDiscountsErrorMessage != null)
             RetryStateView(
               message: state.dynamicDiscountsErrorMessage,
-              onRetry: () => context.read<CartBloc>().add(
-                LoadDynamicDiscountsEvent(),
-              ),
+              onRetry: () =>
+                  context.read<CartBloc>().add(LoadDynamicDiscountsEvent()),
             ),
           Wrap(
             children: [
@@ -250,6 +249,8 @@ class _DiscountSectionState extends State<DiscountSection> {
                   Text(
                     state.selectedDiscountType == DiscountTypeEnum.coupon
                         ? lang.voucherApplied(
+                            (state.voucherData?.discountNatural == 1)
+                                .toString(),
                             state.voucherData?.discountValue ?? 0,
                           )
                         : lang.discountApplied(

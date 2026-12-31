@@ -6,7 +6,7 @@ import '../../../../../core/helpers/helper_methods.dart';
 import '../../../../../core/helpers/size_helper.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../data/models/pos_client_model.dart';
-import '../screens/ass_customer_tablet.dart';
+import '../screens/add_customer_tablet.dart';
 import '../../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';

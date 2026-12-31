@@ -647,7 +647,8 @@ class _RecentTransactionsCard extends StatelessWidget {
           _TransactionTile(
             title: lang.addBalance,
             subtitle: _getTimeAgo(lastAddTime, lang),
-            amount: (state.transactionsResponse?.totalAdds ?? 0).toString(),
+            amount: (state.transactionsResponse?.totalAdds ?? 0)
+                .toStringAsFixed(2),
             isPositive: true,
             accentColor: extra?.greenBackground ?? AppColors.success,
             accentBg: AppColors.successLightTranslucent,

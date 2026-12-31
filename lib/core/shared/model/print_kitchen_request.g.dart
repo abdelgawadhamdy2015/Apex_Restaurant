@@ -12,6 +12,7 @@ PrintKitchenRequest _$PrintKitchenRequestFromJson(Map<String, dynamic> json) =>
       printAll: json['PrintAll'] as bool? ?? true,
       arabic: json['arabic'] as bool? ?? true,
       printingToolTocken: json['printingToolTocken'] as String?,
+      printType: json['PrintType'] as String? ?? "kitchen",
     );
 
 Map<String, dynamic> _$PrintKitchenRequestToJson(
@@ -20,5 +21,6 @@ Map<String, dynamic> _$PrintKitchenRequestToJson(
   'InvoiceID': instance.invoiceId,
   'PrintAll': ?instance.printAll,
   'arabic': ?instance.arabic,
+  'PrintType': ?instance.printType,
   'printingToolTocken': ?instance.printingToolTocken,
 };

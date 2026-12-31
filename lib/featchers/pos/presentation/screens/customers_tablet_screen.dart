@@ -1,6 +1,7 @@
+import 'package:apex_restaurant/core/themes/app_colors.dart';
 import 'package:apex_restaurant/core/themes/app_spacing_theme.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.dart';
-import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/ass_customer_tablet.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/add_customer_tablet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -140,9 +141,9 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
                         Padding(
                           padding: EdgeInsets.all(spacing.sm),
                           child: Text(
-                            '${filteredPersons.length} ${lang.customers}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSecondary,
+                            '${lang.customers} : ${filteredPersons.length} ',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.onPrimary,
                             ),
                           ),
                         ),
@@ -190,11 +191,15 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
                 ),
                 elevation: 0,
               ),
-              icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+              icon: Icon(
+                Icons.person_add_alt_1_outlined,
+                size: 20,
+                color: AppColors.white,
+              ),
               label: Text(
                 lang.addNewCustomer,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onPrimary,
+                  color: AppColors.white,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -329,10 +334,9 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
     final String phone = (person.personPhones?.isNotEmpty == true)
         ? person.personPhones?.first.phoneNumber ?? ''
         : '---';
-    final city =
-        (person.personAddress?.isNotEmpty == true
-                ? person.personAddress!.first.city ?? ''
-                : '---');
+    final city = (person.personAddress?.isNotEmpty == true
+        ? person.personAddress!.first.city ?? ''
+        : '---');
 
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -387,7 +391,8 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
                 icon: Icons.edit_outlined,
                 color: const Color(0xFF0284C7),
                 backgroundColor: const Color(0xFFE0F2FE),
-                onPressed: () => AddCustomerDialog.show(context, selectedPerson: person),
+                onPressed: () =>
+                    AddCustomerDialog.show(context, selectedPerson: person),
               ),
             ),
           ),
@@ -415,5 +420,4 @@ class _CustomersTabletViewState extends State<CustomersTabletView> {
       ),
     );
   }
-
 }

@@ -1,5 +1,8 @@
+import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/add_customer_screen.dart';
+
 import '../../../../../core/helpers/extensions.dart';
 import '../../../../../core/helpers/helper_methods.dart';
+import '../../../../../core/shared/widgets/retry_state_view.dart';
 import '../../../../../core/themes/app_colors.dart';
 import '../../../data/models/client_request_model.dart';
 import '../../../data/models/get_client_request.dart';
@@ -9,23 +12,17 @@ import '../../bloc/cart_event.dart';
 import '../../bloc/cart_state.dart';
 import '../widgets/dashed_add_address_button.dart';
 import '../../../../home/presentation/bloc/home_bloc.dart';
+import '../../../../home/presentation/bloc/home_event.dart';
+import '../../../../home/presentation/bloc/home_state.dart';
 import '../../../../../generated/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Tablet "Add / Edit Customer" modal dialog.
-///
-/// This is the dialog counterpart of the full-page `AddCustomerScreen`
-/// used on mobile. It carries the same request shape and dispatches the
-/// same `CartBloc` events, but is presented with `showDialog` so it sits
-/// as a centered card instead of pushing a route — matching the tablet
-/// design where secondary flows (daily close, payment, etc.) use dialogs.
 class AddCustomerDialog extends StatefulWidget {
   const AddCustomerDialog({super.key, this.selectedPerson});
 
   final PosClientModel? selectedPerson;
 
-  /// Shows the dialog and returns `true` if the customer was saved.
   static Future<bool?> show(
     BuildContext context, {
     PosClientModel? selectedPerson,
@@ -63,6 +60,7 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
   final _altPhoneController = TextEditingController();
 
   final List<_AddressData> _addresses = [];
+  List<int> _selectedBranchIds = [];
 
   bool get _isEditMode => widget.selectedPerson != null;
 
@@ -80,6 +78,9 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
     }
 
     _nameController.text = person.arabicName ?? '';
+    if (person.branches != null && person.branches!.isNotEmpty) {
+      _selectedBranchIds = List<int>.from(person.branches!);
+    }
 
     if (person.personPhones?.isNotEmpty == true) {
       _phoneController.text = person.personPhones!.first.phoneNumber ?? '';
@@ -160,20 +161,12 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
       );
     }).toList();
 
-    // Tablet dialog keeps the current employee's branch by default instead
-    // of exposing a branch picker in the UI.
-    final currentBranchId = context
-        .read<HomeBloc>()
-        .state
-        .selectedEmployeeBranch
-        ?.branchId;
-
     final request = ClientRequestModel(
       id: widget.selectedPerson?.id,
       name: _nameController.text.trim(),
       phones: phones,
       addresses: addresses,
-      branches: currentBranchId != null ? [currentBranchId] : const [],
+      branches: List<int>.from(_selectedBranchIds),
     );
 
     if (_isEditMode) {
@@ -254,6 +247,32 @@ class _AddCustomerDialogState extends State<AddCustomerDialog> {
                                 (value == null || value.trim().isEmpty)
                                 ? lang.enterCustomerNameHint
                                 : null,
+                          ),
+                          SizedBox(height: spacing.md),
+
+                          // Branch multi-selection (same behavior as mobile).
+                          BlocBuilder<HomeBloc, HomeState>(
+                            builder: (context, state) {
+                              if (state.status == HomeStatus.error &&
+                                  state.branches.isEmpty) {
+                                return RetryStateView(
+                                  message: state.errorMessage,
+                                  onRetry: () => context.read<HomeBloc>().add(
+                                    const LoadBranchesEvent(),
+                                  ),
+                                );
+                              }
+
+                              return BranchMultiSelectDropdown(
+                                branches: state.branches,
+                                selectedBranchIds: _selectedBranchIds,
+                                onChanged: (selected) {
+                                  setState(() {
+                                    _selectedBranchIds = selected;
+                                  });
+                                },
+                              );
+                            },
                           ),
                           SizedBox(height: spacing.md),
 
@@ -486,13 +505,7 @@ class _Footer extends StatelessWidget {
                 borderRadius: BorderRadius.circular(spacing.radiusMd),
               ),
             ),
-            child: Text(
-              lang.cancel,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.white,
-              ),
-            ),
+            child: Text(lang.cancel, style: theme.textTheme.bodyMedium),
           ),
           SizedBox(width: spacing.sm),
           ElevatedButton(
@@ -515,12 +528,12 @@ class _Footer extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Text(
-              lang.save,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+                    lang.save,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -532,7 +545,11 @@ class _Footer extends StatelessWidget {
 // One address block (city / district / street / building / floor / apt / notes)
 // -----------------------------------------------------------------------------
 class _AddressSection extends StatelessWidget {
-  const _AddressSection({required this.data, this.onRemove, this.onDefaultChanged});
+  const _AddressSection({
+    required this.data,
+    this.onRemove,
+    this.onDefaultChanged,
+  });
 
   final _AddressData data;
   final VoidCallback? onRemove;
@@ -548,9 +565,12 @@ class _AddressSection extends StatelessWidget {
       children: [
         CheckboxListTile(
           value: data.isDefault,
-          onChanged: onDefaultChanged == null ? null : (value) => onDefaultChanged!(value ?? false),
+          side: BorderSide(color: theme.colorScheme.onPrimary),
+          onChanged: onDefaultChanged == null
+              ? null
+              : (value) => onDefaultChanged!(value ?? false),
           contentPadding: EdgeInsets.zero,
-          title: Text(lang.isDefaultAddress),
+          title: Text(lang.isDefaultAddress, style: theme.textTheme.bodyMedium),
           controlAffinity: ListTileControlAffinity.leading,
         ),
         if (onRemove != null)

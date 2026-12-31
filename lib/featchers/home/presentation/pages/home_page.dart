@@ -131,6 +131,9 @@ class _SessionStartContent extends StatelessWidget {
               ),
             );
           }
+          if (posState.status == PosStatus.loading) {
+            return Center(child: CircularProgressIndicator());
+          }
           return _SessionCard(
             userDataModel: userDataModel,
             selectedEmployeeBranch: selectedEmployeeBranch,

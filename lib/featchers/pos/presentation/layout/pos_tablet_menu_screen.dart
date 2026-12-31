@@ -68,7 +68,6 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
     });
   }
 
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -88,7 +87,9 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
               ),
             );
           },
-          branchName: homeState.selectedEmployeeBranch?.arabicName ?? "",
+          branchName:
+              homeState.selectedEmployeeBranch?.arabicName ??
+              homeState.branches.first.arabicName,
           userRole: homeState.userDataModel?.employees?.arabicName ?? "",
           onSettingsPressed: () {
             context.pushNamed(Routes.settingsScreen);
@@ -98,61 +99,55 @@ class _PosTabletMenuScreenState extends State<PosTabletMenuScreen> {
       body: BlocBuilder<PosBloc, PosState>(
         builder: (context, state) {
           return Row(
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: _buildSideNavigationRail(theme, state),
+            children: [
+              Expanded(flex: 1, child: _buildSideNavigationRail(theme, state)),
+              VerticalDivider(
+                width: 1,
+                thickness: 1,
+                color: theme.dividerColor.withValues(alpha: 0.1),
+              ),
+              Expanded(
+                flex: 9,
+                child: Builder(
+                  builder: (context) {
+                    final selectedIndex = state.selectedNavIndex.index;
+                    _tabCache.putIfAbsent(selectedIndex, () {
+                      switch (selectedIndex) {
+                        case 0:
+                          return const PosTabletMenuTab();
+                        case 1:
+                          return const OrdersTabletScreen();
+                        case 2:
+                          return const CustomersTabletView();
+                        case 3:
+                          return TablesTabletScreen(
+                            inCartScreen: false,
+                            personList: context.read<CartBloc>().state.persons,
+                          );
+                        case 5:
+                          return const TabletMoreOptions();
+                        default:
+                          return const SizedBox.shrink();
+                      }
+                    });
+                    return IndexedStack(
+                      index: selectedIndex,
+                      children: List.generate(
+                        6,
+                        (index) => _tabCache[index] ?? const SizedBox.shrink(),
+                      ),
+                    );
+                  },
                 ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: theme.dividerColor.withValues(alpha: 0.1),
-                ),
-                Expanded(
-                  flex: 9,
-                  child: Builder(
-                    builder: (context) {
-                      final selectedIndex = state.selectedNavIndex.index;
-                      _tabCache.putIfAbsent(selectedIndex, () {
-                        switch (selectedIndex) {
-                          case 0:
-                            return const PosTabletMenuTab();
-                          case 1:
-                            return const OrdersTabletScreen();
-                          case 2:
-                            return const CustomersTabletView();
-                          case 3:
-                            return TablesTabletScreen(
-                              inCartScreen: false,
-                              personList: context.read<CartBloc>().state.persons,
-                            );
-                          case 5:
-                            return const TabletMoreOptions();
-                          default:
-                            return const SizedBox.shrink();
-                        }
-                      });
-                      return IndexedStack(
-                        index: selectedIndex,
-                        children: List.generate(
-                          6,
-                          (index) => _tabCache[index] ?? const SizedBox.shrink(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            );
+              ),
+            ],
+          );
         },
       ),
     );
   }
 
-  Widget _buildSideNavigationRail(
-    ThemeData theme,
-    PosState posState,
-  ) {
+  Widget _buildSideNavigationRail(ThemeData theme, PosState posState) {
     final lang = S.of(context);
     return Container(
       color: theme.colorScheme.surface,

@@ -66,7 +66,7 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // MOBILE LAYOUT (unchanged single-column design)
+  // MOBILE LAYOUT
   // ---------------------------------------------------------------------
   Widget _buildMobileLayout(
     BuildContext context,
@@ -197,7 +197,7 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // TABLET / DESKTOP LAYOUT (two panels, matches reference design)
+  // TABLET / DESKTOP LAYOUT
   // ---------------------------------------------------------------------
   Widget _buildTabletLayout(
     BuildContext context,
@@ -292,7 +292,8 @@ class _DailyCloseScreenState extends State<DailyCloseScreen> {
                                       state.acreditData?.totalExpectedCash ?? 0;
 
                                   deficitController.text =
-                                      (actualCash - expectedCash).toString();
+                                      (actualCash - expectedCash)
+                                          .toStringAsFixed(2);
                                 },
                               ),
 

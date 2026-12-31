@@ -1,5 +1,7 @@
 // presentation/bloc/tables_bloc.dart
 
+import 'dart:developer';
+
 import 'package:apex_restaurant/core/service/api_result.dart';
 import 'package:apex_restaurant/featchers/orders/domain/usescase/orders_usescase.dart';
 import 'package:apex_restaurant/featchers/tables/data/models/get_table_request.dart';
@@ -166,10 +168,12 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
     RestoreOrderEvent event,
     Emitter<TablesState> emit,
   ) async {
-    emit(state.copyWith(
-      restoringInvoiceId: event.invoiceId,
-      clearRestoreError: true,
-    ));
+    emit(
+      state.copyWith(
+        restoringInvoiceId: event.invoiceId,
+        clearRestoreError: true,
+      ),
+    );
 
     try {
       final response = await restoreHeldOrderUseCase(event.invoiceId, false);
@@ -191,7 +195,8 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
                 status: TablesStatus.failure,
                 errorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
                 restoreErrorInvoiceId: event.invoiceId,
-                restoreErrorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
+                restoreErrorMessage:
+                    data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
                 clearRestoringId: true,
               ),
             );
@@ -334,6 +339,7 @@ class TablesBloc extends Bloc<TablesEvent, TablesState> {
     FetchFloorsEvent event,
     Emitter<TablesState> emit,
   ) {
+    log(event.request.toJson().toString());
     return _handleApiCall(
       emit: emit,
       emitLoading: true,

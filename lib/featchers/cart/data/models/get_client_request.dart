@@ -17,8 +17,8 @@ class GetClientsRequest extends BaseRequest {
   const GetClientsRequest({
     this.isSupplier,
     super.name,
-    super.pageNumber,
-    super.pageSize,
+    super.pageNumber = 1,
+    super.pageSize = 100,
     this.type,
     this.status,
     this.customerActivity,

@@ -537,6 +537,9 @@ class _BranchMultiSelectDropdownState extends State<BranchMultiSelectDropdown> {
                                 width: 20,
                                 height: 20,
                                 child: Checkbox(
+                                  side: BorderSide(
+                                    color: theme.colorScheme.onPrimary,
+                                  ),
                                   activeColor: theme.colorScheme.primary,
                                   value: isSelected,
                                   onChanged: (_) =>

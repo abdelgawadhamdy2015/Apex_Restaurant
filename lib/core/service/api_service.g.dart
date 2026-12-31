@@ -1331,7 +1331,7 @@ class _ApiService implements ApiService {
           Options(method: 'GET', headers: _headers, extra: _extra)
               .compose(
                 _dio.options,
-                'api/Store/PaymentMethods/GetListOfPaymentMethods',
+                'api/Store/PaymentMethods/GetPaymentMethodsDropdown',
                 queryParameters: queryParameters,
                 data: _data,
               )

@@ -10,7 +10,7 @@ import 'package:apex_restaurant/featchers/cart/data/models/get_client_request.da
 import 'package:apex_restaurant/featchers/cart/data/models/pos_client_model.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_bloc.dart';
 import 'package:apex_restaurant/featchers/cart/presentation/bloc/cart_event.dart';
-import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/ass_customer_tablet.dart';
+import 'package:apex_restaurant/featchers/cart/presentation/ui/screens/add_customer_tablet.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +26,6 @@ class CustomerPickerSheet extends StatefulWidget {
 
 class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   final _searchController = TextEditingController();
-
 
   @override
   void initState() {
@@ -252,7 +251,7 @@ class _CustomerPickerRow extends StatelessWidget {
                   if (person.personPhones?.isNotEmpty == true) ...[
                     SizedBox(height: spacing.xxs / 2),
                     Text(
-                      person.personPhones!.first.phoneNumber!,
+                      person.personPhones!.first.phoneNumber ?? "",
                       style: theme.textTheme.bodySmall?.copyWith(),
                       textDirection: TextDirection.ltr,
                     ),

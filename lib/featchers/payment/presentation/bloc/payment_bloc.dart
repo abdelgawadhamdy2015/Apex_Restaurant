@@ -18,19 +18,20 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
   final SaveRestaurantPosReturnInvoiceUseCase
   saveRestaurantPosReturnInvoiceUseCase;
   final LanguageService languageService;
+  final PrintKitchenUseCase printKitchenUseCase;
   PaymentBloc({
     required this.processPaymentUseCase,
     required this.paymentMethodsUseCase,
     required this.saveRestaurantPosReturnInvoiceUseCase,
     required this.languageService,
-    // required this.printKitchenUseCase,
+    required this.printKitchenUseCase,
   }) : super(const PaymentState()) {
     on<InitializePaymentEvent>(_onInitializePayment);
     on<ChangePaymentMethodEvent>(_onChangePaymentMethod);
     on<SaveRestaurantPosPartialReturnInvoiceEvent>(
       _saveRestaurantPosPartialReturnInvoice,
     );
-    //on<PrintKitchenPaymentEvent>(_printKitchen);
+    on<PrintKitchenPaymentEvent>(_printKitchen);
     on<UpdatePaidAmountEvent>(_onUpdatePaidAmount);
     on<UpdateReferenceNumberEvent>(_onUpdateReferenceNumber);
     on<UpdateSplitAmountEvent>(_onUpdateSplitAmount);
@@ -274,41 +275,41 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     }
   }
 
-  // Future<void> _printKitchen(
-  //   PrintKitchenPaymentEvent event,
-  //   Emitter<PaymentState> emit,
-  // ) async {
-  //   emit(state.copyWith(status: PaymentStatus.loading));
-  //   try {
-  //     final response = await printKitchenUseCase(request: event.request);
-  //     response.when(
-  //       success: (data) {
-  //         if (data.result == 1) {
-  //           emit(
-  //             state.copyWith(
-  //               status: PaymentStatus.success,
-  //               printKitchenResponse: data.data,
-  //               errorMessage: data.errorMessageAr,
-  //             ),
-  //           );
-  //         }
-  //       },
-  //       failure: (error) {
-  //         emit(
-  //           state.copyWith(
-  //             status: PaymentStatus.error,
-  //             errorMessage: error.apiErrorModel.errorMessageAr,
-  //           ),
-  //         );
-  //       },
-  //     );
-  //   } catch (e) {
-  //     emit(
-  //       state.copyWith(
-  //         status: PaymentStatus.error,
-  //         errorMessage: 'فشلت عملية جلب طرق الدفع. يرجى المحاولة مرة أخرى.',
-  //       ),
-  //     );
-  //   }
-  // }
+  Future<void> _printKitchen(
+    PrintKitchenPaymentEvent event,
+    Emitter<PaymentState> emit,
+  ) async {
+    emit(state.copyWith(status: PaymentStatus.loading));
+    try {
+      final response = await printKitchenUseCase(request: event.request);
+      response.when(
+        success: (data) {
+          if (data.result == 1) {
+            emit(
+              state.copyWith(
+                status: PaymentStatus.success,
+                printKitchenResponse: data.data,
+                errorMessage: data.errorMessageAr,
+              ),
+            );
+          }
+        },
+        failure: (error) {
+          emit(
+            state.copyWith(
+              status: PaymentStatus.error,
+              errorMessage: error.apiErrorModel.errorMessageAr,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: PaymentStatus.error,
+          errorMessage: 'فشلت عملية جلب طرق الدفع. يرجى المحاولة مرة أخرى.',
+        ),
+      );
+    }
+  }
 }

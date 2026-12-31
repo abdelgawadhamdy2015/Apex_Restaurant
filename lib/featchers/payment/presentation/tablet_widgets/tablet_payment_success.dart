@@ -15,6 +15,7 @@ import 'package:apex_restaurant/featchers/pos/presentation/bloc/pos_bloc.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/bloc/pos_event.dart';
 import 'package:apex_restaurant/featchers/pos/presentation/pages/pos_page.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -212,48 +213,73 @@ class TabletPaymentSuccess extends StatelessWidget {
                             SizedBox(height: spacing.sm),
 
                             // Order Items List
-                            ...model.items.map(
-                              (item) => Padding(
-                                padding: EdgeInsets.only(bottom: spacing.md),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.name,
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                                color:
-                                                    theme.colorScheme.onPrimary,
-                                              ),
-                                        ),
-                                        Text(
-                                          lang.quantityWithCount(item.quantity),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSecondary,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      lang.priceWithCurrency(
-                                        item.price.toStringAsFixed(2),
-                                      ),
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: theme.colorScheme.onPrimary,
+                            // Order Items List
+                            SizedBox(
+                              height: 200.h,
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  children: model.items
+                                      .map(
+                                        (item) => Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: spacing.md,
                                           ),
-                                    ),
-                                  ],
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    item.name,
+                                                    style: theme
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onPrimary,
+                                                        ),
+                                                  ),
+                                                  Text(
+                                                    lang.quantityWithCount(
+                                                      item.quantity,
+                                                    ),
+                                                    style: theme
+                                                        .textTheme
+                                                        .bodySmall
+                                                        ?.copyWith(
+                                                          color: theme
+                                                              .colorScheme
+                                                              .onSecondary,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Text(
+                                                lang.priceWithCurrency(
+                                                  item.price.toStringAsFixed(2),
+                                                ),
+                                                style: theme
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: theme
+                                                          .colorScheme
+                                                          .onPrimary,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
                               ),
                             ),
@@ -329,7 +355,8 @@ class _SuccessActionButtons extends StatelessWidget {
                 label: lang.btnPrintKitchen,
                 icon: Icons.soup_kitchen_outlined,
                 onTap: () {
-                  final invoiceId = state.successResponseModel?.printingData?.id;
+                  final invoiceId =
+                      state.successResponseModel?.printingData?.id;
                   if (invoiceId == null) {
                     HelperMethods.showSnackBar(
                       context: context,
@@ -352,7 +379,8 @@ class _SuccessActionButtons extends StatelessWidget {
                 label: lang.btnPrintReceipt,
                 icon: Icons.print_outlined,
                 onTap: () {
-                  final fileUrl = state.successResponseModel?.printingCheque?.fileURL;
+                  final fileUrl =
+                      state.successResponseModel?.printingCheque?.fileURL;
                   HelperMethods.printDirectPdf(context, fileUrl, 'Receipt');
                 },
               ),

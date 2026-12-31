@@ -1,4 +1,5 @@
 import 'package:apex_restaurant/core/helpers/extensions.dart';
+import 'package:apex_restaurant/core/helpers/size_helper.dart';
 import 'package:apex_restaurant/core/shared/widgets/retry_state_view.dart';
 import 'package:apex_restaurant/core/helpers/helper_methods.dart';
 import 'package:apex_restaurant/featchers/cart/data/models/invoice_request.dart';
@@ -96,7 +97,7 @@ class TabletPaymentDialog extends StatelessWidget {
           if (state.status == PaymentStatus.success &&
               state.successModel != null) {
             return Container(
-              width: 540,
+              width: SizeHelper.width! * .50,
               constraints: const BoxConstraints(maxHeight: 680),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surface,
@@ -110,7 +111,7 @@ class TabletPaymentDialog extends StatelessWidget {
           }
 
           return Container(
-            width: 520,
+            width: SizeHelper.width! * .75,
             constraints: const BoxConstraints(maxHeight: 700),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,

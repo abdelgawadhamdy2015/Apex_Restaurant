@@ -500,7 +500,7 @@
     "remaining": "المتبقي",
     "discount": "الخصم",
     "selectFloor": "اختر الطابق",
-    "voucherApplied": "تم تطبيق القسيمة ({value} %)",
+    "voucherApplied": "{isPercentage, select, true{تم تطبيق القسيمة ({value} %)} false{تم تطبيق القسيمة ({value} ر.س)} other{تم تطبيق القسيمة ({value})}}",
     "discountApplied": "تم تطبيق الخصم ({value} ريال)",
     "invoiceReturnedSuccessfully": "تم إرتجاع الفاتورة بنجاح",
     "custodyLogTitle": "سجل الحركات",

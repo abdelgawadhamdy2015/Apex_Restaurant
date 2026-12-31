@@ -88,7 +88,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
       state.copyWith(
         status: OrdersStatus.loading,
         previousOrdersFilter: request,
-        previousOrdersPage: 1,
+        previousOrdersPage: request.pageNumber,
         previousOrdersHasMore: true,
         clearErrorMessage: true,
         hasFetchError: false,
@@ -110,7 +110,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 previousOrdersHasMore: items.length >= kOrdersPageSize,
                 clearErrorMessage: true,
                 hasFetchError: false,
-        hasPaginationError: false,
+                hasPaginationError: false,
               ),
             );
           } else {
@@ -132,7 +132,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               isLoading: false,
               status: OrdersStatus.failure,
               hasFetchError: true,
-                hasPaginationError: false,
+              hasPaginationError: false,
             ),
           );
         },
@@ -145,7 +145,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           isLoading: false,
           status: OrdersStatus.failure,
           hasFetchError: true,
-                hasPaginationError: false,
+          hasPaginationError: false,
         ),
       );
     }
@@ -160,12 +160,14 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     final nextPage = state.previousOrdersPage + 1;
     final request = _withPage(state.previousOrdersFilter, nextPage);
 
-    emit(state.copyWith(
-      isLoadingMorePrevious: true,
-      clearErrorMessage: true,
-      hasFetchError: false,
-      hasPaginationError: false,
-    ));
+    emit(
+      state.copyWith(
+        isLoadingMorePrevious: true,
+        clearErrorMessage: true,
+        hasFetchError: false,
+        hasPaginationError: false,
+      ),
+    );
     try {
       final response = await getPreviousOrdersUseCase(request: request);
       response.when(
@@ -189,7 +191,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoadingMorePrevious: false,
                 errorMessage: data.errorMessageAr,
                 hasPaginationError: true,
-                    ),
+              ),
             );
           }
         },
@@ -199,7 +201,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               isLoadingMorePrevious: false,
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               hasPaginationError: true,
-                ),
+            ),
           );
         },
       );
@@ -260,7 +262,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 pindingInvoicesHasMore: items.length >= kOrdersPageSize,
                 clearErrorMessage: true,
                 hasFetchError: false,
-        hasPaginationError: false,
+                hasPaginationError: false,
               ),
             );
           } else {
@@ -293,7 +295,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           isLoading: false,
           status: OrdersStatus.failure,
           hasFetchError: true,
-                hasPaginationError: false,
+          hasPaginationError: false,
         ),
       );
     }
@@ -308,12 +310,14 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     final nextPage = state.pindingInvoicesPage + 1;
     final request = _withPindingPage(state.pindingInvoicesFilter, nextPage);
 
-    emit(state.copyWith(
-      isLoadingMorePinding: true,
-      clearErrorMessage: true,
-      hasFetchError: false,
-      hasPaginationError: false,
-    ));
+    emit(
+      state.copyWith(
+        isLoadingMorePinding: true,
+        clearErrorMessage: true,
+        hasFetchError: false,
+        hasPaginationError: false,
+      ),
+    );
     try {
       final response = await getPindingInvoicesUseCase(request: request);
       response.when(
@@ -337,7 +341,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 isLoadingMorePinding: false,
                 errorMessage: data.errorMessageAr,
                 hasPaginationError: true,
-                    ),
+              ),
             );
           }
         },
@@ -347,7 +351,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
               isLoadingMorePinding: false,
               errorMessage: errorHandler.apiErrorModel.errorMessageAr,
               hasPaginationError: true,
-                ),
+            ),
           );
         },
       );
@@ -366,10 +370,12 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     RestoreOrderEvent event,
     Emitter<OrdersState> emit,
   ) async {
-    emit(state.copyWith(
-      restoringInvoiceId: event.invoiceId,
-      clearRestoreError: true,
-    ));
+    emit(
+      state.copyWith(
+        restoringInvoiceId: event.invoiceId,
+        clearRestoreError: true,
+      ),
+    );
 
     try {
       final response = await getPosInvoiceDataByIdUseCase(
@@ -395,7 +401,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 status: OrdersStatus.failure,
                 errorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
                 restoreErrorInvoiceId: event.invoiceId,
-                restoreErrorMessage: data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
+                restoreErrorMessage:
+                    data.errorMessageAr ?? 'فشل استرجاع الفاتورة',
                 clearRestoringId: true,
               ),
             );
@@ -460,7 +467,8 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
                 status: OrdersStatus.invoiceReportFailure,
                 errorMessage: data?.errorMessageAr ?? 'فشل استرجاع التقرير',
                 invoiceReportErrorId: event.request.invoiceId,
-                invoiceReportErrorMessage: data?.errorMessageAr ?? 'فشل استرجاع التقرير',
+                invoiceReportErrorMessage:
+                    data?.errorMessageAr ?? 'فشل استرجاع التقرير',
                 isLoading: false,
               ),
             );

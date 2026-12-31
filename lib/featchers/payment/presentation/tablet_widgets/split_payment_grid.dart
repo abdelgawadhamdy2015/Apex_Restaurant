@@ -2,6 +2,7 @@ import 'package:apex_restaurant/core/helpers/extensions.dart';
 import 'package:apex_restaurant/featchers/payment/data/model/payment_method_response_model.dart';
 import 'package:apex_restaurant/featchers/payment/presentation/widgets/split_amount_field.dart';
 import 'package:apex_restaurant/generated/l10n.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 2-column grid of payment methods with individual amount inputs.
@@ -71,6 +72,26 @@ class _SplitMethodCell extends StatelessWidget {
       ),
       child: Row(
         children: [
+          Icon(
+            _getPaymentIcon(paymentMethodId),
+            size: 20.w,
+            color: theme.colorScheme.primary,
+          ),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onPrimary,
+              ),
+            ),
+          ),
+
+          SizedBox(width: spacing.xs),
+
           Expanded(
             flex: 3,
             child: paymentMethodId == null
@@ -100,29 +121,6 @@ class _SplitMethodCell extends StatelessWidget {
                       ),
                     ),
                   ),
-          ),
-
-          SizedBox(width: spacing.xxs),
-
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onPrimary,
-              ),
-            ),
-          ),
-
-          SizedBox(width: spacing.xs),
-
-          Icon(
-            _getPaymentIcon(paymentMethodId),
-            size: 20,
-            color: theme.colorScheme.primary,
           ),
         ],
       ),

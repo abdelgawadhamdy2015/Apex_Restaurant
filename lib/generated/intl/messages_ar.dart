@@ -66,7 +66,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m20(vat) => "ضريبة القيمة المضافة : % ${vat} ";
 
-  static String m21(value) => "تم تطبيق القسيمة (${value} %)";
+  static String m21(isPercentage, value) =>
+      "${Intl.select(isPercentage, {'true': 'تم تطبيق القسيمة (${value} %)', 'false': 'تم تطبيق القسيمة (${value} ر.س)', 'other': 'تم تطبيق القسيمة (${value})'})}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{

@@ -1,3 +1,4 @@
+import 'package:apex_restaurant/featchers/home/presentation/bloc/home_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -49,7 +50,7 @@ class _TablesTabViewState extends State<TablesTabView> {
     // specific fields changes, instead of on every TablesBloc emission.
     final floors = context.select((TablesBloc b) => b.state.floors);
     final tables = context.select((TablesBloc b) => b.state.tables);
-    final tablesState = context.select((TablesBloc b) => b.state); 
+    final tablesState = context.select((TablesBloc b) => b.state);
     final isLoading = tablesState.status == TablesStatus.loading;
     final hasError = tablesState.status == TablesStatus.failure;
 
@@ -65,7 +66,19 @@ class _TablesTabViewState extends State<TablesTabView> {
           RetryStateView(
             message: tablesState.errorMessage,
             onRetry: () => context.read<TablesBloc>().add(
-              FetchFloorsEvent(GetFloorsRequest(pageNumber: 1, pageSize: 100)),
+              FetchFloorsEvent(
+                GetFloorsRequest(
+                  pageNumber: 1,
+                  pageSize: 100,
+                  branchID:
+                      context
+                          .read<HomeBloc>()
+                          .state
+                          .selectedEmployeeBranch
+                          ?.branchId ??
+                      context.read<HomeBloc>().state.branches.first.branchId,
+                ),
+              ),
             ),
           )
         else ...[
